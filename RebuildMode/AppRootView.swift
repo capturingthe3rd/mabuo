@@ -66,37 +66,14 @@ struct AppRootView: View {
 
     var body: some View {
         ZStack {
-            TabView(selection: $selectedTab) {
-                TodayView(
-                    onAopEvent: handleAopEvent,
-                    onQuickNavigation: selectTab
-                )
-                    .tag(AppRootTab.today)
-
-                CoachView(
-                    onAopEvent: handleAopEvent,
-                    onAopAnchorVisibilityChanged: handleAopAnchorVisibilityChanged
-                )
-                    .tag(AppRootTab.coach)
-
-                MealScanView(
-                    onAopEvent: handleAopEvent,
-                    onAopAnchorVisibilityChanged: handleAopAnchorVisibilityChanged
-                )
-                    .tag(AppRootTab.meal)
-
-                AvatarView(onAopAnchorVisibilityChanged: handleAopAnchorVisibilityChanged)
-                    .tag(AppRootTab.avatar)
-
-                ProgressDashboardView()
-                    .tag(AppRootTab.progress)
-            }
-            .toolbar(.hidden, for: .tabBar)
-            .safeAreaInset(edge: .bottom) {
-                Color.clear
-                    .frame(height: 86)
-                    .allowsHitTesting(false)
-            }
+            activeTabView
+                .ignoresSafeArea(.keyboard, edges: .bottom)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                MabuoGradientTabBar(selectedTab: $selectedTab)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 6)
+                    .padding(.bottom, 8)
+                }
 
             if shouldShowFloatingAop {
                 AopOverlayView(
@@ -104,14 +81,6 @@ struct AppRootView: View {
                     edgeOverride: selectedTab.hasAnchoredAop ? .bottomTrailing : nil
                 )
                 .transition(.scale(scale: 0.75).combined(with: .opacity))
-            }
-
-            VStack {
-                Spacer()
-
-                MabuoGradientTabBar(selectedTab: $selectedTab)
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 12)
             }
         }
         .onChange(of: selectedTab) { _, newTab in
@@ -128,6 +97,31 @@ struct AppRootView: View {
 
     private func selectTab(_ tab: AppRootTab) {
         selectedTab = tab
+    }
+
+    @ViewBuilder
+    private var activeTabView: some View {
+        switch selectedTab {
+        case .today:
+            TodayView(
+                onAopEvent: handleAopEvent,
+                onQuickNavigation: selectTab
+            )
+        case .coach:
+            CoachView(
+                onAopEvent: handleAopEvent,
+                onAopAnchorVisibilityChanged: handleAopAnchorVisibilityChanged
+            )
+        case .meal:
+            MealScanView(
+                onAopEvent: handleAopEvent,
+                onAopAnchorVisibilityChanged: handleAopAnchorVisibilityChanged
+            )
+        case .avatar:
+            AvatarView(onAopAnchorVisibilityChanged: handleAopAnchorVisibilityChanged)
+        case .progress:
+            ProgressDashboardView()
+        }
     }
 
     private func handleAopEvent(_ event: AopOverlayEvent) {
@@ -178,7 +172,7 @@ private struct MabuoGradientTabBar: View {
             Capsule()
                 .stroke(.white.opacity(0.14), lineWidth: 1)
         }
-        .shadow(color: .black.opacity(0.18), radius: 18, y: 8)
+        .shadow(color: .black.opacity(0.12), radius: 12, y: 6)
     }
 }
 
