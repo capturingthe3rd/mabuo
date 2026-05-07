@@ -1,0 +1,258 @@
+[
+  {
+    "key": "idle_front",
+    "label": "Idle Front",
+    "box": [
+      82,
+      12,
+      330,
+      350
+    ],
+    "group": "base",
+    "file": "aop-idle_front.png",
+    "size": [
+      183,
+      319
+    ]
+  },
+  {
+    "key": "idle_three_quarter",
+    "label": "Idle 3/4",
+    "box": [
+      374,
+      12,
+      620,
+      350
+    ],
+    "group": "base",
+    "file": "aop-idle_three_quarter.png",
+    "size": [
+      184,
+      319
+    ]
+  },
+  {
+    "key": "side_right",
+    "label": "Side Right",
+    "box": [
+      640,
+      12,
+      880,
+      350
+    ],
+    "group": "base",
+    "file": "aop-side_right.png",
+    "size": [
+      180,
+      319
+    ]
+  },
+  {
+    "key": "side_left",
+    "label": "Side Left",
+    "box": [
+      924,
+      12,
+      1165,
+      350
+    ],
+    "group": "base",
+    "file": "aop-side_left.png",
+    "size": [
+      176,
+      321
+    ]
+  },
+  {
+    "key": "back",
+    "label": "Back",
+    "box": [
+      1178,
+      12,
+      1438,
+      350
+    ],
+    "group": "base",
+    "file": "aop-back.png",
+    "size": [
+      176,
+      313
+    ]
+  },
+  {
+    "key": "jog_1",
+    "label": "Jog 1",
+    "box": [
+      70,
+      330,
+      310,
+      665
+    ],
+    "group": "movement",
+    "file": "aop-jog_1.png",
+    "size": [
+      189,
+      305
+    ]
+  },
+  {
+    "key": "jog_2",
+    "label": "Jog 2",
+    "box": [
+      365,
+      330,
+      600,
+      665
+    ],
+    "group": "movement",
+    "file": "aop-jog_2.png",
+    "size": [
+      190,
+      301
+    ]
+  },
+  {
+    "key": "run",
+    "label": "Run",
+    "box": [
+      625,
+      330,
+      880,
+      665
+    ],
+    "group": "movement",
+    "file": "aop-run.png",
+    "size": [
+      210,
+      300
+    ]
+  },
+  {
+    "key": "level_up",
+    "label": "Level Up",
+    "box": [
+      895,
+      330,
+      1185,
+      675
+    ],
+    "group": "reward",
+    "file": "aop-level_up.png",
+    "size": [
+      245,
+      310
+    ]
+  },
+  {
+    "key": "strength_training",
+    "label": "Strength Training",
+    "box": [
+      1165,
+      330,
+      1455,
+      675
+    ],
+    "group": "training",
+    "file": "aop-strength_training.png",
+    "size": [
+      217,
+      331
+    ]
+  },
+  {
+    "key": "meal_checkin",
+    "label": "Meal Check-in",
+    "box": [
+      70,
+      650,
+      305,
+      990
+    ],
+    "group": "nutrition",
+    "file": "aop-meal_checkin.png",
+    "size": [
+      175,
+      310
+    ]
+  },
+  {
+    "key": "ai_coach",
+    "label": "AI Coach",
+    "box": [
+      300,
+      650,
+      585,
+      990
+    ],
+    "group": "coach",
+    "file": "aop-ai_coach.png",
+    "size": [
+      250,
+      311
+    ]
+  },
+  {
+    "key": "recovery_tired",
+    "label": "Recovery Tired",
+    "box": [
+      570,
+      650,
+      820,
+      990
+    ],
+    "group": "recovery",
+    "file": "aop-recovery_tired.png",
+    "size": [
+      189,
+      286
+    ]
+  },
+  {
+    "key": "focused",
+    "label": "Focused",
+    "box": [
+      785,
+      650,
+      1010,
+      990
+    ],
+    "group": "training",
+    "file": "aop-focused.png",
+    "size": [
+      193,
+      303
+    ]
+  },
+  {
+    "key": "sleep_rest",
+    "label": "Sleep Rest",
+    "box": [
+      970,
+      650,
+      1260,
+      990
+    ],
+    "group": "recovery",
+    "file": "aop-sleep_rest.png",
+    "size": [
+      260,
+      226
+    ]
+  },
+  {
+    "key": "power_up",
+    "label": "Power Up",
+    "box": [
+      1180,
+      650,
+      1495,
+      990
+    ],
+    "group": "reward",
+    "file": "aop-power_up.png",
+    "size": [
+      274,
+      315
+    ]
+  }
+]

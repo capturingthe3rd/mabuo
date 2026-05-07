@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Avatar Frame Preview</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      background: #f7f9f9;
+      color: #111820;
+      padding: 32px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 34px;
+      letter-spacing: 0;
+    }
+
+    p {
+      margin: 0 0 24px;
+      color: #67727b;
+      max-width: 760px;
+      line-height: 1.5;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      max-width: 1100px;
+    }
+
+    .card {
+      background: white;
+      border: 1px solid rgba(0,0,0,.08);
+      border-radius: 8px;
+      box-shadow: 0 14px 36px rgba(0,0,0,.07);
+      padding: 18px;
+    }
+
+    .stage {
+      height: 330px;
+      display: grid;
+      place-items: center;
+      background:
+        linear-gradient(45deg, #e5e5e5 25%, transparent 25%),
+        linear-gradient(-45deg, #e5e5e5 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e5e5e5 75%),
+        linear-gradient(-45deg, transparent 75%, #e5e5e5 75%);
+      background-size: 24px 24px;
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid rgba(0,0,0,.06);
+    }
+
+    .stage img {
+      max-height: 300px;
+      max-width: 94%;
+      object-fit: contain;
+      image-rendering: auto;
+    }
+
+    h2 {
+      font-size: 18px;
+      margin: 14px 0 4px;
+    }
+
+    .note {
+      margin: 0;
+      color: #67727b;
+      font-size: 14px;
+    }
+
+    .full {
+      margin-top: 18px;
+      max-width: 1100px;
+    }
+
+    .full .stage {
+      height: auto;
+      padding: 18px;
+    }
+
+    .full img {
+      width: min(736px, 100%);
+      max-height: none;
+    }
+
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Avatar Frame Preview</h1>
+  <p>These are the current cropped prototype frames from the sprite sheet. They still include the checkerboard background; this preview is only to judge pose/crop before we make proper transparent PNG cutouts.</p>
+
+  <section class="grid">
+    <article class="card">
+      <div class="stage">
+        <img src="../RebuildMode/Assets.xcassets/AvatarIdle.imageset/avatar-idle.jpg" alt="Avatar idle crop">
+      </div>
+      <h2>Idle</h2>
+      <p class="note">Candidate for Today and neutral companion state.</p>
+    </article>
+
+    <article class="card">
+      <div class="stage">
+        <img src="../RebuildMode/Assets.xcassets/AvatarRun.imageset/avatar-run.jpg" alt="Avatar run crop">
+      </div>
+      <h2>Run</h2>
+      <p class="note">Candidate for Coach, Engine, and training mission state.</p>
+    </article>
+
+    <article class="card">
+      <div class="stage">
+        <img src="../RebuildMode/Assets.xcassets/AvatarCelebrate.imageset/avatar-celebrate.jpg" alt="Avatar celebrate crop">
+      </div>
+      <h2>Celebrate</h2>
+      <p class="note">Candidate for Avatar, quest complete, and level-up state.</p>
+    </article>
+  </section>
+
+  <article class="card full">
+    <div class="stage">
+      <img src="../RebuildMode/Assets.xcassets/AvatarSpriteSheet.imageset/avatar-sprite-sheet.jpg" alt="Full avatar sprite sheet">
+    </div>
+    <h2>Full Reference Sheet</h2>
+    <p class="note">Kept in the app as the source reference for future pose extraction.</p>
+  </article>
+</body>
+</html>

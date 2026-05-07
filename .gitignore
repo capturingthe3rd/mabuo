@@ -1,0 +1,49 @@
+# Xcode / Swift
+DerivedData/
+DerivedData-*/
+.build/
+build/
+*.xcuserstate
+xcuserdata/
+*.moved-aside
+*.xccheckout
+*.xcscmblueprint
+
+# SwiftPM / packages
+.swiftpm/
+Package.resolved
+
+# Local secrets and environment
+.env
+.env.*
+*.env
+Secrets.*
+*.secret
+*.secrets
+*.key
+*.pem
+*.p8
+*.p12
+*.mobileprovision
+*.provisionprofile
+Config.xcconfig
+Private.xcconfig
+
+# macOS / editor
+.DS_Store
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# Codex / local scratch previews
+.superpowers/
+
+# Licensed/private visual references kept locally only
+mockups/envato-references/
+
+# Logs and temporary exports
+*.log
+tmp/
+temp/
+*.tmp

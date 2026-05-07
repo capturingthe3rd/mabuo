@@ -1,0 +1,290 @@
+import Foundation
+
+enum AopOverlayEdge: String, CaseIterable, Codable, Equatable {
+    case topLeading
+    case topTrailing
+    case midLeading
+    case midTrailing
+    case bottomLeading
+    case bottomCenter
+    case bottomTrailing
+}
+
+enum AopOverlayPage: String, Codable, Equatable {
+    case today
+    case meals
+    case workouts
+    case coach
+    case progress
+    case avatar
+}
+
+enum AopOverlayEventPriority: Int, Codable, Comparable {
+    case quiet = 0
+    case low = 10
+    case normal = 20
+    case high = 30
+    case celebration = 40
+
+    static func < (lhs: AopOverlayEventPriority, rhs: AopOverlayEventPriority) -> Bool {
+        lhs.rawValue < rhs.rawValue
+    }
+}
+
+enum AopOverlayEvent: Equatable {
+    case idle
+    case pageChanged(AopOverlayPage)
+    case questCompleted(stat: AthleteStat, xp: Int)
+    case mealReminder
+    case mealPhotoSelected
+    case mealPhotoAnalyzing
+    case mealAwarded(xp: Int, rank: String?)
+    case recoveryWarning
+    case recoveryQueued
+    case nextWorkout
+    case workoutStarted(title: String?)
+    case workoutCompleted(title: String?, xp: Int)
+    case streakChanged(days: Int)
+    case coachBriefReady
+}
+
+struct AopOverlayState: Equatable {
+    static let defaultEventTTL: TimeInterval = 4
+
+    var pose: AvatarPose = .idle
+    var edge: AopOverlayEdge = .topTrailing
+    var bubble: String?
+    var blocksPrimaryControls = false
+    var priority: AopOverlayEventPriority = .quiet
+    var expiresAt: Date?
+    var lastEvent: AopOverlayEvent = .idle
+
+    mutating func react(to event: AopOverlayEvent) {
+        react(to: event, now: .now)
+    }
+
+    mutating func react(to event: AopOverlayEvent, now: Date) {
+        if shouldIgnore(event, now: now) {
+            return
+        }
+
+        switch event {
+        case .idle:
+            clearToQuietIdle()
+            return
+        case let .pageChanged(page):
+            apply(
+                event: event,
+                pose: pose(for: page),
+                edge: edge(for: page),
+                bubble: bubble(for: page),
+                priority: .low,
+                now: now
+            )
+        case let .questCompleted(stat, xp):
+            apply(
+                event: event,
+                pose: .powerUp,
+                edge: .bottomTrailing,
+                bubble: "+\(xp) \(stat.rawValue) XP. Stack it.",
+                priority: .celebration,
+                now: now
+            )
+        case .mealReminder:
+            apply(
+                event: event,
+                pose: .mealCheckin,
+                edge: .midTrailing,
+                bubble: "Photo first. I’ll help clean it up.",
+                priority: .normal,
+                now: now
+            )
+        case .mealPhotoSelected:
+            apply(
+                event: event,
+                pose: .mealCheckin,
+                edge: .midTrailing,
+                bubble: "Got the plate. Let's read it clean.",
+                priority: .normal,
+                now: now
+            )
+        case .mealPhotoAnalyzing:
+            apply(
+                event: event,
+                pose: .coach,
+                edge: .midTrailing,
+                bubble: "Analyzing fuel, protein, and easy upgrades.",
+                priority: .high,
+                now: now
+            )
+        case let .mealAwarded(xp, rank):
+            let rankText = rank.map { "\($0) plate logged." } ?? "Meal logged."
+            apply(
+                event: event,
+                pose: .powerUp,
+                edge: .bottomTrailing,
+                bubble: "+\(xp) Fuel XP. \(rankText)",
+                priority: .celebration,
+                now: now
+            )
+        case .recoveryWarning:
+            apply(
+                event: event,
+                pose: .recoveryTired,
+                edge: .midLeading,
+                bubble: "Move clean today. No ego reps.",
+                priority: .normal,
+                now: now
+            )
+        case .recoveryQueued:
+            apply(
+                event: event,
+                pose: .recoveryTired,
+                edge: .midLeading,
+                bubble: "Recovery queued. Keep it gentle.",
+                priority: .low,
+                now: now
+            )
+        case .nextWorkout:
+            apply(
+                event: event,
+                pose: .strengthTraining,
+                edge: .topTrailing,
+                bubble: "Start with the next clean set.",
+                priority: .normal,
+                now: now
+            )
+        case let .workoutStarted(title):
+            let workoutTitle = title ?? "Workout"
+            apply(
+                event: event,
+                pose: .strengthTraining,
+                edge: .topTrailing,
+                bubble: "\(workoutTitle) started. Clean reps first.",
+                priority: .high,
+                now: now
+            )
+        case let .workoutCompleted(title, xp):
+            let subject = title.map { "\($0) complete" } ?? "Workout complete"
+            apply(
+                event: event,
+                pose: .celebrate,
+                edge: .bottomTrailing,
+                bubble: "\(subject). +\(xp) Strength XP.",
+                priority: .celebration,
+                now: now
+            )
+        case let .streakChanged(days):
+            apply(
+                event: event,
+                pose: .celebrate,
+                edge: .bottomTrailing,
+                bubble: "\(days)-day streak. Keep the chain alive.",
+                priority: .celebration,
+                now: now
+            )
+        case .coachBriefReady:
+            apply(
+                event: event,
+                pose: .coach,
+                edge: .bottomTrailing,
+                bubble: nil,
+                priority: .normal,
+                now: now
+            )
+        }
+    }
+
+    mutating func tick(now: Date) {
+        guard let expiresAt, now >= expiresAt else {
+            return
+        }
+
+        clearToQuietIdle()
+    }
+
+    private func shouldIgnore(_ event: AopOverlayEvent, now: Date) -> Bool {
+        guard event != .idle, let expiresAt, now < expiresAt else {
+            return false
+        }
+
+        return event.priority < priority
+    }
+
+    private mutating func apply(
+        event: AopOverlayEvent,
+        pose: AvatarPose,
+        edge: AopOverlayEdge,
+        bubble: String?,
+        priority: AopOverlayEventPriority,
+        now: Date
+    ) {
+        self.pose = pose
+        self.edge = edge
+        self.bubble = bubble
+        self.priority = priority
+        self.expiresAt = now.addingTimeInterval(Self.defaultEventTTL)
+        self.lastEvent = event
+        blocksPrimaryControls = false
+    }
+
+    private mutating func clearToQuietIdle() {
+        pose = .idle
+        edge = .topTrailing
+        bubble = nil
+        priority = .quiet
+        expiresAt = nil
+        lastEvent = .idle
+        blocksPrimaryControls = false
+    }
+
+    private func pose(for page: AopOverlayPage) -> AvatarPose {
+        switch page {
+        case .today:
+            return .idle
+        case .meals:
+            return .mealCheckin
+        case .workouts:
+            return .strengthTraining
+        case .coach:
+            return .coach
+        case .progress, .avatar:
+            return .powerUp
+        }
+    }
+
+    private func edge(for page: AopOverlayPage) -> AopOverlayEdge {
+        switch page {
+        case .today:
+            return .topTrailing
+        case .workouts, .coach:
+            return .topTrailing
+        case .meals, .progress, .avatar:
+            return .bottomTrailing
+        }
+    }
+
+    private func bubble(for page: AopOverlayPage) -> String? {
+        switch page {
+        case .today, .meals, .workouts, .coach, .progress, .avatar:
+            return nil
+        }
+    }
+}
+
+private extension AopOverlayEvent {
+    var priority: AopOverlayEventPriority {
+        switch self {
+        case .idle:
+            return .quiet
+        case .pageChanged, .recoveryQueued:
+            return .low
+        case .mealReminder, .mealPhotoSelected, .recoveryWarning, .nextWorkout, .coachBriefReady:
+            return .normal
+        case .mealPhotoAnalyzing, .workoutStarted:
+            return .high
+        case .questCompleted, .mealAwarded, .workoutCompleted, .streakChanged:
+            return .celebration
+        }
+    }
+}
