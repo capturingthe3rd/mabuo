@@ -33,3 +33,4 @@ This file keeps the public-safe Mabuo project artifacts easy to find.
 
 - `.superpowers/` contains local brainstorming previews and is ignored by git.
 - `.build/` and `DerivedData*/` contain local build artifacts and are ignored by git.
+- Private local-only licensed references live at `/Users/paologonzales/Projects/_private/mabuo`.
