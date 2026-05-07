@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mabuo Aop Core Chamber Preview</title>
+  <style>
+    :root {
+      --panel: rgba(255,255,255,.095);
+      --stroke: rgba(255,255,255,.18);
+      --text: #f8f3ff;
+      --muted: rgba(248,243,255,.68);
+      --dim: rgba(248,243,255,.42);
+      --violet: #8f62ff;
+      --magenta: #e855b6;
+      --cyan: #64ddff;
+      --gold: #ffc46b;
+      --mint: #7ef6c5;
+      --red: #ff7298;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 8%, rgba(143,98,255,.55), transparent 30%),
+        radial-gradient(circle at 90% 28%, rgba(100,221,255,.22), transparent 28%),
+        radial-gradient(circle at 64% 88%, rgba(232,85,182,.34), transparent 34%),
+        linear-gradient(135deg, #090718, #151027 44%, #260d2b);
+      padding: 28px;
+    }
+
+    .header {
+      max-width: 1120px;
+      margin: 0 auto 22px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 34px;
+      letter-spacing: 0;
+    }
+
+    .header p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.45;
+    }
+
+    .stage {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(300px, 370px));
+      gap: 22px;
+      align-items: start;
+      justify-content: center;
+    }
+
+    .phone {
+      position: relative;
+      min-height: 810px;
+      border-radius: 44px;
+      padding: 14px;
+      background:
+        linear-gradient(145deg, rgba(255,255,255,.22), rgba(255,255,255,.035)),
+        #080712;
+      box-shadow: 0 30px 90px rgba(0,0,0,.42);
+      border: 1px solid rgba(255,255,255,.20);
+      overflow: hidden;
+    }
+
+    .screen {
+      min-height: 782px;
+      border-radius: 33px;
+      overflow: hidden;
+      position: relative;
+      padding: 23px 17px 27px;
+      background:
+        radial-gradient(circle at 12% 5%, rgba(143,98,255,.40), transparent 24%),
+        radial-gradient(circle at 85% 34%, rgba(100,221,255,.16), transparent 26%),
+        radial-gradient(circle at 70% 86%, rgba(232,85,182,.28), transparent 28%),
+        linear-gradient(165deg, #100d23, #0b0a17 44%, #220d28);
+    }
+
+    .island {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 112px;
+      height: 32px;
+      border-radius: 999px;
+      background: #020207;
+      z-index: 2;
+    }
+
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 24px;
+      gap: 10px;
+    }
+
+    .sys-pill, .icon-btn {
+      background: rgba(255,255,255,.075);
+      border: 1px solid rgba(255,255,255,.13);
+      backdrop-filter: blur(18px);
+      color: var(--muted);
+    }
+
+    .sys-pill {
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      padding: 0 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 850;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+    }
+
+    .eyebrow {
+      margin-top: 22px;
+      color: var(--cyan);
+      font-size: 11px;
+      font-weight: 950;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    h2 {
+      margin: 7px 0 7px;
+      font-size: 32px;
+      line-height: 1.02;
+      letter-spacing: 0;
+    }
+
+    .sub {
+      margin: 0 0 14px;
+      color: var(--muted);
+      line-height: 1.38;
+      font-size: 13px;
+    }
+
+    .glass {
+      background: var(--panel);
+      border: 1px solid var(--stroke);
+      border-radius: 24px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 18px 42px rgba(0,0,0,.22);
+      backdrop-filter: blur(24px);
+    }
+
+    .chamber {
+      padding: 15px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .chamber:before {
+      content: "";
+      position: absolute;
+      inset: -18% -18% auto 20%;
+      height: 220px;
+      background: radial-gradient(circle, rgba(100,221,255,.30), transparent 64%);
+      pointer-events: none;
+    }
+
+    .aop-stage {
+      height: 212px;
+      border-radius: 26px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      padding: 12px;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.035)),
+        radial-gradient(circle at 30% 58%, rgba(143,98,255,.36), transparent 42%);
+      border: 1px solid rgba(255,255,255,.13);
+      position: relative;
+      z-index: 1;
+    }
+
+    .avatar {
+      width: 118px;
+      height: 150px;
+      border-radius: 36px;
+      margin: 0 auto;
+      display: grid;
+      place-items: center;
+      font-size: 78px;
+      background: linear-gradient(145deg, rgba(126,246,197,.18), rgba(143,98,255,.22));
+      border: 1px solid rgba(255,255,255,.16);
+      box-shadow: 0 0 40px rgba(100,221,255,.20);
+    }
+
+    .stats {
+      display: grid;
+      gap: 8px;
+    }
+
+    .label {
+      color: var(--dim);
+      font-size: 10px;
+      font-weight: 950;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .rank {
+      font-size: 30px;
+      font-weight: 950;
+      line-height: .96;
+    }
+
+    .bar {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.10);
+      overflow: hidden;
+    }
+
+    .fill {
+      height: 100%;
+      width: 18%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--violet), var(--cyan));
+      box-shadow: 0 0 18px rgba(100,221,255,.28);
+    }
+
+    .evolution {
+      display: flex;
+      gap: 7px;
+      margin-top: 13px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .form {
+      flex: 1;
+      min-height: 48px;
+      border-radius: 15px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.10);
+      padding: 8px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 900;
+    }
+
+    .form.current {
+      color: white;
+      background: linear-gradient(145deg, rgba(143,98,255,.58), rgba(100,221,255,.16));
+      border-color: rgba(100,221,255,.38);
+    }
+
+    .chart {
+      margin-top: 13px;
+      height: 90px;
+      border-radius: 18px;
+      padding: 10px;
+      background: rgba(0,0,0,.16);
+      border: 1px solid rgba(255,255,255,.10);
+      position: relative;
+      z-index: 1;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-top: 13px;
+    }
+
+    .action {
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 17px;
+      padding: 12px 8px;
+      background: rgba(255,255,255,.08);
+      color: white;
+      font-weight: 950;
+    }
+
+    .action.primary {
+      border: 0;
+      background: linear-gradient(135deg, var(--violet), var(--magenta));
+    }
+
+    .section {
+      padding: 14px;
+      margin-top: 12px;
+    }
+
+    .section h3 {
+      margin: 0 0 10px;
+      font-size: 16px;
+    }
+
+    .skill, .item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255,255,255,.085);
+    }
+
+    .skill:last-child, .item:last-child { border-bottom: 0; }
+
+    .skill-left, .item-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .orb {
+      width: 34px;
+      height: 34px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: rgba(255,255,255,.08);
+      color: var(--muted);
+      font-weight: 950;
+      flex: 0 0 auto;
+    }
+
+    .orb.on {
+      color: #071015;
+      background: linear-gradient(135deg, var(--mint), var(--cyan));
+    }
+
+    .name {
+      font-weight: 850;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .meta {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .status {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .lab-panel {
+      padding: 14px;
+    }
+
+    .loadout-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .loadout {
+      min-height: 86px;
+      border-radius: 20px;
+      padding: 12px;
+      background: rgba(255,255,255,.07);
+      border: 1px solid rgba(255,255,255,.10);
+    }
+
+    .loadout b {
+      display: block;
+      margin-top: 6px;
+      font-size: 13px;
+    }
+
+    .vault {
+      margin-top: 13px;
+      min-height: 118px;
+      border-radius: 26px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      background:
+        radial-gradient(circle at 50% 30%, rgba(255,196,107,.32), transparent 38%),
+        rgba(255,255,255,.07);
+      border: 1px solid rgba(255,196,107,.30);
+    }
+
+    .vault b {
+      display: block;
+      font-size: 17px;
+    }
+
+    .vault span {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .shop-item {
+      min-height: 128px;
+      border-radius: 22px;
+      padding: 12px;
+      background: rgba(255,255,255,.075);
+      border: 1px solid rgba(255,255,255,.11);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .shop-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, rgba(143,98,255,.58), rgba(100,221,255,.20));
+      font-weight: 950;
+    }
+
+    .locked {
+      color: var(--gold);
+      font-size: 10px;
+      font-weight: 950;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+
+    .nav {
+      position: absolute;
+      left: 24px;
+      right: 24px;
+      bottom: 20px;
+      height: 56px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.11);
+      border: 1px solid rgba(255,255,255,.16);
+      backdrop-filter: blur(24px);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      color: rgba(255,255,255,.60);
+      font-size: 17px;
+    }
+
+    .nav .active {
+      padding: 10px 15px;
+      border-radius: 999px;
+      color: white;
+      font-size: 13px;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--mint), var(--cyan));
+    }
+
+    @media (max-width: 1060px) {
+      .stage { grid-template-columns: minmax(300px, 390px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Mabuo Aop Core Chamber Preview</h1>
+    <p>Low-fidelity structure preview: Aop's home base, Loadout Lab, and hidden Unlock Vault. Same companion, upgraded here, visible across the app.</p>
+  </div>
+
+  <main class="stage">
+    <section class="phone">
+      <div class="island"></div>
+      <div class="screen">
+        <div class="top">
+          <div class="icon-btn">=</div>
+          <div class="sys-pill">Aop Core</div>
+          <div class="icon-btn">!</div>
+        </div>
+
+        <div class="eyebrow">Core chamber</div>
+        <h2>Aop<br>Progression</h2>
+        <p class="sub">The companion you upgrade here is the same operator moving with you across Mabuo.</p>
+
+        <section class="chamber glass">
+          <div class="aop-stage">
+            <div class="avatar">A</div>
+            <div class="stats">
+              <div>
+                <div class="label">Current form</div>
+                <div class="rank">Comeback<br>Mode</div>
+              </div>
+              <div>
+                <div class="label">Rank D · 18% rebuilt</div>
+                <div class="bar"><div class="fill"></div></div>
+              </div>
+              <div class="label">Next unlock: Screen Walker · 42 XP away</div>
+            </div>
+          </div>
+
+          <div class="evolution">
+            <div class="form current">Comeback</div>
+            <div class="form">Training</div>
+            <div class="form">Locked-In</div>
+            <div class="form">Pro</div>
+          </div>
+
+          <div class="chart">
+            <svg viewBox="0 0 300 90" preserveAspectRatio="none">
+              <path d="M0 70 L45 58 L90 66 L135 38 L180 46 L225 24 L300 18" fill="none" stroke="rgba(100,221,255,.95)" stroke-width="4" stroke-linecap="round"/>
+              <path d="M0 70 L45 58 L90 66 L135 38 L180 46 L225 24 L300 18 L300 90 L0 90Z" fill="rgba(100,221,255,.12)"/>
+              <line x1="90" x2="90" y1="8" y2="84" stroke="rgba(255,114,152,.42)" stroke-dasharray="4 4"/>
+              <circle cx="90" cy="66" r="5" fill="#ff7298"/>
+            </svg>
+          </div>
+
+          <div class="actions">
+            <button class="action primary">Loadout Lab</button>
+            <button class="action">Unlock Vault</button>
+          </div>
+        </section>
+
+        <section class="section glass">
+          <h3>Operator Skills</h3>
+          <div class="skill"><div class="skill-left"><div class="orb on">✓</div><div><div class="name">Fuel Scout</div><div class="meta">Meal reminders + fuel animation</div></div></div><div class="status">Active</div></div>
+          <div class="skill"><div class="skill-left"><div class="orb">↗</div><div><div class="name">Screen Walker</div><div class="meta">Better edge movement</div></div></div><div class="status">Locked</div></div>
+        </section>
+
+        <nav class="nav">
+          <span>⌂</span><span>△</span><span>◎</span><span class="active">Aop</span><span>⌁</span>
+        </nav>
+      </div>
+    </section>
+
+    <section class="phone">
+      <div class="island"></div>
+      <div class="screen">
+        <div class="top">
+          <div class="icon-btn">‹</div>
+          <div class="sys-pill">Loadout Lab</div>
+          <div class="icon-btn">✓</div>
+        </div>
+
+        <div class="eyebrow">Futuristic lab</div>
+        <h2>Customize<br>Aop</h2>
+        <p class="sub">Equip what Aop wears, how he glows, and how he behaves around the app.</p>
+
+        <section class="chamber glass">
+          <div class="aop-stage" style="grid-template-columns: 1fr;">
+            <div class="avatar">A</div>
+          </div>
+        </section>
+
+        <section class="lab-panel glass" style="margin-top:12px;">
+          <div class="loadout-grid">
+            <div class="loadout"><div class="label">Title</div><b>Comeback Operator</b></div>
+            <div class="loadout"><div class="label">Aura</div><b>Base Glow</b></div>
+            <div class="loadout"><div class="label">Kit</div><b>Starter Jacket</b></div>
+            <div class="loadout"><div class="label">Behavior</div><b>Fuel Scout</b></div>
+          </div>
+
+          <div class="vault">
+            <div><b>Unlock Vault</b><span>Open the hidden shop for gear, animations, skills, and chamber styles.</span></div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="phone">
+      <div class="island"></div>
+      <div class="screen">
+        <div class="top">
+          <div class="icon-btn">‹</div>
+          <div class="sys-pill">Unlock Vault</div>
+          <div class="icon-btn">⌕</div>
+        </div>
+
+        <div class="eyebrow">Hidden shop</div>
+        <h2>Earned<br>Upgrades</h2>
+        <p class="sub">Gear, animations, and operator skills unlocked by real training, fuel, recovery, and discipline.</p>
+
+        <div class="tabs" style="display:flex;gap:8px;margin-bottom:12px;">
+          <div class="form current">Gear</div>
+          <div class="form">Animations</div>
+          <div class="form">Skills</div>
+        </div>
+
+        <section class="shop-grid">
+          <div class="shop-item">
+            <div class="shop-icon">✦</div>
+            <div><div class="name">Fuel Aura</div><div class="meta">Hit protein 3 days</div></div>
+            <div class="locked">Unlocked</div>
+          </div>
+          <div class="shop-item">
+            <div class="shop-icon">↗</div>
+            <div><div class="name">Teleport Step</div><div class="meta">14-day streak</div></div>
+            <div class="locked">Locked</div>
+          </div>
+          <div class="shop-item">
+            <div class="shop-icon">🏋</div>
+            <div><div class="name">Training Wraps</div><div class="meta">5 workouts logged</div></div>
+            <div class="locked">42 XP away</div>
+          </div>
+          <div class="shop-item">
+            <div class="shop-icon">💬</div>
+            <div><div class="name">Coach Bubble</div><div class="meta">Use adjustments 5x</div></div>
+            <div class="locked">Locked</div>
+          </div>
+        </section>
+
+        <section class="section glass">
+          <h3>Future lane</h3>
+          <div class="meta">Optional metric-informed pixel avatar evolution later. Fun first, never forced.</div>
+        </section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

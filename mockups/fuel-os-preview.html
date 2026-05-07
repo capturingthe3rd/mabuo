@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mabuo Fuel OS Preview</title>
+  <style>
+    :root {
+      --bg: #080714;
+      --panel: rgba(255,255,255,.095);
+      --stroke: rgba(255,255,255,.18);
+      --text: #f8f3ff;
+      --muted: rgba(248,243,255,.68);
+      --dim: rgba(248,243,255,.42);
+      --violet: #8f62ff;
+      --magenta: #e855b6;
+      --cyan: #64ddff;
+      --gold: #ffc46b;
+      --mint: #7ef6c5;
+      --rose: #ff78a9;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 8%, rgba(143,98,255,.55), transparent 30%),
+        radial-gradient(circle at 90% 28%, rgba(100,221,255,.22), transparent 28%),
+        radial-gradient(circle at 64% 88%, rgba(232,85,182,.34), transparent 34%),
+        linear-gradient(135deg, #090718, #151027 44%, #260d2b);
+      padding: 28px;
+    }
+
+    .header {
+      max-width: 1120px;
+      margin: 0 auto 22px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 34px;
+      letter-spacing: 0;
+    }
+
+    .header p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.45;
+    }
+
+    .stage {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(320px, 430px));
+      gap: 26px;
+      align-items: start;
+      justify-content: center;
+    }
+
+    .phone {
+      position: relative;
+      min-height: 860px;
+      border-radius: 46px;
+      padding: 16px;
+      background:
+        linear-gradient(145deg, rgba(255,255,255,.22), rgba(255,255,255,.035)),
+        #080712;
+      box-shadow: 0 30px 90px rgba(0,0,0,.42);
+      border: 1px solid rgba(255,255,255,.20);
+      overflow: hidden;
+    }
+
+    .screen {
+      min-height: 828px;
+      border-radius: 35px;
+      overflow: hidden;
+      position: relative;
+      padding: 24px 18px 28px;
+      background:
+        radial-gradient(circle at 12% 5%, rgba(143,98,255,.40), transparent 24%),
+        radial-gradient(circle at 85% 34%, rgba(100,221,255,.16), transparent 26%),
+        radial-gradient(circle at 70% 86%, rgba(232,85,182,.28), transparent 28%),
+        linear-gradient(165deg, #100d23, #0b0a17 44%, #220d28);
+    }
+
+    .island {
+      position: absolute;
+      top: 11px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 118px;
+      height: 34px;
+      border-radius: 999px;
+      background: #020207;
+      z-index: 2;
+    }
+
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 26px;
+      gap: 10px;
+    }
+
+    .sys-pill, .icon-btn {
+      background: rgba(255,255,255,.075);
+      border: 1px solid rgba(255,255,255,.13);
+      backdrop-filter: blur(18px);
+      color: var(--muted);
+    }
+
+    .sys-pill {
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      padding: 0 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+    }
+
+    .eyebrow {
+      margin-top: 24px;
+      color: var(--cyan);
+      font-size: 12px;
+      font-weight: 950;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    h2 {
+      margin: 8px 0;
+      font-size: 36px;
+      line-height: 1.02;
+      letter-spacing: 0;
+    }
+
+    .sub {
+      margin: 0 0 16px;
+      color: var(--muted);
+      line-height: 1.38;
+      font-size: 14px;
+    }
+
+    .glass {
+      background: var(--panel);
+      border: 1px solid var(--stroke);
+      border-radius: 24px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 18px 42px rgba(0,0,0,.22);
+      backdrop-filter: blur(24px);
+    }
+
+    .hero {
+      padding: 17px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .hero:before {
+      content: "";
+      position: absolute;
+      inset: -25% -20% auto 34%;
+      height: 190px;
+      background: radial-gradient(circle, rgba(126,246,197,.38), transparent 62%);
+      pointer-events: none;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .label {
+      color: var(--dim);
+      font-size: 11px;
+      font-weight: 950;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .protein {
+      margin-top: 8px;
+      font-size: 44px;
+      line-height: .95;
+      font-weight: 950;
+      letter-spacing: 0;
+    }
+
+    .protein span {
+      color: var(--muted);
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .readiness {
+      width: 94px;
+      height: 94px;
+      border-radius: 30px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, rgba(143,98,255,.34), rgba(100,221,255,.12));
+      border: 1px solid rgba(255,255,255,.16);
+      text-align: center;
+      flex: 0 0 auto;
+    }
+
+    .readiness b {
+      display: block;
+      font-size: 26px;
+    }
+
+    .readiness small {
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .bar {
+      margin-top: 15px;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.10);
+      overflow: hidden;
+      position: relative;
+      z-index: 1;
+    }
+
+    .fill {
+      width: 54%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--mint), var(--cyan));
+      box-shadow: 0 0 20px rgba(126,246,197,.36);
+    }
+
+    .move {
+      margin-top: 13px;
+      padding: 11px 12px;
+      border-radius: 16px;
+      color: var(--text);
+      background: rgba(255,255,255,.075);
+      border: 1px solid rgba(255,255,255,.10);
+      font-size: 12px;
+      line-height: 1.35;
+      position: relative;
+      z-index: 1;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .action {
+      border: 0;
+      border-radius: 18px;
+      padding: 14px 12px;
+      color: white;
+      font-weight: 950;
+      background: rgba(255,255,255,.10);
+      border: 1px solid rgba(255,255,255,.14);
+    }
+
+    .action.primary {
+      background: linear-gradient(135deg, var(--gold), var(--magenta));
+      box-shadow: 0 16px 34px rgba(232,85,182,.28);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin: 10px 0 12px;
+    }
+
+    .tab {
+      padding: 8px 10px;
+      border-radius: 999px;
+      color: var(--muted);
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .tab.active {
+      color: white;
+      background: linear-gradient(135deg, rgba(143,98,255,.86), rgba(232,85,182,.76));
+    }
+
+    .dock {
+      padding: 15px;
+    }
+
+    .meal-slot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 0;
+      border-bottom: 1px solid rgba(255,255,255,.085);
+    }
+
+    .meal-slot:last-child { border-bottom: 0; }
+
+    .slot-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .slot-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: rgba(255,255,255,.08);
+      color: var(--muted);
+      font-weight: 950;
+    }
+
+    .slot-dot.done {
+      color: #081017;
+      background: linear-gradient(135deg, var(--mint), var(--cyan));
+    }
+
+    .meal-name {
+      font-weight: 850;
+      font-size: 14px;
+    }
+
+    .meal-meta {
+      color: var(--muted);
+      margin-top: 3px;
+      font-size: 12px;
+    }
+
+    .status {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 850;
+      white-space: nowrap;
+    }
+
+    .strategy {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 20px;
+      background: rgba(255,255,255,.065);
+      border: 1px solid rgba(255,255,255,.10);
+    }
+
+    .strategy h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+    }
+
+    .strategy p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.38;
+    }
+
+    .aop {
+      position: absolute;
+      right: 18px;
+      bottom: 94px;
+      width: 64px;
+      height: 80px;
+      border-radius: 22px;
+      display: grid;
+      place-items: center;
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.12);
+      font-size: 34px;
+    }
+
+    .nav {
+      position: absolute;
+      left: 26px;
+      right: 26px;
+      bottom: 22px;
+      height: 58px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.11);
+      border: 1px solid rgba(255,255,255,.16);
+      backdrop-filter: blur(24px);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      color: rgba(255,255,255,.60);
+      font-size: 18px;
+    }
+
+    .nav .active {
+      padding: 10px 15px;
+      border-radius: 999px;
+      color: white;
+      font-size: 13px;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--gold), var(--magenta));
+    }
+
+    .analysis .screen {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255,196,107,.28), transparent 25%),
+        radial-gradient(circle at 85% 70%, rgba(232,85,182,.24), transparent 30%),
+        linear-gradient(165deg, #0c0814, #101020 52%, #180817);
+    }
+
+    .analysis-top {
+      margin-top: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .photo {
+      height: 170px;
+      border-radius: 28px;
+      margin: 15px 0;
+      background:
+        radial-gradient(circle at 20% 25%, rgba(126,246,197,.32), transparent 24%),
+        radial-gradient(circle at 75% 62%, rgba(255,196,107,.34), transparent 28%),
+        linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.06));
+      border: 1px solid rgba(255,255,255,.14);
+      display: grid;
+      place-items: center;
+      color: rgba(255,255,255,.78);
+      font-weight: 950;
+    }
+
+    .rank-row {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .rank {
+      height: 92px;
+      border-radius: 28px;
+      background: linear-gradient(145deg, rgba(126,246,197,.32), rgba(143,98,255,.18));
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255,255,255,.16);
+      text-align: center;
+    }
+
+    .rank b {
+      display: block;
+      font-size: 38px;
+    }
+
+    .rank small {
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 900;
+    }
+
+    .macro-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .macro {
+      padding: 10px 6px;
+      border-radius: 16px;
+      text-align: center;
+      background: rgba(255,255,255,.075);
+      border: 1px solid rgba(255,255,255,.10);
+    }
+
+    .macro b {
+      display: block;
+      font-size: 16px;
+    }
+
+    .macro span {
+      color: var(--muted);
+      display: block;
+      margin-top: 3px;
+      font-size: 10px;
+      font-weight: 850;
+    }
+
+    .readout {
+      padding: 14px;
+      margin-top: 12px;
+    }
+
+    .readout h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+    }
+
+    .readout p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.38;
+    }
+
+    .sheet-actions {
+      position: absolute;
+      left: 22px;
+      right: 22px;
+      bottom: 24px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .sheet-actions button {
+      height: 50px;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.08);
+      color: var(--text);
+      font-weight: 950;
+    }
+
+    .sheet-actions .save {
+      border: 0;
+      background: linear-gradient(135deg, var(--gold), var(--magenta));
+    }
+
+    @media (max-width: 860px) {
+      body { padding: 18px; }
+      .stage { grid-template-columns: minmax(320px, 430px); }
+      .header h1 { font-size: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Mabuo Fuel OS Layout Preview</h1>
+    <p>Low-fidelity structure preview: Fuel OS opens with protein-first discipline dashboard, scan quick action, carousel lanes, and a full-screen glass Fuel Analysis result.</p>
+  </div>
+
+  <main class="stage">
+    <section class="phone">
+      <div class="island"></div>
+      <div class="screen">
+        <div class="top">
+          <div class="icon-btn">=</div>
+          <div class="sys-pill">Mabuo Fuel OS</div>
+          <div class="icon-btn">!</div>
+        </div>
+
+        <div class="eyebrow">Fuel OS</div>
+        <h2>Fuel the<br>rebuild.</h2>
+        <p class="sub">Track the full day. Protein first, recomp readiness second, no shame spiral.</p>
+
+        <section class="hero glass">
+          <div class="row">
+            <div>
+              <div class="label">Protein today</div>
+              <div class="protein">92g <span>/ 170g</span></div>
+              <div class="sub" style="margin: 8px 0 0;">78g left · next meal target 45g</div>
+            </div>
+            <div class="readiness">
+              <div><b>68%</b><small>Recomp ready</small></div>
+            </div>
+          </div>
+          <div class="bar"><div class="fill"></div></div>
+          <div class="move">Next best move: anchor dinner with lean protein, vegetables, then add carbs based on training demand.</div>
+        </section>
+
+        <div class="actions">
+          <button class="action primary">Scan Meal</button>
+          <button class="action">Quick Add</button>
+        </div>
+
+        <div class="tabs">
+          <div class="tab active">Today Fuel</div>
+          <div class="tab">Meal Timeline</div>
+          <div class="tab">Fuel Strategy</div>
+        </div>
+
+        <section class="dock glass">
+          <div class="meal-slot">
+            <div class="slot-left">
+              <div class="slot-dot done">✓</div>
+              <div><div class="meal-name">Breakfast</div><div class="meal-meta">32g protein · scanned</div></div>
+            </div>
+            <div class="status">XP claimed</div>
+          </div>
+          <div class="meal-slot">
+            <div class="slot-left">
+              <div class="slot-dot done">✓</div>
+              <div><div class="meal-name">Lunch</div><div class="meal-meta">40g protein · edited</div></div>
+            </div>
+            <div class="status">Saved</div>
+          </div>
+          <div class="meal-slot">
+            <div class="slot-left">
+              <div class="slot-dot">+</div>
+              <div><div class="meal-name">Dinner</div><div class="meal-meta">Not logged yet</div></div>
+            </div>
+            <div class="status">Needs signal</div>
+          </div>
+          <div class="meal-slot">
+            <div class="slot-left">
+              <div class="slot-dot">+</div>
+              <div><div class="meal-name">Post-workout</div><div class="meal-meta">Optional if trained</div></div>
+            </div>
+            <div class="status">Open</div>
+          </div>
+
+          <div class="strategy">
+            <h3>Fuel discipline note</h3>
+            <p>You are on pace if dinner clears 45g protein. Keep the log complete even if the meal is imperfect.</p>
+          </div>
+        </section>
+
+        <div class="aop">A</div>
+        <nav class="nav">
+          <span>⌂</span><span>△</span><span class="active">Fuel</span><span>✦</span><span>⌁</span>
+        </nav>
+      </div>
+    </section>
+
+    <section class="phone analysis">
+      <div class="island"></div>
+      <div class="screen">
+        <div class="analysis-top">
+          <span>FUEL ANALYSIS</span>
+          <span>Retake</span>
+        </div>
+
+        <div class="eyebrow">Photo readout</div>
+        <h2>Balanced<br>Power Bowl</h2>
+        <p class="sub">Estimate language stays useful: confident enough to guide, editable enough to stay honest.</p>
+
+        <div class="photo">Scanned meal image</div>
+
+        <div class="rank-row">
+          <div class="rank"><div><b>B+</b><small>Fuel rank</small></div></div>
+          <div class="glass readout" style="margin:0;">
+            <h3>Protein anchor detected</h3>
+            <p>Strong rebuild meal. Good protein base, training carbs are useful, fats look moderate.</p>
+          </div>
+        </div>
+
+        <div class="macro-grid">
+          <div class="macro"><b>620</b><span>CAL</span></div>
+          <div class="macro"><b>42g</b><span>PRO</span></div>
+          <div class="macro"><b>68g</b><span>CARB</span></div>
+          <div class="macro"><b>18g</b><span>FAT</span></div>
+        </div>
+
+        <section class="readout glass">
+          <h3>Recomp guidance</h3>
+          <p>This keeps you on track if dinner or your next snack adds another 35-45g protein. Add colorful produce for micronutrients.</p>
+        </section>
+
+        <section class="readout glass">
+          <h3>Next best meal</h3>
+          <p>Lean protein first, vegetables second, carbs based on whether you trained today. Complete the log before bed.</p>
+        </section>
+
+        <div class="aop">A</div>
+        <div class="sheet-actions">
+          <button>Adjust Estimate</button>
+          <button class="save">Save Fuel Log</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

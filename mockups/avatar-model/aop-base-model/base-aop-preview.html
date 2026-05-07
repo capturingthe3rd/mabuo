@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Base Aop Model Preview</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f7f8fb;
+      --panel: #ffffff;
+      --ink: #1f2937;
+      --muted: #5b6778;
+      --line: #d8e0eb;
+      --teal: #1c8497;
+      --burgundy: #5b203f;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    main {
+      width: min(1180px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 36px 0 48px;
+    }
+
+    header {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 26px;
+    }
+
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+
+    h1 {
+      font-size: clamp(32px, 5vw, 52px);
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .subhead {
+      max-width: 860px;
+      color: var(--muted);
+      font-size: 18px;
+    }
+
+    .swatches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .swatch {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .chip {
+      width: 18px;
+      height: 18px;
+      border: 1px solid rgba(31, 41, 55, 0.18);
+      border-radius: 50%;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .card,
+    .sheet {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 18px 50px rgba(31, 41, 55, 0.07);
+    }
+
+    .card {
+      padding: 18px;
+    }
+
+    .card h2,
+    .sheet h2 {
+      font-size: 18px;
+      line-height: 1.25;
+    }
+
+    .stage {
+      display: grid;
+      place-items: end center;
+      min-height: 420px;
+      margin-top: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background-color: #fff;
+      background-image:
+        linear-gradient(45deg, #eef2f7 25%, transparent 25%),
+        linear-gradient(-45deg, #eef2f7 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #eef2f7 75%),
+        linear-gradient(-45deg, transparent 75%, #eef2f7 75%);
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+      background-size: 24px 24px;
+      overflow: hidden;
+    }
+
+    .sprite {
+      width: auto;
+      max-width: 74%;
+      max-height: 390px;
+      image-rendering: auto;
+    }
+
+    .meta {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .sheet {
+      padding: 18px;
+    }
+
+    .sheet img {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin-top: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    @media (max-width: 760px) {
+      main {
+        width: min(100vw - 20px, 560px);
+        padding-top: 22px;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .stage {
+        min-height: 360px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Base Aop</h1>
+      <p class="subhead">Clean model seeds derived from the existing approved Aop assets. These preserve the core chibi companion identity while keeping the package simple enough for future outfit and gear layer work.</p>
+      <div class="swatches" aria-label="Aop identity palette">
+        <span class="swatch"><span class="chip" style="background:#111827"></span>messy dark hair</span>
+        <span class="swatch"><span class="chip" style="background:#1497c5"></span>blue eyes</span>
+        <span class="swatch"><span class="chip" style="background:var(--teal)"></span>teal outerwear</span>
+        <span class="swatch"><span class="chip" style="background:var(--burgundy)"></span>burgundy inner shirt</span>
+      </div>
+    </header>
+
+    <section class="grid" aria-label="Base Aop transparent sprites">
+      <article class="card">
+        <h2>Front Seed</h2>
+        <div class="stage">
+          <img class="sprite" src="base-aop-front.png" alt="Base Aop front transparent sprite">
+        </div>
+        <p class="meta">Transparent PNG copied from the approved idle front source. Full body is visible with transparent corners.</p>
+      </article>
+
+      <article class="card">
+        <h2>Three-Quarter Seed</h2>
+        <div class="stage">
+          <img class="sprite" src="base-aop-three-quarter.png" alt="Base Aop three-quarter transparent sprite">
+        </div>
+        <p class="meta">Transparent PNG copied from the approved idle three-quarter source. Useful as the primary expressive app companion angle.</p>
+      </article>
+    </section>
+
+    <section class="sheet" aria-label="Base Aop reference sheet">
+      <h2>Reference Sheet</h2>
+      <p class="meta">Composed package sheet for art direction and future sprite cleanup.</p>
+      <img src="base-aop-reference-sheet.png" alt="Base Aop package reference sheet">
+    </section>
+  </main>
+</body>
+</html>

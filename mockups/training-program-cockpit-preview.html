@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mabuo Training Program Preview</title>
+  <style>
+    :root {
+      --bg: #080714;
+      --panel: rgba(255,255,255,.095);
+      --panel-strong: rgba(255,255,255,.15);
+      --stroke: rgba(255,255,255,.18);
+      --text: #f7f2ff;
+      --muted: rgba(247,242,255,.66);
+      --dim: rgba(247,242,255,.42);
+      --violet: #8f62ff;
+      --magenta: #e855b6;
+      --cyan: #64ddff;
+      --gold: #ffc46b;
+      --mint: #7ef6c5;
+      --danger: #ff7394;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 12%, rgba(143,98,255,.55), transparent 28%),
+        radial-gradient(circle at 85% 28%, rgba(100,221,255,.28), transparent 26%),
+        radial-gradient(circle at 72% 88%, rgba(232,85,182,.32), transparent 32%),
+        linear-gradient(135deg, #090718, #151027 44%, #260d2b);
+      padding: 28px;
+    }
+
+    .header {
+      max-width: 1120px;
+      margin: 0 auto 22px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 34px;
+      letter-spacing: 0;
+    }
+
+    .header p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.45;
+    }
+
+    .stage {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(320px, 430px));
+      gap: 26px;
+      align-items: start;
+      justify-content: center;
+    }
+
+    .phone {
+      position: relative;
+      min-height: 860px;
+      border-radius: 46px;
+      padding: 16px;
+      background:
+        linear-gradient(145deg, rgba(255,255,255,.22), rgba(255,255,255,.035)),
+        #080712;
+      box-shadow: 0 30px 90px rgba(0,0,0,.42);
+      border: 1px solid rgba(255,255,255,.20);
+      overflow: hidden;
+    }
+
+    .screen {
+      min-height: 828px;
+      border-radius: 35px;
+      overflow: hidden;
+      position: relative;
+      padding: 24px 18px 28px;
+      background:
+        radial-gradient(circle at 12% 5%, rgba(143,98,255,.40), transparent 24%),
+        radial-gradient(circle at 85% 34%, rgba(100,221,255,.16), transparent 26%),
+        radial-gradient(circle at 70% 86%, rgba(232,85,182,.28), transparent 28%),
+        linear-gradient(165deg, #100d23, #0b0a17 44%, #220d28);
+    }
+
+    .island {
+      position: absolute;
+      top: 11px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 118px;
+      height: 34px;
+      border-radius: 999px;
+      background: #020207;
+      z-index: 2;
+    }
+
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 26px;
+      gap: 10px;
+    }
+
+    .sys-pill {
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 12px;
+      border-radius: 999px;
+      color: var(--muted);
+      background: rgba(255,255,255,.07);
+      border: 1px solid rgba(255,255,255,.12);
+      backdrop-filter: blur(18px);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.12);
+      color: var(--muted);
+      font-weight: 900;
+    }
+
+    .eyebrow {
+      margin-top: 24px;
+      font-size: 12px;
+      color: var(--cyan);
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+
+    h2 {
+      margin: 8px 0 8px;
+      font-size: 34px;
+      line-height: 1.02;
+      letter-spacing: 0;
+    }
+
+    .sub {
+      margin: 0 0 16px;
+      color: var(--muted);
+      line-height: 1.38;
+      font-size: 14px;
+    }
+
+    .glass {
+      background: var(--panel);
+      border: 1px solid var(--stroke);
+      border-radius: 24px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 18px 42px rgba(0,0,0,.22);
+      backdrop-filter: blur(24px);
+    }
+
+    .protocol {
+      padding: 16px;
+      margin-bottom: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .protocol:before {
+      content: "";
+      position: absolute;
+      inset: -40% -30% auto 42%;
+      height: 180px;
+      background: radial-gradient(circle, rgba(143,98,255,.62), transparent 60%);
+      pointer-events: none;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .label {
+      color: var(--dim);
+      font-size: 11px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+
+    .title {
+      margin-top: 4px;
+      font-size: 21px;
+      font-weight: 850;
+      line-height: 1.08;
+    }
+
+    .meta {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .start {
+      border: 0;
+      color: white;
+      font-weight: 900;
+      border-radius: 18px;
+      padding: 13px 18px;
+      background: linear-gradient(135deg, var(--violet), var(--magenta));
+      box-shadow: 0 14px 34px rgba(143,98,255,.32);
+      white-space: nowrap;
+    }
+
+    .guardrail {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: #ffe0a7;
+      font-size: 12px;
+      font-weight: 750;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: rgba(255,196,107,.105);
+      border: 1px solid rgba(255,196,107,.22);
+      position: relative;
+      z-index: 1;
+    }
+
+    .carousel-hint {
+      display: flex;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .hint {
+      padding: 8px 10px;
+      border-radius: 999px;
+      color: var(--muted);
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .hint.active {
+      color: white;
+      background: linear-gradient(135deg, rgba(143,98,255,.86), rgba(232,85,182,.76));
+    }
+
+    .week-card {
+      padding: 16px;
+      margin-top: 12px;
+    }
+
+    .week-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .week-title {
+      font-size: 18px;
+      font-weight: 850;
+    }
+
+    .commit-map {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+    }
+
+    .day {
+      min-height: 74px;
+      padding: 8px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.07);
+      border: 1px solid rgba(255,255,255,.10);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .day.today {
+      border-color: rgba(100,221,255,.72);
+      box-shadow: 0 0 28px rgba(100,221,255,.18);
+    }
+
+    .day.done {
+      background: linear-gradient(160deg, rgba(126,246,197,.30), rgba(143,98,255,.18));
+    }
+
+    .day.recovery {
+      background: rgba(255,196,107,.12);
+    }
+
+    .d {
+      font-size: 11px;
+      color: var(--dim);
+      font-weight: 900;
+    }
+
+    .icons {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--violet);
+      box-shadow: 0 0 10px currentColor;
+    }
+
+    .dot.cyan { background: var(--cyan); }
+    .dot.gold { background: var(--gold); }
+    .dot.mint { background: var(--mint); }
+    .dot.dim { background: rgba(255,255,255,.25); box-shadow: none; }
+
+    .day-name {
+      font-size: 13px;
+      font-weight: 850;
+    }
+
+    .phase {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 20px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.10);
+    }
+
+    .phase-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .phase-week {
+      height: 48px;
+      border-radius: 14px;
+      background: rgba(255,255,255,.065);
+      border: 1px solid rgba(255,255,255,.09);
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .phase-week.current {
+      color: white;
+      background: linear-gradient(135deg, rgba(143,98,255,.72), rgba(100,221,255,.24));
+      border-color: rgba(100,221,255,.42);
+    }
+
+    .aop {
+      position: absolute;
+      right: 18px;
+      bottom: 94px;
+      width: 64px;
+      height: 80px;
+      border-radius: 22px;
+      display: grid;
+      place-items: center;
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.12);
+      font-size: 34px;
+    }
+
+    .nav {
+      position: absolute;
+      left: 26px;
+      right: 26px;
+      bottom: 22px;
+      height: 58px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.11);
+      border: 1px solid rgba(255,255,255,.16);
+      backdrop-filter: blur(24px);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      color: rgba(255,255,255,.60);
+      font-size: 18px;
+    }
+
+    .nav .active {
+      padding: 10px 15px;
+      border-radius: 999px;
+      color: white;
+      font-size: 13px;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--violet), var(--magenta));
+    }
+
+    .cockpit .screen {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(100,221,255,.25), transparent 25%),
+        radial-gradient(circle at 92% 72%, rgba(232,85,182,.28), transparent 27%),
+        linear-gradient(165deg, #070713, #111020 52%, #090811);
+    }
+
+    .lock-status {
+      margin-top: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 850;
+    }
+
+    .big-timer {
+      margin: 18px 0 14px;
+      padding: 18px;
+      border-radius: 30px;
+      background: linear-gradient(135deg, rgba(100,221,255,.16), rgba(143,98,255,.12));
+      border: 1px solid rgba(255,255,255,.16);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .time {
+      font-size: 44px;
+      font-weight: 950;
+      letter-spacing: 0;
+    }
+
+    .timer-label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+
+    .music {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.09);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .sheet {
+      padding: 14px;
+      margin-top: 12px;
+    }
+
+    .exercise {
+      border-radius: 20px;
+      background: rgba(255,255,255,.07);
+      border: 1px solid rgba(255,255,255,.10);
+      padding: 13px;
+      margin-top: 10px;
+    }
+
+    .exercise.open {
+      background: linear-gradient(145deg, rgba(143,98,255,.22), rgba(255,255,255,.075));
+      border-color: rgba(143,98,255,.34);
+    }
+
+    .exercise-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .exercise-name {
+      font-size: 15px;
+      font-weight: 900;
+    }
+
+    .rx {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .status {
+      color: var(--cyan);
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .drop {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255,255,255,.10);
+    }
+
+    .inputs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .input {
+      padding: 9px;
+      border-radius: 14px;
+      background: rgba(0,0,0,.18);
+      border: 1px solid rgba(255,255,255,.10);
+    }
+
+    .input span {
+      display: block;
+      color: var(--dim);
+      font-size: 10px;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .input b {
+      display: block;
+      margin-top: 4px;
+      font-size: 17px;
+    }
+
+    .small-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .small-actions button {
+      flex: 1;
+      border: 0;
+      border-radius: 15px;
+      padding: 11px 8px;
+      font-weight: 900;
+      color: white;
+      background: rgba(255,255,255,.12);
+    }
+
+    .small-actions button.primary {
+      background: linear-gradient(135deg, var(--violet), var(--cyan));
+    }
+
+    .cue {
+      margin-top: 12px;
+      padding: 11px;
+      border-radius: 16px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+      background: rgba(100,221,255,.085);
+      border: 1px solid rgba(100,221,255,.18);
+    }
+
+    .exit {
+      position: absolute;
+      left: 22px;
+      right: 22px;
+      bottom: 24px;
+      height: 50px;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.08);
+      color: var(--muted);
+      font-weight: 900;
+    }
+
+    @media (max-width: 860px) {
+      body { padding: 18px; }
+      .stage { grid-template-columns: minmax(320px, 430px); }
+      .header h1 { font-size: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Mabuo Coach/Training Layout Preview</h1>
+    <p>Low-fidelity structure preview: Program Planner starts with action-now plus weekly/phase context. Start Workout enters a separate full-screen Locked-In Athlete Mode.</p>
+  </div>
+
+  <main class="stage">
+    <section class="phone">
+      <div class="island"></div>
+      <div class="screen">
+        <div class="top">
+          <div class="icon-btn">=</div>
+          <div class="sys-pill">Mabuo Training OS</div>
+          <div class="icon-btn">!</div>
+        </div>
+
+        <div class="eyebrow">Program planner</div>
+        <h2>Training Program</h2>
+        <p class="sub">Foundation Rebuild, Week 2. See today, the week, and the next phase without losing the action signal.</p>
+
+        <section class="protocol glass">
+          <div class="row">
+            <div>
+              <div class="label">Today's protocol</div>
+              <div class="title">Upper Strength + Zone 2</div>
+              <div class="meta">48 min · push/pull base · light shoulder guardrail</div>
+            </div>
+            <button class="start">Start</button>
+          </div>
+          <div class="guardrail">Shoulder check: keep pressing pain-free, no ego reps.</div>
+        </section>
+
+        <div class="carousel-hint">
+          <div class="hint active">This Week</div>
+          <div class="hint">4-Week Phase</div>
+          <div class="hint">Reasoning</div>
+        </div>
+
+        <section class="week-card glass">
+          <div class="week-head">
+            <div>
+              <div class="label">Rebuild week map</div>
+              <div class="week-title">May 4 - May 10</div>
+            </div>
+            <div class="label">4/7 signals</div>
+          </div>
+
+          <div class="commit-map">
+            <div class="day done">
+              <div class="d">MON</div>
+              <div class="icons"><span class="dot"></span><span class="dot mint"></span></div>
+              <div class="day-name">Lift</div>
+            </div>
+            <div class="day done">
+              <div class="d">TUE</div>
+              <div class="icons"><span class="dot cyan"></span><span class="dot gold"></span></div>
+              <div class="day-name">Hybrid</div>
+            </div>
+            <div class="day recovery">
+              <div class="d">WED</div>
+              <div class="icons"><span class="dot gold"></span></div>
+              <div class="day-name">Reset</div>
+            </div>
+            <div class="day today">
+              <div class="d">THU</div>
+              <div class="icons"><span class="dot"></span><span class="dot cyan"></span></div>
+              <div class="day-name">Today</div>
+            </div>
+            <div class="day">
+              <div class="d">FRI</div>
+              <div class="icons"><span class="dot dim"></span></div>
+              <div class="day-name">Lower</div>
+            </div>
+            <div class="day">
+              <div class="d">SAT</div>
+              <div class="icons"><span class="dot dim"></span><span class="dot dim"></span></div>
+              <div class="day-name">Engine</div>
+            </div>
+            <div class="day recovery">
+              <div class="d">SUN</div>
+              <div class="icons"><span class="dot gold"></span></div>
+              <div class="day-name">Recovery</div>
+            </div>
+          </div>
+
+          <div class="phase">
+            <div class="row">
+              <div>
+                <div class="label">4-week phase preview</div>
+                <div class="meta">Swipe carousel to zoom out. Current week stays highlighted.</div>
+              </div>
+            </div>
+            <div class="phase-grid">
+              <div class="phase-week">W1</div>
+              <div class="phase-week current">W2</div>
+              <div class="phase-week">W3</div>
+              <div class="phase-week">W4</div>
+            </div>
+          </div>
+        </section>
+
+        <div class="aop">A</div>
+        <nav class="nav">
+          <span>⌂</span><span class="active">Train</span><span>◎</span><span>✦</span><span>⌁</span>
+        </nav>
+      </div>
+    </section>
+
+    <section class="phone cockpit">
+      <div class="island"></div>
+      <div class="screen">
+        <div class="lock-status">
+          <span>LOCKED-IN ATHLETE MODE</span>
+          <span>Exit</span>
+        </div>
+
+        <div class="eyebrow">Live workout cockpit</div>
+        <h2>Upper Strength<br>+ Zone 2</h2>
+        <p class="sub">Whole workout stays visible. Tap an exercise to log actual reps, weight, and RPE.</p>
+
+        <section class="big-timer glass">
+          <div>
+            <div class="timer-label">Rest timer</div>
+            <div class="time">01:30</div>
+          </div>
+          <div class="music">♪ Apple Music</div>
+        </section>
+
+        <section class="sheet glass">
+          <div class="row">
+            <div>
+              <div class="label">Workout sheet</div>
+              <div class="title">Suggested vs Actual</div>
+            </div>
+            <div class="label">2/14 sets</div>
+          </div>
+
+          <div class="exercise open">
+            <div class="exercise-main">
+              <div>
+                <div class="exercise-name">Incline DB Press</div>
+                <div class="rx">3 x 8 · 45 lb suggested · RPE 7</div>
+              </div>
+              <div class="status">Set 2</div>
+            </div>
+            <div class="drop">
+              <div class="inputs">
+                <div class="input"><span>Reps</span><b>8</b></div>
+                <div class="input"><span>Weight</span><b>45</b></div>
+                <div class="input"><span>RPE</span><b>7.5</b></div>
+              </div>
+              <div class="small-actions">
+                <button>Video/Cue</button>
+                <button class="primary">Log Set</button>
+              </div>
+              <div class="cue">Cue: ribs down, shoulder blade stable, stop before pain or elbow irritation.</div>
+            </div>
+          </div>
+
+          <div class="exercise">
+            <div class="exercise-main">
+              <div>
+                <div class="exercise-name">Chest-Supported Row</div>
+                <div class="rx">3 x 10 · 60 lb suggested · RPE 7</div>
+              </div>
+              <div class="status">0/3</div>
+            </div>
+          </div>
+
+          <div class="exercise">
+            <div class="exercise-main">
+              <div>
+                <div class="exercise-name">Zone 2 Bike</div>
+                <div class="rx">18 min · nasal breathing target</div>
+              </div>
+              <div class="status">Ready</div>
+            </div>
+          </div>
+        </section>
+
+        <div class="aop">A</div>
+        <button class="exit">Pause or End Session</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
