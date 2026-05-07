@@ -139,9 +139,93 @@ Tap behavior should open a glass workout sheet showing:
 - sets, reps, weight, RPE, and timer entry points
 - options to start, adjust, or complete the workout
 
+## Activity Dock Direction
+
+Replace the separate static "Your Activity" and "Daily Quests" sections with a unified expandable Activity Dock inspired by the provided dynamic action bar concept.
+
+The React example is a product interaction reference only. Mabuo should implement this as a native SwiftUI control, not as React, shadcn, Tailwind, or Framer Motion.
+
+Proposed component:
+
+- `TodayActivityDock`
+
+Modes:
+
+- `Quests`
+- `Activity`
+- `Health`
+
+The dock should feel like a compact glass command module:
+
+- collapsed state: three mode buttons in a frosted capsule
+- expanded state: selected content appears above the capsule
+- mode switches animate with smooth height changes and content dissolves
+- the dock uses the same aurora glass language as the rest of Today
+- the interaction is tap-based and thumb-friendly, not hover-based
+
+### Intelligent Default
+
+The Activity Dock should intelligently default to whatever needs attention most instead of always opening to the same mode.
+
+Priority examples:
+
+- Show `Health` if recovery/readiness is poor, sleep is low, heart-rate data needs attention, or a recovery guardrail is active.
+- Show `Quests` if there are unfinished daily proof-of-work items and no urgent health signal.
+- Show `Activity` if the user just completed training, scanned a meal, earned XP, unlocked an Aop item, or needs progress reinforcement.
+
+For the first implementation, the intelligence can be rule-based using available local data:
+
+- unfinished quest count
+- latest reward text
+- nutrition summary
+- workout completion state
+- profile XP/streak fields
+- scaffolded health placeholders
+
+Future implementations can add real Apple Health and AI coach context.
+
+### Quests Mode
+
+Shows today's proof-of-work list:
+
+- train
+- meal scan
+- recovery reset
+- posture/breathing
+- habit check-in
+
+Each quest row should stay actionable and compact.
+
+### Activity Mode
+
+Shows Mabuo progress and game feedback:
+
+- XP gained today
+- active streak
+- completed workout signal
+- fuel XP
+- Aop reaction or unlock progress
+- latest reward event
+
+This mode should make invisible compounding visible without turning the app into a generic gamified dashboard.
+
+### Health Mode
+
+Shows current or planned body telemetry:
+
+- heart rate
+- readiness
+- sleep/recovery
+- steps
+- hydration
+- posture and breathing resets
+- training load
+
+For this phase, these can be local scaffold cards. Real HealthKit and Apple Watch data come later behind service boundaries.
+
 ## Health Metrics Direction
 
-Daily Quests can remain, but the lower Today screen should eventually support live or recent Apple Watch and Apple Health telemetry:
+The lower Today screen should eventually support live or recent Apple Watch and Apple Health telemetry:
 
 - heart rate
 - readiness
@@ -162,6 +246,8 @@ The implementation should be accepted when:
 - the boot sequence can run on foreground return after a meaningful pause
 - normal tab switching does not replay the boot
 - the active Today hero shows useful next-action content
+- the Activity Dock replaces scattered activity/quest sections with `Quests`, `Activity`, and `Health` modes
+- the Activity Dock opens to the mode that needs attention most using deterministic local rules
 - page transitions feel like a smooth dissolve rather than abrupt movement
 - Aop remains visible at the edge without overlapping the hero
 - the app builds and the Today screen remains readable on iPhone 15 Pro Max-style dimensions
