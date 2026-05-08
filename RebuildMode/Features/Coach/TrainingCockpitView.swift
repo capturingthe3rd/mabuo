@@ -10,6 +10,7 @@ struct TrainingCockpitView: View {
     let profile: RebuildProfile
     var onAopEvent: (AopOverlayEvent) -> Void
     var onAopAnchorVisibilityChanged: (Bool) -> Void
+    var onExit: () -> Void = {}
     var onWorkoutChanged: () -> Void
 
     @State private var expandedExerciseID: UUID?
@@ -165,7 +166,7 @@ struct TrainingCockpitView: View {
                 let delta = rewardEngine.awardWorkout(workout, to: profile)
                 persistChange()
                 onAopEvent(.workoutCompleted(title: workout.title, xp: delta.awardedXP))
-                dismiss()
+                closeCockpit()
             } label: {
                 Label(workout.hasAwardedWorkoutXP ? "Session Banked" : "End Session", systemImage: "flag.checkered")
                     .frame(maxWidth: .infinity)
@@ -175,7 +176,7 @@ struct TrainingCockpitView: View {
             .opacity(workout.hasAwardedWorkoutXP ? 0.58 : 1)
 
             Button {
-                dismiss()
+                closeCockpit()
             } label: {
                 Label("Exit Workout", systemImage: "xmark")
                     .frame(maxWidth: .infinity)
@@ -207,6 +208,11 @@ struct TrainingCockpitView: View {
     private func persistChange() {
         try? modelContext.save()
         onWorkoutChanged()
+    }
+
+    private func closeCockpit() {
+        onExit()
+        dismiss()
     }
 }
 

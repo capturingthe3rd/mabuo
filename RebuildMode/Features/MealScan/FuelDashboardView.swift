@@ -16,12 +16,11 @@ struct FuelDashboardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Picker("Fuel lane", selection: $selectedLane) {
-                ForEach(FuelLane.allCases) { lane in
-                    Text(lane.rawValue).tag(lane)
-                }
-            }
-            .pickerStyle(.segmented)
+            MabuoGlassSegmentedControl(
+                options: FuelLane.allCases,
+                selection: $selectedLane,
+                title: \.rawValue
+            )
 
             hero
 

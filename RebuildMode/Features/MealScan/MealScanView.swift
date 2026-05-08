@@ -35,11 +35,6 @@ struct MealScanView: View {
                         )
                         .padding(.top, 6)
 
-                        MealAopOperatorCard(
-                            profile: activeProfile,
-                            onAopAnchorVisibilityChanged: onAopAnchorVisibilityChanged
-                        )
-
                         FuelDashboardView(
                             summary: fuelSummary,
                             selectedLane: $selectedLane,

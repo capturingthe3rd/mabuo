@@ -20,6 +20,7 @@ struct TrainingProgramPlannerView: View {
     var onAopAnchorVisibilityChanged: (Bool) -> Void
 
     @State private var selectedSection: PlannerSection = .phase
+    @State private var isAdjustmentExpanded = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -37,14 +38,17 @@ struct TrainingProgramPlannerView: View {
                 )
             }
 
-            HStack(spacing: 10) {
-                MabuoMetricPill(label: "Phase", value: summary.weekText, symbolName: "map", accent: AuroraTheme.cyan)
-                MabuoMetricPill(label: "Protocol", value: summary.trainingType, symbolName: "bolt.heart", accent: AuroraTheme.gold)
-            }
-
             RebuildWeekMapView(tiles: weekTiles)
 
-            DailyAdjustmentCard(note: $adjustmentNote, onSave: onApplyAdjustment)
+            plannerActionBar
+
+            selectedContextSection
+                .transition(.opacity.combined(with: .move(edge: .top)))
+
+            if isAdjustmentExpanded {
+                DailyAdjustmentCard(note: $adjustmentNote, onSave: onApplyAdjustment)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
 
             WorkoutCardView(
                 workout: workout,
@@ -53,15 +57,83 @@ struct TrainingProgramPlannerView: View {
                 onAopEvent: onAopEvent,
                 onStartWorkout: onStartWorkout
             )
-
-            MabuoGlassSegmentedControl(
-                options: [.phase, .reasoning],
-                selection: $selectedSection,
-                title: \.rawValue
-            )
-
-            selectedContextSection
         }
+    }
+
+    private var plannerActionBar: some View {
+        HStack(spacing: 8) {
+            plannerButton(
+                title: "Phase",
+                value: summary.weekText,
+                symbolName: "map",
+                isActive: selectedSection == .phase && !isAdjustmentExpanded,
+                accent: AuroraTheme.cyan
+            ) {
+                withAnimation(.smooth(duration: 0.24, extraBounce: 0)) {
+                    selectedSection = .phase
+                    isAdjustmentExpanded = false
+                }
+            }
+
+            plannerButton(
+                title: "Protocol",
+                value: summary.trainingType,
+                symbolName: "bolt.heart",
+                isActive: selectedSection == .reasoning && !isAdjustmentExpanded,
+                accent: AuroraTheme.gold
+            ) {
+                withAnimation(.smooth(duration: 0.24, extraBounce: 0)) {
+                    selectedSection = .reasoning
+                    isAdjustmentExpanded = false
+                }
+            }
+
+            plannerButton(
+                title: "Daily",
+                value: "Adjust",
+                symbolName: "slider.horizontal.3",
+                isActive: isAdjustmentExpanded,
+                accent: AuroraTheme.violet
+            ) {
+                withAnimation(.smooth(duration: 0.24, extraBounce: 0)) {
+                    isAdjustmentExpanded.toggle()
+                }
+            }
+        }
+    }
+
+    private func plannerButton(
+        title: String,
+        value: String,
+        symbolName: String,
+        isActive: Bool,
+        accent: Color,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 5) {
+                    Image(systemName: symbolName)
+                    Text(title)
+                }
+                .font(.caption2.weight(.black))
+                .foregroundStyle(isActive ? AuroraTheme.primaryText : AuroraTheme.secondaryText)
+
+                Text(value)
+                    .font(.caption.weight(.black))
+                    .foregroundStyle(AuroraTheme.primaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.72)
+            }
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .padding(.horizontal, 10)
+            .background(isActive ? accent.opacity(0.22) : Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(isActive ? accent.opacity(0.42) : Color.white.opacity(0.11), lineWidth: 1)
+            }
+        }
+        .buttonStyle(.plain)
     }
 
     @ViewBuilder

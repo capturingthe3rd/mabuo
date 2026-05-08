@@ -33,7 +33,9 @@ struct CoachView: View {
                                 adjustmentNote: $adjustmentNote,
                                 onApplyAdjustment: saveAdjustment,
                                 onStartWorkout: {
-                                    isShowingCockpit = true
+                                    withAnimation(.smooth(duration: 0.34, extraBounce: 0)) {
+                                        isShowingCockpit = true
+                                    }
                                 },
                                 onAopEvent: onAopEvent,
                                 onAopAnchorVisibilityChanged: onAopAnchorVisibilityChanged
@@ -46,21 +48,29 @@ struct CoachView: View {
                     .padding(.top, 8)
                     .padding(.bottom, 34)
                 }
-            }
-            .toolbar(.hidden, for: .navigationBar)
-        }
-        .fullScreenCover(isPresented: $isShowingCockpit) {
-            if let workout {
-                TrainingCockpitView(
-                    workout: workout,
-                    coachService: coachService,
-                    profile: activeProfile,
-                    onAopEvent: onAopEvent,
-                    onAopAnchorVisibilityChanged: onAopAnchorVisibilityChanged
-                ) {
-                    try? modelContext.save()
+                .opacity(isShowingCockpit ? 0 : 1)
+                .allowsHitTesting(!isShowingCockpit)
+
+                if isShowingCockpit, let workout {
+                    TrainingCockpitView(
+                        workout: workout,
+                        coachService: coachService,
+                        profile: activeProfile,
+                        onAopEvent: onAopEvent,
+                        onAopAnchorVisibilityChanged: onAopAnchorVisibilityChanged,
+                        onExit: {
+                            withAnimation(.smooth(duration: 0.34, extraBounce: 0)) {
+                                isShowingCockpit = false
+                            }
+                        }
+                    ) {
+                        try? modelContext.save()
+                    }
+                    .transition(.opacity.combined(with: .scale(scale: 0.985)))
+                    .zIndex(10)
                 }
             }
+            .toolbar(.hidden, for: .navigationBar)
         }
         .onChange(of: isShowingCockpit) { _, isPresented in
             onFocusedModeChanged(isPresented)

@@ -257,23 +257,110 @@ private struct AopTrajectoryLine: View {
 
     var body: some View {
         GeometryReader { proxy in
-            Path { path in
-                guard let first = points.first else { return }
-                let maxValue = max(points.max() ?? 1, 1)
-                let step = proxy.size.width / CGFloat(max(points.count - 1, 1))
-                path.move(to: CGPoint(x: 0, y: y(for: first, maxValue: maxValue, height: proxy.size.height)))
+            let plottedPoints = plottedPoints(in: proxy.size)
 
-                for index in points.indices.dropFirst() {
-                    path.addLine(to: CGPoint(
-                        x: CGFloat(index) * step,
-                        y: y(for: points[index], maxValue: maxValue, height: proxy.size.height)
-                    ))
+            ZStack {
+                VStack(spacing: 0) {
+                    ForEach(0..<4, id: \.self) { _ in
+                        Rectangle()
+                            .fill(.white.opacity(0.055))
+                            .frame(height: 1)
+                        Spacer(minLength: 0)
+                    }
+                }
+
+                ForEach(plottedPoints.indices, id: \.self) { index in
+                    Capsule()
+                        .fill(index == plottedPoints.indices.last ? AuroraTheme.gold.opacity(0.42) : AuroraTheme.cyan.opacity(0.18))
+                        .frame(width: 10, height: max(12, proxy.size.height - plottedPoints[index].y))
+                        .position(x: plottedPoints[index].x, y: (proxy.size.height + plottedPoints[index].y) / 2)
+                }
+
+                trajectoryFill(points: plottedPoints, size: proxy.size)
+                    .fill(
+                        LinearGradient(
+                            colors: [AuroraTheme.cyan.opacity(0.34), AuroraTheme.violet.opacity(0.10), .clear],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+
+                trajectoryPath(points: plottedPoints)
+                    .stroke(AuroraTheme.cyan.opacity(0.32), style: StrokeStyle(lineWidth: 10, lineCap: .round, lineJoin: .round))
+                    .blur(radius: 6)
+
+                trajectoryPath(points: plottedPoints)
+                    .stroke(
+                        LinearGradient(
+                            colors: [AuroraTheme.cyan, AuroraTheme.violet, AuroraTheme.gold],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        ),
+                        style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round)
+                    )
+
+                ForEach(plottedPoints.indices, id: \.self) { index in
+                    Circle()
+                        .fill(index == plottedPoints.indices.last ? AuroraTheme.gold : AuroraTheme.cyan)
+                        .frame(width: index == plottedPoints.indices.last ? 11 : 7, height: index == plottedPoints.indices.last ? 11 : 7)
+                        .overlay {
+                            Circle().stroke(.white.opacity(0.42), lineWidth: 1)
+                        }
+                        .shadow(color: (index == plottedPoints.indices.last ? AuroraTheme.gold : AuroraTheme.cyan).opacity(0.46), radius: 8)
+                        .position(plottedPoints[index])
                 }
             }
-            .stroke(AuroraTheme.cyan, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
         }
         .padding(.vertical, 8)
-        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .padding(.horizontal, 8)
+        .background(
+            LinearGradient(
+                colors: [.white.opacity(0.09), AuroraTheme.violet.opacity(0.10), .black.opacity(0.08)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            ),
+            in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .stroke(.white.opacity(0.12), lineWidth: 1)
+        }
+    }
+
+    private func plottedPoints(in size: CGSize) -> [CGPoint] {
+        guard points.isEmpty == false else { return [] }
+        let maxValue = max(points.max() ?? 1, 1)
+        let step = size.width / CGFloat(max(points.count - 1, 1))
+        return points.enumerated().map { index, value in
+            CGPoint(
+                x: CGFloat(index) * step,
+                y: y(for: value, maxValue: maxValue, height: size.height)
+            )
+        }
+    }
+
+    private func trajectoryPath(points: [CGPoint]) -> Path {
+        Path { path in
+            guard let first = points.first else { return }
+            path.move(to: first)
+
+            for index in points.indices.dropFirst() {
+                path.addLine(to: points[index])
+            }
+        }
+    }
+
+    private func trajectoryFill(points: [CGPoint], size: CGSize) -> Path {
+        Path { path in
+            guard let first = points.first, let last = points.last else { return }
+            path.move(to: CGPoint(x: first.x, y: size.height))
+            path.addLine(to: first)
+            for index in points.indices.dropFirst() {
+                path.addLine(to: points[index])
+            }
+            path.addLine(to: CGPoint(x: last.x, y: size.height))
+            path.closeSubpath()
+        }
     }
 
     private func y(for value: Double, maxValue: Double, height: CGFloat) -> CGFloat {

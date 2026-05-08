@@ -57,11 +57,8 @@ struct ProgressDashboardView: View {
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
-            .sheet(item: $selectedReport) { report in
+            .fullScreenCover(item: $selectedReport) { report in
                 PerformanceReportDetailSheet(report: report)
-                    .presentationDetents([.medium, .large])
-                    .presentationDragIndicator(.visible)
-                    .presentationBackground(.ultraThinMaterial)
             }
             .onAppear {
                 profile = PersistenceController.fetchOrCreateProfile(in: modelContext)
