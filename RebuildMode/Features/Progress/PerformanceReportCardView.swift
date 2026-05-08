@@ -41,17 +41,17 @@ struct PerformanceReportCardView: View {
 }
 
 struct PerformanceReportDetailSheet: View {
-    @Environment(\.dismiss) private var dismiss
     let report: ComebackReportCardSummary
     var onClose: (() -> Void)?
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                AuroraPageBackground()
+        ZStack {
+            AuroraPageBackground()
+                .ignoresSafeArea()
 
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(alignment: .top, spacing: 12) {
                         HStack(alignment: .top, spacing: 12) {
                             AuroraIconBadge(
                                 symbolName: report.stat?.symbolName ?? "chart.line.uptrend.xyaxis",
@@ -68,30 +68,35 @@ struct PerformanceReportDetailSheet: View {
                             }
                         }
 
-                        detailBlock(title: "What Improved", text: report.whatImproved)
-                        detailBlock(title: "What Was Inconsistent", text: report.whatWasInconsistent)
-                        detailBlock(title: "Why Mabuo Chose It", text: report.signalReason)
-                        detailBlock(title: "Next Correction", text: report.correction)
-                        detailBlock(title: "Do Today", text: report.todayAction)
-                    }
-                    .padding(16)
-                    .padding(.bottom, 24)
-                }
-            }
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        if let onClose {
-                            onClose()
-                        } else {
-                            dismiss()
+                        Spacer(minLength: 0)
+
+                        Button {
+                            onClose?()
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.caption.weight(.black))
+                                .foregroundStyle(AuroraTheme.primaryText)
+                                .frame(width: 34, height: 34)
+                                .background(.white.opacity(0.10), in: Circle())
+                                .overlay {
+                                    Circle()
+                                        .stroke(.white.opacity(0.12), lineWidth: 1)
+                                }
                         }
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.caption.weight(.black))
+                        .buttonStyle(.plain)
                     }
+
+                    detailBlock(title: "What Improved", text: report.whatImproved)
+                    detailBlock(title: "What Was Inconsistent", text: report.whatWasInconsistent)
+                    detailBlock(title: "Why Mabuo Chose It", text: report.signalReason)
+                    detailBlock(title: "Next Correction", text: report.correction)
+                    detailBlock(title: "Do Today", text: report.todayAction)
                 }
+                .padding(16)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
             }
+            .background(StatsScrollBounceDisabler())
         }
     }
 

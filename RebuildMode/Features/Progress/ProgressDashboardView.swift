@@ -55,6 +55,7 @@ struct ProgressDashboardView: View {
                     .padding(.top, 8)
                     .padding(.bottom, 34)
                 }
+                .background(StatsScrollBounceDisabler())
                 .opacity(selectedReport == nil ? 1 : 0)
                 .allowsHitTesting(selectedReport == nil)
 
@@ -70,7 +71,11 @@ struct ProgressDashboardView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .onAppear {
+                StatsScrollBounceController.setBounceEnabled(false)
                 profile = PersistenceController.fetchOrCreateProfile(in: modelContext)
+            }
+            .onDisappear {
+                StatsScrollBounceController.setBounceEnabled(true)
             }
         }
     }
@@ -139,6 +144,44 @@ struct ProgressDashboardView: View {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .stroke(.white.opacity(0.10), lineWidth: 1)
         }
+    }
+}
+
+struct StatsScrollBounceDisabler: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView(frame: .zero)
+        view.isUserInteractionEnabled = false
+        DispatchQueue.main.async {
+            disableBounce(from: view)
+        }
+        return view
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {
+        DispatchQueue.main.async {
+            disableBounce(from: uiView)
+        }
+    }
+
+    private func disableBounce(from view: UIView) {
+        var current = view.superview
+        while let candidate = current {
+            if let scrollView = candidate as? UIScrollView {
+                scrollView.bounces = false
+                scrollView.alwaysBounceVertical = false
+                scrollView.alwaysBounceHorizontal = false
+                return
+            }
+            current = candidate.superview
+        }
+    }
+}
+
+enum StatsScrollBounceController {
+    static func setBounceEnabled(_ isEnabled: Bool) {
+        UIScrollView.appearance().bounces = isEnabled
+        UIScrollView.appearance().alwaysBounceVertical = isEnabled
+        UIScrollView.appearance().alwaysBounceHorizontal = isEnabled
     }
 }
 
