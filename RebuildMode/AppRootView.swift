@@ -144,6 +144,7 @@ struct AppRootView: View {
 
             activeTabView
                 .id(selectedTab)
+                .background(AuroraPageBackground())
                 .transition(pageTransition)
                 .ignoresSafeArea(.keyboard, edges: .bottom)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -164,7 +165,9 @@ struct AppRootView: View {
                 .transition(.scale(scale: 0.75).combined(with: .opacity))
             }
         }
-        .animation(.easeInOut(duration: 0.30), value: selectedTab)
+        .background(AuroraPageBackground())
+        .clipped()
+        .animation(.smooth(duration: 0.34, extraBounce: 0), value: selectedTab)
         .sheet(item: $activeSheet) { sheet in
             MabuoPlaceholderSheet(sheet: sheet)
                 .presentationDetents([.medium])
@@ -252,9 +255,15 @@ struct AppRootView: View {
     }
 
     private var pageTransition: AnyTransition {
+        let tabs = AppRootTab.allCases
+        let selectedIndex = tabs.firstIndex(of: selectedTab) ?? 0
+        let previousIndex = tabs.firstIndex(of: previousTab) ?? selectedIndex
+        let insertionEdge: Edge = selectedIndex >= previousIndex ? .trailing : .leading
+        let removalEdge: Edge = selectedIndex >= previousIndex ? .leading : .trailing
+
         return .asymmetric(
-            insertion: .opacity.combined(with: .scale(scale: 0.985, anchor: .center)),
-            removal: .opacity.combined(with: .scale(scale: 1.012, anchor: .center))
+            insertion: .move(edge: insertionEdge),
+            removal: .move(edge: removalEdge)
         )
     }
 }
