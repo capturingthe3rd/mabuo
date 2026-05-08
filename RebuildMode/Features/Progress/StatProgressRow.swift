@@ -5,22 +5,22 @@ struct StatProgressRow: View {
     let xp: Int
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 9) {
             HStack {
                 Label(stat.rawValue, systemImage: stat.symbolName)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.subheadline.weight(.black))
                     .foregroundStyle(AuroraTheme.primaryText)
                 Spacer()
                 Text("\(xp) XP")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.caption.monospacedDigit().weight(.bold))
                     .foregroundStyle(AuroraTheme.secondaryText)
             }
 
             SwiftUI.ProgressView(value: Double(xp % 500), total: 500)
                 .tint(AuroraTheme.accent(for: stat))
         }
-        .padding(12)
-        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .padding(13)
+        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .stroke(.white.opacity(0.10), lineWidth: 1)

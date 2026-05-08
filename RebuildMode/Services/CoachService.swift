@@ -1,5 +1,39 @@
 import Foundation
 
+struct TrainingProgramSummary: Equatable {
+    var title: String
+    var phaseName: String
+    var weekText: String
+    var currentWeek: Int
+    var totalWeeks: Int
+    var todayProtocol: String
+    var trainingType: String
+    var purpose: String
+    var estimatedDurationMinutes: Int
+    var guardrail: String
+    var adjustmentNote: String
+}
+
+enum TrainingDayTileState: String, CaseIterable, Codable {
+    case completed
+    case today
+    case upcoming
+    case recovery
+    case missed
+}
+
+struct TrainingDayTile: Identifiable, Equatable {
+    var id: String { dayKey }
+    var date: Date
+    var dayKey: String
+    var label: String
+    var title: String
+    var focus: String
+    var state: TrainingDayTileState
+    var isToday: Bool
+    var fuelSignal: String?
+}
+
 struct CoachService {
     private let exercises: [Exercise]
     private let coachAI: CoachAI
@@ -52,6 +86,141 @@ struct CoachService {
     }
 
     func buildTodayWorkout() -> WorkoutSession {
+        fallbackWorkout(title: "Today Rebuild")
+    }
+
+    func trainingProgramSummary(
+        program: TrainingProgram,
+        date: Date,
+        workouts: [WorkoutSession]
+    ) -> TrainingProgramSummary {
+        let calendar = Calendar.current
+        let daysSinceStart = max(
+            0,
+            calendar.dateComponents(
+                [.day],
+                from: calendar.startOfDay(for: program.startedAt),
+                to: calendar.startOfDay(for: date)
+            ).day ?? 0
+        )
+        let totalWeeks = 4
+        let currentWeek = min(totalWeeks, (daysSinceStart / 7) + 1)
+        let day = program.day(for: date, calendar: calendar)
+        let workout = workouts.first { $0.scheduledForDayKey == WorkoutSession.dayKey(for: date, calendar: calendar) }
+        let protocolTitle = workout?.title ?? day?.title ?? "Mabuo Base"
+        let movementCount = workout?.plannedExercises.count ?? day?.exerciseNames.count ?? 0
+        let minutes = estimatedDurationMinutes(for: workout)
+
+        return TrainingProgramSummary(
+            title: program.title,
+            phaseName: "Foundation Rebuild",
+            weekText: "Week \(currentWeek) of \(totalWeeks)",
+            currentWeek: currentWeek,
+            totalWeeks: totalWeeks,
+            todayProtocol: protocolTitle,
+            trainingType: trainingType(for: day?.focus ?? protocolTitle),
+            purpose: day?.focus ?? "Build consistency, clean reps, and recovery capacity.",
+            estimatedDurationMinutes: minutes,
+            guardrail: "Guardrail: keep intensity capped at RPE 7 and protect shoulder, elbow, hip, and sciatica signals.",
+            adjustmentNote: workout?.adjustmentSummary ?? "\(movementCount) movements queued"
+        )
+    }
+
+    func weekMap(
+        program: TrainingProgram,
+        date: Date,
+        workouts: [WorkoutSession],
+        meals: [MealScan]
+    ) -> [TrainingDayTile] {
+        let calendar = Calendar.current
+        let startOfToday = calendar.startOfDay(for: date)
+        let weekdayOffset = (calendar.component(.weekday, from: startOfToday) + 5) % 7
+        let weekStart = calendar.date(byAdding: .day, value: -weekdayOffset, to: startOfToday) ?? startOfToday
+        let completedKeys = Set(workouts.filter { $0.completedAt != nil }.map(\.scheduledForDayKey))
+        let mealKeys = Set(meals.map { WorkoutSession.dayKey(for: $0.createdAt, calendar: calendar) })
+        let formatter = DateFormatter()
+        formatter.dateFormat = "EEE"
+
+        return (0..<7).compactMap { offset in
+            guard let tileDate = calendar.date(byAdding: .day, value: offset, to: weekStart) else {
+                return nil
+            }
+
+            let day = program.day(for: tileDate, calendar: calendar)
+            let key = WorkoutSession.dayKey(for: tileDate, calendar: calendar)
+            let isToday = calendar.isDate(tileDate, inSameDayAs: date)
+            let isPast = tileDate < startOfToday
+            let isRecovery = day?.focus.localizedCaseInsensitiveContains("recovery") == true
+            let state: TrainingDayTileState
+
+            if completedKeys.contains(key) {
+                state = .completed
+            } else if isToday {
+                state = .today
+            } else if isRecovery {
+                state = .recovery
+            } else if isPast {
+                state = .missed
+            } else {
+                state = .upcoming
+            }
+
+            return TrainingDayTile(
+                date: tileDate,
+                dayKey: key,
+                label: formatter.string(from: tileDate),
+                title: day?.title ?? "Recovery",
+                focus: day?.focus ?? "Reset and walk",
+                state: state,
+                isToday: isToday,
+                fuelSignal: mealKeys.contains(key) ? "Fuel logged" : nil
+            )
+        }
+    }
+
+    func coachReasoning(
+        for workout: WorkoutSession,
+        profile: RebuildProfile,
+        adjustment: DailyTrainingAdjustment?
+    ) -> String {
+        let adjustmentText = adjustment?.note.trimmingCharacters(in: .whitespacesAndNewlines)
+        let note = adjustmentText?.isEmpty == false ? " Adjustment noted: \(adjustmentText!)." : ""
+        let completedSets = workout.loggedSets.values.flatMap { $0 }.filter(\.isComplete).count
+
+        return "\(workout.title) stays in because your \(profile.rank)-rank rebuild needs repeatable strength, engine, and mobility proof. \(completedSets) completed sets are already in the history. Guardrail: cap work at RPE 7, keep overhead and hinge range controlled, and stop if shoulder, elbow, hip, or sciatica pain changes the rep. \(note)"
+    }
+
+    func buildWorkout(from program: TrainingProgram, date: Date, adjustment: DailyTrainingAdjustment?) -> WorkoutSession {
+        guard let day = program.day(for: date) else {
+            return fallbackWorkout(title: "Mabuo Base")
+        }
+
+        let planned = day.exerciseNames.enumerated().compactMap { index, name in
+            plannedExercise(
+                named: name,
+                fallbackIndex: index,
+                sets: defaultSets(for: name),
+                reps: defaultReps(for: name),
+                weight: defaultWeight(for: name),
+                restSeconds: defaultRest(for: name),
+                durationSeconds: defaultDuration(for: name),
+                note: note(for: name, focus: day.focus, adjustment: adjustment?.note)
+            )
+        }
+
+        return WorkoutSession(
+            title: day.title,
+            startedAt: date,
+            scheduledFor: date,
+            scheduledForDayKey: WorkoutSession.dayKey(for: date),
+            sourceProgramID: program.id,
+            sourceProgramDayID: day.id,
+            adjustmentSummary: adjustment?.note ?? "",
+            plannedExercises: planned
+        )
+    }
+
+    private func fallbackWorkout(title: String) -> WorkoutSession {
         let planned = [
             plannedExercise(named: "Back Squat", fallbackIndex: 0, sets: 3, reps: 5, weight: 135, restSeconds: 120, note: "Brace hard, then make every rep look the same."),
             plannedExercise(named: "Bench Press", fallbackIndex: 1, sets: 3, reps: 8, weight: 95, restSeconds: 90, note: "Own the pause and press without shoulder shrugging."),
@@ -59,7 +228,7 @@ struct CoachService {
             plannedExercise(named: "Couch Stretch Breathing", fallbackIndex: 8, sets: 1, reps: 5, weight: nil, restSeconds: 15, durationSeconds: 300, note: "Slow exhales while the hip opens.")
         ].compactMap { $0 }
 
-        return WorkoutSession(title: "Today Rebuild", plannedExercises: planned)
+        return WorkoutSession(title: title, plannedExercises: planned)
     }
 
     func logSet(
@@ -76,9 +245,45 @@ struct CoachService {
 
         var loggedSets = workout.loggedSets
         var sets = loggedSets[plannedExercise.id, default: []]
-        sets.append(LoggedSet(reps: reps, weight: weight, effort: effort, isComplete: true))
+        sets.append(LoggedSet(reps: reps, weight: weight, effort: effort, isComplete: true, completedAt: .now))
         loggedSets[plannedExercise.id] = sets
         workout.loggedSets = loggedSets
+    }
+
+    func logActualSet(
+        for plannedExercise: PlannedExercise,
+        in workout: WorkoutSession,
+        actualReps: Int,
+        actualWeight: Double?,
+        actualRPE: Int?,
+        completedAt date: Date = .now
+    ) {
+        let targetSets = max(0, plannedExercise.targetSets)
+        guard workout.completedSetCount(for: plannedExercise) < targetSets else {
+            completeWorkoutIfNeeded(workout, at: date)
+            return
+        }
+
+        let set = LoggedSet(
+            reps: actualReps,
+            weight: actualWeight,
+            suggestedReps: plannedExercise.targetReps,
+            actualReps: actualReps,
+            suggestedWeight: plannedExercise.suggestedWeight,
+            actualWeight: actualWeight,
+            targetRPE: plannedExercise.targetRPE,
+            actualRPE: actualRPE,
+            effort: effort(for: actualRPE, targetRPE: plannedExercise.targetRPE),
+            isComplete: true,
+            completedAt: date
+        )
+
+        var loggedSets = workout.loggedSets
+        var sets = loggedSets[plannedExercise.id, default: []]
+        sets.append(set)
+        loggedSets[plannedExercise.id] = sets
+        workout.loggedSets = loggedSets
+        completeWorkoutIfNeeded(workout, at: date)
     }
 
     func logNextSet(
@@ -136,10 +341,77 @@ struct CoachService {
             targetSets: sets,
             targetReps: reps,
             suggestedWeight: weight,
+            targetRPE: 7,
             restSeconds: restSeconds,
             targetDurationSeconds: durationSeconds,
             coachNote: note
         )
+    }
+
+    private func effort(for actualRPE: Int?, targetRPE: Int) -> LoggedSet.Effort {
+        guard let actualRPE else { return .good }
+        if actualRPE <= max(1, targetRPE - 2) { return .easy }
+        if actualRPE <= targetRPE { return .good }
+        if actualRPE <= 9 { return .hard }
+        return .pain
+    }
+
+    private func defaultSets(for name: String) -> Int {
+        if name.localizedCaseInsensitiveContains("walk") { return 1 }
+        if name.localizedCaseInsensitiveContains("stretch") || name.localizedCaseInsensitiveContains("breathing") { return 1 }
+        return 3
+    }
+
+    private func defaultReps(for name: String) -> Int {
+        if name.localizedCaseInsensitiveContains("walk") { return 20 }
+        if name.localizedCaseInsensitiveContains("stretch") || name.localizedCaseInsensitiveContains("breathing") { return 5 }
+        if name.localizedCaseInsensitiveContains("squat") { return 5 }
+        return 8
+    }
+
+    private func defaultWeight(for name: String) -> Double? {
+        switch name {
+        case "Back Squat": return 135
+        case "Bench Press": return 95
+        case "Romanian Deadlift": return 115
+        default: return nil
+        }
+    }
+
+    private func defaultRest(for name: String) -> Int {
+        if name.localizedCaseInsensitiveContains("walk") { return 30 }
+        if name.localizedCaseInsensitiveContains("stretch") || name.localizedCaseInsensitiveContains("breathing") { return 15 }
+        return 90
+    }
+
+    private func defaultDuration(for name: String) -> Int? {
+        if name.localizedCaseInsensitiveContains("walk") { return 1_200 }
+        if name.localizedCaseInsensitiveContains("stretch") || name.localizedCaseInsensitiveContains("breathing") { return 300 }
+        return nil
+    }
+
+    private func note(for name: String, focus: String, adjustment: String?) -> String {
+        let base = "\(focus). \(name): move clean and leave one rep in reserve."
+        guard let adjustment, adjustment.isEmpty == false else { return base }
+        return "\(base) Today's adjustment: \(adjustment)."
+    }
+
+    private func trainingType(for focus: String) -> String {
+        if focus.localizedCaseInsensitiveContains("zone") {
+            return "Strength + Zone 2"
+        }
+        if focus.localizedCaseInsensitiveContains("recovery") || focus.localizedCaseInsensitiveContains("mobility") {
+            return "Recovery + Mobility"
+        }
+        return "Strength Base"
+    }
+
+    private func estimatedDurationMinutes(for workout: WorkoutSession?) -> Int {
+        guard let workout else { return 48 }
+        let setMinutes = workout.plannedExercises.reduce(0) { total, exercise in
+            total + max(1, exercise.targetSets * 3) + ((exercise.targetDurationSeconds ?? 0) / 60)
+        }
+        return max(30, min(65, setMinutes + 10))
     }
 }
 

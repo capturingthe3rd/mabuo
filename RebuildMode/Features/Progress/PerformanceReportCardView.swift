@@ -1,0 +1,121 @@
+import SwiftUI
+
+struct PerformanceReportCardView: View {
+    let report: ComebackReportCardSummary
+    var onOpen: () -> Void
+
+    var body: some View {
+        Button(action: onOpen) {
+            HStack(alignment: .top, spacing: 12) {
+                AuroraIconBadge(
+                    symbolName: report.stat?.symbolName ?? "chart.line.uptrend.xyaxis",
+                    accent: report.stat.map { AuroraTheme.accent(for: $0) } ?? AuroraTheme.cyan
+                )
+
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(report.title)
+                        .font(.subheadline.weight(.black))
+                        .foregroundStyle(AuroraTheme.primaryText)
+                    Text(report.scoreText)
+                        .font(.caption.monospacedDigit().weight(.bold))
+                        .foregroundStyle(AuroraTheme.secondaryText)
+                    Text(report.correction)
+                        .font(.caption)
+                        .foregroundStyle(AuroraTheme.tertiaryText)
+                        .lineLimit(2)
+                }
+
+                Spacer(minLength: 0)
+
+                Image(systemName: "chevron.up.right")
+                    .font(.caption.weight(.black))
+                    .foregroundStyle(AuroraTheme.secondaryText)
+                    .frame(width: 28, height: 28)
+                    .background(.white.opacity(0.07), in: Circle())
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .auroraGlassCard(cornerRadius: 22, opacity: 0.10)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+struct PerformanceReportDetailSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let report: ComebackReportCardSummary
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                AuroraPageBackground()
+
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        HStack(alignment: .top, spacing: 12) {
+                            AuroraIconBadge(
+                                symbolName: report.stat?.symbolName ?? "chart.line.uptrend.xyaxis",
+                                accent: report.stat.map { AuroraTheme.accent(for: $0) } ?? AuroraTheme.cyan
+                            )
+
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text(report.title)
+                                    .font(.title2.weight(.black))
+                                    .foregroundStyle(AuroraTheme.primaryText)
+                                Text(report.scoreText)
+                                    .font(.subheadline.monospacedDigit().weight(.bold))
+                                    .foregroundStyle(AuroraTheme.secondaryText)
+                            }
+                        }
+
+                        detailBlock(title: "What Improved", text: report.whatImproved)
+                        detailBlock(title: "What Was Inconsistent", text: report.whatWasInconsistent)
+                        detailBlock(title: "Why Mabuo Chose It", text: report.signalReason)
+                        detailBlock(title: "Next Correction", text: report.correction)
+                        detailBlock(title: "Do Today", text: report.todayAction)
+                    }
+                    .padding(16)
+                    .padding(.bottom, 24)
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.caption.weight(.black))
+                    }
+                }
+            }
+        }
+    }
+
+    private func detailBlock(title: String, text: String) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(title)
+                .font(.caption.weight(.black))
+                .textCase(.uppercase)
+                .foregroundStyle(AuroraTheme.tertiaryText)
+            Text(text)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(AuroraTheme.primaryText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .auroraGlassCard(cornerRadius: 20, opacity: 0.10)
+    }
+}
+
+#Preview {
+    PerformanceReportCardView(
+        report: MabuoV2DashboardService().comebackSignal(
+            profile: SampleData.makeProfile(),
+            quests: [],
+            meals: [],
+            workouts: []
+        ).reportCards[0],
+        onOpen: {}
+    )
+    .padding()
+    .background(AuroraPageBackground())
+}

@@ -3,6 +3,7 @@ import SwiftUI
 struct AvatarUnlockRow: View {
     let unlock: AvatarUnlock
     let currentXP: Int
+    var isEquipped = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -18,9 +19,25 @@ struct AvatarUnlockRow: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AuroraTheme.primaryText)
                     Spacer()
-                    Text("\(min(currentXP, unlock.requiredXP))/\(unlock.requiredXP)")
+                    if isEquipped {
+                        Text("Equipped")
+                            .font(.caption2.weight(.black))
+                            .foregroundStyle(AuroraTheme.mint)
+                            .padding(.horizontal, 8)
+                            .frame(height: 22)
+                            .background(AuroraTheme.mint.opacity(0.14), in: Capsule())
+                    } else {
+                        Text("\(min(currentXP, unlock.requiredXP))/\(unlock.requiredXP)")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(AuroraTheme.secondaryText)
+                    }
+                }
+
+                HStack(spacing: 6) {
+                    Text(unlock.type.rawValue.replacingOccurrences(of: "operatorSkill", with: "operator skill"))
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(AuroraTheme.secondaryText)
+                        .foregroundStyle(unlock.isUnlocked ? AuroraTheme.mint : AuroraTheme.tertiaryText)
+                        .textCase(.uppercase)
                 }
 
                 Text(unlock.description)
@@ -46,10 +63,12 @@ struct AvatarUnlockRow: View {
 #Preview {
     AvatarUnlockRow(
         unlock: AvatarUnlock(
+            id: "wraps",
             name: "Training Wraps",
             description: "Unlocked by showing up for strength work.",
             requiredStat: .strength,
-            requiredXP: 200
+            requiredXP: 200,
+            type: .accessory
         ),
         currentXP: 120
     )

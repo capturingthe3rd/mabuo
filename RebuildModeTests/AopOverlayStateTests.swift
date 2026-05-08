@@ -21,7 +21,7 @@ final class AopOverlayStateTests: XCTestCase {
         state.react(to: .mealReminder)
 
         XCTAssertEqual(state.pose, .mealCheckin)
-        XCTAssertEqual(state.edge, .midTrailing)
+        XCTAssertEqual(state.edge, .topTrailing)
         XCTAssertEqual(state.bubble, "Photo first. I’ll help clean it up.")
     }
 
@@ -47,7 +47,7 @@ final class AopOverlayStateTests: XCTestCase {
         state.tick(now: start.addingTimeInterval(AopOverlayState.defaultEventTTL))
 
         XCTAssertEqual(state.pose, .idle)
-        XCTAssertEqual(state.edge, .midTrailing)
+        XCTAssertEqual(state.edge, .topTrailing)
         XCTAssertNil(state.bubble)
         XCTAssertNil(state.expiresAt)
         XCTAssertEqual(state.priority, .quiet)
@@ -125,6 +125,60 @@ final class AopOverlayStateTests: XCTestCase {
         XCTAssertFalse(state.blocksPrimaryControls)
     }
 
+    func testHabitAndCoachCommandEventsStayUsefulAndEdgeBased() {
+        var habitState = AopOverlayState()
+        habitState.react(to: .habitQueued, now: start)
+
+        XCTAssertEqual(habitState.pose, .powerUp)
+        XCTAssertEqual(habitState.edge, .bottomTrailing)
+        XCTAssertEqual(habitState.bubble, "Habit queued. One small proof.")
+        XCTAssertFalse(habitState.blocksPrimaryControls)
+
+        var coachState = AopOverlayState()
+        coachState.react(to: .coachCommandOpened, now: start)
+
+        XCTAssertEqual(coachState.pose, .coach)
+        XCTAssertEqual(coachState.edge, .bottomTrailing)
+        XCTAssertEqual(coachState.bubble, "Coach command open. Pick the next move.")
+        XCTAssertFalse(coachState.blocksPrimaryControls)
+    }
+
+    func testUnlockEarnedAndFormAdvancedUseCelebrationWithoutCentering() {
+        var state = AopOverlayState()
+
+        state.react(to: .unlockEarned(name: "Training Wraps"), now: start)
+
+        XCTAssertEqual(state.pose, .celebrate)
+        XCTAssertEqual(state.edge, .bottomTrailing)
+        XCTAssertEqual(state.bubble, "Training Wraps unlocked. Aop upgraded.")
+
+        state.react(to: .formAdvanced(form: .training), now: start.addingTimeInterval(AopOverlayState.defaultEventTTL + 1))
+
+        XCTAssertEqual(state.pose, .powerUp)
+        XCTAssertEqual(state.edge, .bottomTrailing)
+        XCTAssertEqual(state.bubble, "Training Mode online. The work is showing.")
+    }
+
+    func testAopOverlayIgnoresDuplicateAnchoredPresence() {
+        var state = AopOverlayState()
+
+        state.setAnchoredPresenceVisible(true)
+        state.react(to: .pageChanged(.avatar), now: start)
+        state.react(to: .unlockEarned(name: "Fuel Scout"), now: start)
+
+        XCTAssertEqual(state.pose, .idle)
+        XCTAssertEqual(state.edge, .topTrailing)
+        XCTAssertNil(state.bubble)
+        XCTAssertEqual(state.priority, .quiet)
+        XCTAssertTrue(state.isAnchoredPresenceVisible)
+
+        state.setAnchoredPresenceVisible(false)
+        state.react(to: .unlockEarned(name: "Fuel Scout"), now: start)
+
+        XCTAssertEqual(state.pose, .celebrate)
+        XCTAssertEqual(state.bubble, "Fuel Scout unlocked. Aop upgraded.")
+    }
+
     func testMVPEventsNeverUseCenterPlacement() {
         let events: [AopOverlayEvent] = [
             .pageChanged(.today),
@@ -138,7 +192,11 @@ final class AopOverlayStateTests: XCTestCase {
             .workoutCompleted(title: "Leg Day", xp: 50),
             .streakChanged(days: 7),
             .coachBriefReady,
-            .recoveryQueued
+            .recoveryQueued,
+            .habitQueued,
+            .coachCommandOpened,
+            .unlockEarned(name: "Fuel Aura"),
+            .formAdvanced(form: .training)
         ]
 
         for event in events {

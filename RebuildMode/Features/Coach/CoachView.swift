@@ -1,10 +1,18 @@
 import SwiftUI
+import SwiftData
 
 struct CoachView: View {
-    @State private var profile = SampleData.makeProfile()
+    @Environment(\.modelContext) private var modelContext
+    @State private var profile: RebuildProfile?
     @State private var brief: CoachBrief?
+    @State private var workout: WorkoutSession?
+    @State private var program: TrainingProgram?
+    @State private var adjustment: DailyTrainingAdjustment?
+    @State private var adjustmentNote = ""
+    @State private var isShowingCockpit = false
     var onAopEvent: (AopOverlayEvent) -> Void = { _ in }
     var onAopAnchorVisibilityChanged: (Bool) -> Void = { _ in }
+    var onFocusedModeChanged: (Bool) -> Void = { _ in }
     private let coachService = CoachService()
 
     var body: some View {
@@ -14,32 +22,25 @@ struct CoachView: View {
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
-                        AuroraPageHeader(
-                            eyebrow: "Coach OS",
-                            title: "Training Program",
-                            subtitle: "Log the next clean set, run your timer, and let Aop turn the work into visible progress.",
-                            symbolName: "figure.strengthtraining.traditional"
-                        )
-                        .padding(.top, 6)
-
-                        CoachAopOperatorCard(
-                            profile: profile,
-                            brief: brief,
-                            onAopAnchorVisibilityChanged: onAopAnchorVisibilityChanged
-                        )
-
-                        if let brief {
-                            CoachBriefCard(brief: brief)
+                        if let program, let workout {
+                            TrainingProgramPlannerView(
+                                summary: coachService.trainingProgramSummary(program: program, date: .now, workouts: [workout]),
+                                workout: workout,
+                                weekTiles: coachService.weekMap(program: program, date: .now, workouts: [workout], meals: []),
+                                reasoning: coachService.coachReasoning(for: workout, profile: activeProfile, adjustment: adjustment),
+                                profile: activeProfile,
+                                coachService: coachService,
+                                adjustmentNote: $adjustmentNote,
+                                onApplyAdjustment: saveAdjustment,
+                                onStartWorkout: {
+                                    isShowingCockpit = true
+                                },
+                                onAopEvent: onAopEvent,
+                                onAopAnchorVisibilityChanged: onAopAnchorVisibilityChanged
+                            )
                         } else {
                             CoachBriefLoadingCard()
                         }
-
-                        WorkoutCardView(
-                            workout: coachService.buildTodayWorkout(),
-                            coachService: coachService,
-                            profile: profile,
-                            onAopEvent: onAopEvent
-                        )
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
@@ -48,15 +49,64 @@ struct CoachView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
         }
-        .task {
-            let generatedBrief = await coachService.generateTodayBrief(profile: profile)
+        .fullScreenCover(isPresented: $isShowingCockpit) {
+            if let workout {
+                TrainingCockpitView(
+                    workout: workout,
+                    coachService: coachService,
+                    profile: activeProfile,
+                    onAopEvent: onAopEvent,
+                    onAopAnchorVisibilityChanged: onAopAnchorVisibilityChanged
+                ) {
+                    try? modelContext.save()
+                }
+            }
+        }
+        .onChange(of: isShowingCockpit) { _, isPresented in
+            onFocusedModeChanged(isPresented)
+        }
+        .onAppear {
+            profile = PersistenceController.fetchOrCreateProfile(in: modelContext)
+            program = PersistenceController.fetchOrCreateActiveTrainingProgram(in: modelContext)
+            adjustment = PersistenceController.fetchOrCreateTodayAdjustment(in: modelContext)
+            adjustmentNote = adjustment?.note ?? ""
+            workout = PersistenceController.fetchOrCreateTodayWorkout(in: modelContext)
+        }
+        .task(id: adjustmentNote) {
+            let generatedBrief = await coachService.generateTodayBrief(
+                profile: activeProfile,
+                recentContext: RecentContext(notes: [adjustmentNote].filter { !$0.isEmpty })
+            )
             brief = generatedBrief
             onAopEvent(.coachBriefReady)
         }
     }
+
+    private var activeProfile: RebuildProfile {
+        profile ?? SampleData.makeProfile()
+    }
+
+    private func saveAdjustment() {
+        let currentAdjustment = adjustment ?? PersistenceController.fetchOrCreateTodayAdjustment(in: modelContext)
+        currentAdjustment.note = adjustmentNote
+        currentAdjustment.updatedAt = .now
+        adjustment = currentAdjustment
+
+        let activeProgram = program ?? PersistenceController.fetchOrCreateActiveTrainingProgram(in: modelContext)
+        program = activeProgram
+        let adjustedWorkout = coachService.buildWorkout(
+            from: activeProgram,
+            date: .now,
+            adjustment: adjustmentNote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : currentAdjustment
+        )
+        workout?.plannedExercises = adjustedWorkout.plannedExercises
+        workout?.adjustmentSummary = adjustedWorkout.adjustmentSummary
+        try? modelContext.save()
+        onAopEvent(.coachCommandOpened)
+    }
 }
 
-private struct CoachAopOperatorCard: View {
+struct CoachAopOperatorCard: View {
     let profile: RebuildProfile
     let brief: CoachBrief?
     let onAopAnchorVisibilityChanged: (Bool) -> Void

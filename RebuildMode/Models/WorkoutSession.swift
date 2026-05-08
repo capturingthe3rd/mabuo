@@ -7,6 +7,7 @@ struct PlannedExercise: Identifiable, Codable, Hashable {
     var targetSets: Int
     var targetReps: Int
     var suggestedWeight: Double?
+    var targetRPE: Int
     var restSeconds: Int
     var targetDurationSeconds: Int?
     var coachNote: String
@@ -17,6 +18,7 @@ struct PlannedExercise: Identifiable, Codable, Hashable {
         targetSets: Int,
         targetReps: Int,
         suggestedWeight: Double? = nil,
+        targetRPE: Int = 7,
         restSeconds: Int = 60,
         targetDurationSeconds: Int? = nil,
         coachNote: String = "Move with clean reps and leave one rep in reserve."
@@ -26,9 +28,35 @@ struct PlannedExercise: Identifiable, Codable, Hashable {
         self.targetSets = targetSets
         self.targetReps = targetReps
         self.suggestedWeight = suggestedWeight
+        self.targetRPE = targetRPE
         self.restSeconds = restSeconds
         self.targetDurationSeconds = targetDurationSeconds
         self.coachNote = coachNote
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case exercise
+        case targetSets
+        case targetReps
+        case suggestedWeight
+        case targetRPE
+        case restSeconds
+        case targetDurationSeconds
+        case coachNote
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        exercise = try container.decode(Exercise.self, forKey: .exercise)
+        targetSets = try container.decode(Int.self, forKey: .targetSets)
+        targetReps = try container.decode(Int.self, forKey: .targetReps)
+        suggestedWeight = try container.decodeIfPresent(Double.self, forKey: .suggestedWeight)
+        targetRPE = try container.decodeIfPresent(Int.self, forKey: .targetRPE) ?? 7
+        restSeconds = try container.decodeIfPresent(Int.self, forKey: .restSeconds) ?? 60
+        targetDurationSeconds = try container.decodeIfPresent(Int.self, forKey: .targetDurationSeconds)
+        coachNote = try container.decodeIfPresent(String.self, forKey: .coachNote) ?? "Move with clean reps and leave one rep in reserve."
     }
 }
 
@@ -43,15 +71,78 @@ struct LoggedSet: Identifiable, Codable, Hashable {
     let id: UUID
     var reps: Int
     var weight: Double?
+    var suggestedReps: Int?
+    var actualReps: Int?
+    var suggestedWeight: Double?
+    var actualWeight: Double?
+    var targetRPE: Int?
+    var actualRPE: Int?
     var effort: Effort
     var isComplete: Bool
+    var completedAt: Date?
+    var note: String
 
-    init(id: UUID = UUID(), reps: Int, weight: Double? = nil, effort: Effort = .good, isComplete: Bool = false) {
+    init(
+        id: UUID = UUID(),
+        reps: Int,
+        weight: Double? = nil,
+        suggestedReps: Int? = nil,
+        actualReps: Int? = nil,
+        suggestedWeight: Double? = nil,
+        actualWeight: Double? = nil,
+        targetRPE: Int? = nil,
+        actualRPE: Int? = nil,
+        effort: Effort = .good,
+        isComplete: Bool = false,
+        completedAt: Date? = nil,
+        note: String = ""
+    ) {
         self.id = id
         self.reps = reps
         self.weight = weight
+        self.suggestedReps = suggestedReps
+        self.actualReps = actualReps
+        self.suggestedWeight = suggestedWeight
+        self.actualWeight = actualWeight
+        self.targetRPE = targetRPE
+        self.actualRPE = actualRPE
         self.effort = effort
         self.isComplete = isComplete
+        self.completedAt = completedAt
+        self.note = note
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case reps
+        case weight
+        case suggestedReps
+        case actualReps
+        case suggestedWeight
+        case actualWeight
+        case targetRPE
+        case actualRPE
+        case effort
+        case isComplete
+        case completedAt
+        case note
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        reps = try container.decode(Int.self, forKey: .reps)
+        weight = try container.decodeIfPresent(Double.self, forKey: .weight)
+        suggestedReps = try container.decodeIfPresent(Int.self, forKey: .suggestedReps)
+        actualReps = try container.decodeIfPresent(Int.self, forKey: .actualReps)
+        suggestedWeight = try container.decodeIfPresent(Double.self, forKey: .suggestedWeight)
+        actualWeight = try container.decodeIfPresent(Double.self, forKey: .actualWeight)
+        targetRPE = try container.decodeIfPresent(Int.self, forKey: .targetRPE)
+        actualRPE = try container.decodeIfPresent(Int.self, forKey: .actualRPE)
+        effort = try container.decodeIfPresent(Effort.self, forKey: .effort) ?? .good
+        isComplete = try container.decodeIfPresent(Bool.self, forKey: .isComplete) ?? false
+        completedAt = try container.decodeIfPresent(Date.self, forKey: .completedAt)
+        note = try container.decodeIfPresent(String.self, forKey: .note) ?? ""
     }
 }
 
@@ -61,6 +152,11 @@ final class WorkoutSession {
     var title: String
     var startedAt: Date
     var completedAt: Date?
+    var scheduledFor: Date
+    var scheduledForDayKey: String
+    var sourceProgramID: UUID?
+    var sourceProgramDayID: UUID?
+    var adjustmentSummary: String
     var plannedData: Data
     var loggedSetData: Data
 
@@ -69,6 +165,11 @@ final class WorkoutSession {
         title: String,
         startedAt: Date = .now,
         completedAt: Date? = nil,
+        scheduledFor: Date = .now,
+        scheduledForDayKey: String = WorkoutSession.dayKey(for: .now),
+        sourceProgramID: UUID? = nil,
+        sourceProgramDayID: UUID? = nil,
+        adjustmentSummary: String = "",
         plannedExercises: [PlannedExercise],
         loggedSets: [UUID: [LoggedSet]] = [:]
     ) {
@@ -76,6 +177,11 @@ final class WorkoutSession {
         self.title = title
         self.startedAt = startedAt
         self.completedAt = completedAt
+        self.scheduledFor = scheduledFor
+        self.scheduledForDayKey = scheduledForDayKey
+        self.sourceProgramID = sourceProgramID
+        self.sourceProgramDayID = sourceProgramDayID
+        self.adjustmentSummary = adjustmentSummary
         self.plannedData = (try? JSONEncoder().encode(plannedExercises)) ?? Data()
         self.loggedSetData = (try? JSONEncoder().encode(loggedSets)) ?? Data()
     }
@@ -119,6 +225,75 @@ final class WorkoutSession {
 
     private func plannedSetTarget(for plannedExercise: PlannedExercise) -> Int {
         max(0, plannedExercise.targetSets)
+    }
+
+    static func dayKey(for date: Date, calendar: Calendar = .current) -> String {
+        let components = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", components.year ?? 0, components.month ?? 0, components.day ?? 0)
+    }
+}
+
+struct ProgramDay: Identifiable, Codable, Hashable {
+    let id: UUID
+    var title: String
+    var dayIndex: Int
+    var focus: String
+    var exerciseNames: [String]
+
+    init(id: UUID = UUID(), title: String, dayIndex: Int, focus: String, exerciseNames: [String]) {
+        self.id = id
+        self.title = title
+        self.dayIndex = dayIndex
+        self.focus = focus
+        self.exerciseNames = exerciseNames
+    }
+}
+
+@Model
+final class TrainingProgram {
+    var id: UUID
+    var title: String
+    var isActive: Bool
+    var startedAt: Date
+    var programDaysData: Data
+
+    init(id: UUID = UUID(), title: String, isActive: Bool = true, startedAt: Date = .now, programDays: [ProgramDay]) {
+        self.id = id
+        self.title = title
+        self.isActive = isActive
+        self.startedAt = startedAt
+        self.programDaysData = (try? JSONEncoder().encode(programDays)) ?? Data()
+    }
+
+    var programDays: [ProgramDay] {
+        get { (try? JSONDecoder().decode([ProgramDay].self, from: programDaysData)) ?? [] }
+        set { programDaysData = (try? JSONEncoder().encode(newValue)) ?? Data() }
+    }
+
+    func day(for date: Date, calendar: Calendar = .current) -> ProgramDay? {
+        let daysSinceStart = calendar.dateComponents([.day], from: calendar.startOfDay(for: startedAt), to: calendar.startOfDay(for: date)).day ?? 0
+        let days = programDays.sorted { $0.dayIndex < $1.dayIndex }
+        guard !days.isEmpty else { return nil }
+        return days[abs(daysSinceStart) % days.count]
+    }
+}
+
+@Model
+final class DailyTrainingAdjustment {
+    var id: UUID
+    var date: Date
+    var dayKey: String
+    var note: String
+    var createdAt: Date
+    var updatedAt: Date
+
+    init(id: UUID = UUID(), date: Date = .now, note: String) {
+        self.id = id
+        self.date = date
+        self.dayKey = WorkoutSession.dayKey(for: date)
+        self.note = note
+        self.createdAt = .now
+        self.updatedAt = .now
     }
 }
 

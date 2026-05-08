@@ -3,7 +3,13 @@ import SwiftData
 
 struct ProgressDashboardView: View {
     @Environment(\.modelContext) private var modelContext
+    @Query(sort: \DailyQuest.createdAt) private var quests: [DailyQuest]
+    @Query(sort: \MealScan.createdAt) private var meals: [MealScan]
+    @Query(sort: \WorkoutSession.startedAt) private var workouts: [WorkoutSession]
     @State private var profile: RebuildProfile?
+    @State private var selectedReport: ComebackReportCardSummary?
+
+    private let dashboardService = MabuoV2DashboardService()
 
     var body: some View {
         NavigationStack {
@@ -13,16 +19,36 @@ struct ProgressDashboardView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         AuroraPageHeader(
-                            eyebrow: "Progress Grid",
-                            title: "Mabuo Score",
-                            subtitle: "The compounding board: strength, engine, fuel, recovery, discipline, and craft.",
-                            symbolName: "chart.line.uptrend.xyaxis"
+                            eyebrow: "Comeback Signal",
+                            title: "Performance Board",
+                            subtitle: "Seven days of proof: training, fuel, recovery, discipline, and engine.",
+                            symbolName: "waveform.path.ecg"
                         )
 
-                        ProgressHeroCard(profile: activeProfile)
+                        ComebackSignalHeroView(summary: signalSummary)
 
-                        ForEach(AthleteStat.allCases) { stat in
-                            StatProgressRow(stat: stat, xp: activeProfile.xp(for: stat))
+                        performanceBoard
+
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Report Cards")
+                                .font(.headline.weight(.black))
+                                .foregroundStyle(AuroraTheme.primaryText)
+
+                            ForEach(signalSummary.reportCards) { report in
+                                PerformanceReportCardView(report: report) {
+                                    selectedReport = report
+                                }
+                            }
+                        }
+
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Lane Progress")
+                                .font(.headline.weight(.black))
+                                .foregroundStyle(AuroraTheme.primaryText)
+
+                            ForEach(AthleteStat.allCases) { stat in
+                                StatProgressRow(stat: stat, xp: activeProfile.xp(for: stat))
+                            }
                         }
                     }
                     .padding(.horizontal, 16)
@@ -31,48 +57,111 @@ struct ProgressDashboardView: View {
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
+            .sheet(item: $selectedReport) { report in
+                PerformanceReportDetailSheet(report: report)
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+                    .presentationBackground(.ultraThinMaterial)
+            }
             .onAppear {
                 profile = PersistenceController.fetchOrCreateProfile(in: modelContext)
             }
         }
     }
 
+    private var signalSummary: ComebackSignalSummary {
+        dashboardService.comebackSignal(
+            profile: activeProfile,
+            quests: quests,
+            meals: meals,
+            workouts: workouts
+        )
+    }
+
     private var activeProfile: RebuildProfile {
         profile ?? SampleData.makeProfile()
     }
-}
 
-private struct ProgressHeroCard: View {
-    let profile: RebuildProfile
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("\(profile.bodyRebuiltPercent)")
-                        .font(.system(size: 56, weight: .black, design: .rounded))
-                        .foregroundStyle(AuroraTheme.primaryText)
-                    Text("body rebuilt score")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(AuroraTheme.secondaryText)
-                }
+    private var performanceBoard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text("Performance Board")
+                    .font(.headline.weight(.black))
+                    .foregroundStyle(AuroraTheme.primaryText)
 
                 Spacer()
 
-                VStack(alignment: .trailing, spacing: 6) {
-                    Text("Rank \(profile.rank)")
-                        .font(.headline.weight(.bold))
-                        .foregroundStyle(AuroraTheme.gold)
-                    Text("\(profile.currentStreak)-day streak")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AuroraTheme.secondaryText)
-                }
+                Label(signalSummary.formLabel, systemImage: "bolt.badge.checkmark.fill")
+                    .font(.caption.weight(.black))
+                    .foregroundStyle(AuroraTheme.mint)
             }
 
-            SwiftUI.ProgressView(value: Double(profile.bodyRebuiltPercent), total: 100)
-                .tint(AuroraTheme.cyan)
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                boardTile(title: "Rebuild Score", value: "\(signalSummary.rebuildScore)%", detail: "Rank \(signalSummary.rank)")
+                boardTile(title: "Momentum", value: "\(signalSummary.currentStreak) days", detail: "Current streak")
+                boardTile(title: "Strongest Lane", value: signalSummary.strongestLane.rawValue, detail: "Best signal")
+                boardTile(title: "Weakest Lane", value: signalSummary.weakestLane.rawValue, detail: "Next correction")
+            }
+
+            VStack(spacing: 10) {
+                ForEach(signalSummary.laneSummaries) { lane in
+                    PerformanceBalanceBar(lane: lane)
+                }
+            }
         }
-        .auroraGlassCard(cornerRadius: 28, opacity: 0.13)
+        .auroraGlassCard(cornerRadius: 24, opacity: 0.10)
+    }
+
+    private func boardTile(title: String, value: String, detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title)
+                .font(.caption.weight(.black))
+                .foregroundStyle(AuroraTheme.tertiaryText)
+            Text(value)
+                .font(.headline.weight(.black))
+                .foregroundStyle(AuroraTheme.primaryText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.76)
+            Text(detail)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(AuroraTheme.secondaryText)
+        }
+        .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
+        .padding(12)
+        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(.white.opacity(0.10), lineWidth: 1)
+        }
+    }
+}
+
+private struct PerformanceBalanceBar: View {
+    let lane: PerformanceLaneSummary
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack {
+                Label(lane.stat.rawValue, systemImage: lane.stat.symbolName)
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(AuroraTheme.primaryText)
+                Spacer()
+                Text("\(lane.completedDays)/\(lane.targetDays)")
+                    .font(.caption.monospacedDigit().weight(.bold))
+                    .foregroundStyle(AuroraTheme.secondaryText)
+            }
+
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(.white.opacity(0.08))
+                    Capsule()
+                        .fill(AuroraTheme.accent(for: lane.stat))
+                        .frame(width: proxy.size.width * lane.progress)
+                }
+            }
+            .frame(height: 8)
+        }
     }
 }
 

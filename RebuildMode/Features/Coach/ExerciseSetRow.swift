@@ -1,8 +1,9 @@
 import SwiftUI
 
-struct ExerciseSetRow: View {
+    struct ExerciseSetRow: View {
     let plannedExercise: PlannedExercise
     let completedSets: Int
+    var showsLogButton: Bool = true
     let onLogSet: () -> Void
 
     var body: some View {
@@ -27,20 +28,22 @@ struct ExerciseSetRow: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(completedSets >= plannedExercise.targetSets ? AuroraTheme.mint : AuroraTheme.secondaryText)
 
-                Button(action: onLogSet) {
-                    Label("Set", systemImage: "plus.circle.fill")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(AuroraTheme.primaryText)
-                }
-                .buttonStyle(.plain)
-                .controlSize(.small)
-                .disabled(completedSets >= plannedExercise.targetSets)
-                .padding(.horizontal, 10)
-                .frame(height: 30)
-                .background(AuroraTheme.violet.opacity(0.34), in: Capsule())
-                .overlay {
-                    Capsule()
-                        .stroke(.white.opacity(0.12), lineWidth: 1)
+                if showsLogButton {
+                    Button(action: onLogSet) {
+                        Label("Set", systemImage: "plus.circle.fill")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(AuroraTheme.primaryText)
+                    }
+                    .buttonStyle(.plain)
+                    .controlSize(.small)
+                    .disabled(completedSets >= plannedExercise.targetSets)
+                    .padding(.horizontal, 10)
+                    .frame(height: 30)
+                    .background(AuroraTheme.violet.opacity(0.34), in: Capsule())
+                    .overlay {
+                        Capsule()
+                            .stroke(.white.opacity(0.12), lineWidth: 1)
+                    }
                 }
             }
         }
@@ -60,6 +63,7 @@ struct ExerciseSetRow: View {
         if let targetDurationSeconds = plannedExercise.targetDurationSeconds {
             parts.append("\(targetDurationSeconds / 60) min")
         }
+        parts.append("RPE \(plannedExercise.targetRPE)")
         parts.append("\(plannedExercise.restSeconds)s rest")
         return parts.joined(separator: " · ")
     }

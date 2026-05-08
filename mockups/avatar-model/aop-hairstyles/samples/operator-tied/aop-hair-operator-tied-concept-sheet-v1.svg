@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="900" viewBox="0 0 1280 900" role="img" aria-label="Aop operator tied hair rough concept sheet composited over approved base body">
+  <defs>
+    <clipPath id="cell">
+      <rect width="256" height="256" rx="0" />
+    </clipPath>
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      .page-bg { fill: #f7f3ee; }
+      .cell-bg { fill: #fffaf3; stroke: #d9c7b7; stroke-width: 1; }
+      .label { font: 700 14px/1.2 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #3b2b22; letter-spacing: 0; }
+      .note { font: 500 12px/1.35 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #6f5a4a; letter-spacing: 0; }
+      .base-image { image-rendering: pixelated; }
+      .hair-main { fill: var(--hair-main); stroke: #201713; stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+      .hair-side { fill: var(--hair-side); stroke: #201713; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+      .hair-shadow { fill: var(--hair-shadow); opacity: .95; }
+      .hair-highlight { fill: none; stroke: var(--hair-highlight); stroke-width: 4; stroke-linecap: round; opacity: .9; }
+      .tie { fill: var(--tie); stroke: #201713; stroke-width: 3; stroke-linejoin: round; }
+    </style>
+  </defs>
+
+  <rect class="page-bg" width="1280" height="900" />
+  <text x="24" y="32" class="label">Aop hairstyle direction 3: tied / topknot / futuristic operator hair</text>
+  <text x="24" y="52" class="note">Rough review mockup. Body is the approved base-body master used only as an unedited visual anchor; hair is vector overlay concept art.</text>
+
+  <g transform="translate(0 78)">
+    <text x="24" y="-20" class="label">Training mode standard</text>
+    <text x="24" y="-4" class="note">Compact topknot, close operator sides, eyes and ears preserved.</text>
+    <g style="--hair-main:#191b22;--hair-side:#252a34;--hair-shadow:#0f1118;--hair-highlight:#56616e;--tie:#2d3845">
+      <g transform="translate(0 0)">
+        <rect class="cell-bg" width="256" height="256" />
+        <g clip-path="url(#cell)" transform="translate(0 0)">
+          <g transform="translate(70.88 -8) scale(.42)">
+            <image class="base-image" href="../../../aop-body-base-generated/aop-base-body-360-master-v1.png" x="0" y="0" width="2172" height="724" />
+            <path class="hair-side" d="M62 194 C56 161 73 134 105 126 L102 174 C87 176 73 183 62 194 Z" />
+            <path class="hair-side" d="M204 194 C211 161 193 134 161 126 L164 174 C180 176 194 183 204 194 Z" />
+            <path class="hair-main" d="M62 193 C58 156 82 129 132 128 C184 128 209 157 203 196 C185 179 164 170 132 170 C101 170 79 179 62 193 Z" />
+            <ellipse class="hair-main" cx="132" cy="103" rx="31" ry="18" />
+            <path class="tie" d="M113 119 C123 113 141 113 151 119 L146 131 C137 127 126 127 117 131 Z" />
+            <path class="hair-shadow" d="M79 181 C104 158 164 159 190 181 C172 174 95 174 79 181 Z" />
+            <path class="hair-highlight" d="M91 146 C108 137 132 134 158 137" />
+            <path class="hair-highlight" d="M119 99 C132 93 145 96 153 103" />
+          </g>
+        </g>
+      </g>
+      <g transform="translate(256 0)">
+        <rect class="cell-bg" width="256" height="256" />
+        <g clip-path="url(#cell)">
+          <g transform="translate(-42.94 -8) scale(.42)">
+            <image class="base-image" href="../../../aop-body-base-generated/aop-base-body-360-master-v1.png" x="0" y="0" width="2172" height="724" />
+            <path class="hair-side" d="M343 197 C337 162 360 133 403 128 L398 176 C376 177 358 184 343 197 Z" />
+            <path class="hair-main" d="M344 194 C342 158 369 130 418 128 C462 128 489 153 485 192 C466 176 439 169 405 171 C378 173 359 182 344 194 Z" />
+            <ellipse class="hair-main" cx="420" cy="103" rx="30" ry="17" />
+            <path class="tie" d="M401 118 C411 112 429 112 439 118 L434 130 C425 126 414 126 405 130 Z" />
+            <path class="hair-shadow" d="M358 183 C383 161 445 158 474 179 C444 172 389 173 358 183 Z" />
+            <path class="hair-highlight" d="M375 145 C397 136 425 134 455 139" />
+            <path class="hair-highlight" d="M407 99 C420 93 434 96 441 103" />
+          </g>
+        </g>
+      </g>
+      <g transform="translate(512 0)">
+        <rect class="cell-bg" width="256" height="256" />
+        <g clip-path="url(#cell)">
+          <g transform="translate(-156.76 -8) scale(.42)">
+            <image class="base-image" href="../../../aop-body-base-generated/aop-base-body-360-master-v1.png" x="0" y="0" width="2172" height="724" />
+            <path class="hair-side" d="M618 203 C609 166 633 132 684 130 C735 129 761 157 757 193 C743 181 725 176 704 174 C674 172 641 181 618 203 Z" />
+            <path class="hair-main" d="M619 193 C624 151 651 128 693 129 C736 131 758 156 756 191 C731 175 682 170 646 179 C634 182 625 187 619 193 Z" />
+            <ellipse class="hair-main" cx="695" cy="104" rx="28" ry="17" />
+            <path class="tie" d="M677 118 C687 112 702 112 713 118 L708 129 C699 126 690 126 681 129 Z" />
+            <path class="hair-shadow" d="M637 181 C665 161 722 161 747 181 C717 174 669 174 637 181 Z" />
+            <path class="hair-highlight" d="M655 145 C678 136 704 135 733 140" />
+          </g>
+        </g>
+      </g>
+      <g transform="translate(768 0)">
+        <rect class="cell-bg" width="256" height="256" />
+        <g clip-path="url(#cell)">
+          <g transform="translate(-379.4 -8) scale(.42)">
+            <image class="base-image" href="../../../aop-body-base-generated/aop-base-body-360-master-v1.png" x="0" y="0" width="2172" height="724" />
+            <path class="hair-side" d="M1145 197 C1138 158 1168 129 1220 128 C1272 129 1302 158 1295 197 C1268 180 1173 180 1145 197 Z" />
+            <path class="hair-main" d="M1147 188 C1153 151 1181 129 1220 128 C1259 129 1287 151 1293 188 C1259 174 1180 174 1147 188 Z" />
+            <ellipse class="hair-main" cx="1220" cy="103" rx="32" ry="18" />
+            <path class="tie" d="M1200 119 C1211 112 1229 112 1240 119 L1235 132 C1225 127 1215 127 1205 132 Z" />
+            <path class="hair-shadow" d="M1165 180 C1192 164 1249 164 1276 180 C1240 175 1201 175 1165 180 Z" />
+            <path class="hair-highlight" d="M1183 145 C1207 136 1234 136 1258 145" />
+          </g>
+        </g>
+      </g>
+      <g transform="translate(1024 0)">
+        <rect class="cell-bg" width="256" height="256" />
+        <g clip-path="url(#cell)">
+          <g transform="translate(-720.68 -8) scale(.42)">
+            <image class="base-image" href="../../../aop-body-base-generated/aop-base-body-360-master-v1.png" x="0" y="0" width="2172" height="724" />
+            <path class="hair-side" d="M1961 194 C1957 157 1983 129 2033 128 C2084 128 2109 157 2104 195 C2088 180 2064 171 2032 170 C2001 170 1979 178 1961 194 Z" />
+            <path class="hair-main" d="M1962 192 C1960 157 1986 130 2034 128 C2080 129 2105 156 2103 192 C2084 176 2059 169 2026 171 C1998 173 1978 181 1962 192 Z" />
+            <ellipse class="hair-main" cx="2032" cy="103" rx="30" ry="17" />
+            <path class="tie" d="M2013 118 C2023 112 2041 112 2051 118 L2046 130 C2037 126 2026 126 2017 130 Z" />
+            <path class="hair-shadow" d="M1978 181 C2005 160 2065 160 2090 181 C2061 173 2005 173 1978 181 Z" />
+            <path class="hair-highlight" d="M1996 145 C2018 136 2047 134 2075 139" />
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+
+  <g transform="translate(0 378)">
+    <text x="24" y="-20" class="label">Unlock shop variant: circuit teal</text>
+    <text x="24" y="-4" class="note">Same tied silhouette with cooler highlight accents for a futuristic operator unlock.</text>
+    <g style="--hair-main:#121922;--hair-side:#1e2c35;--hair-shadow:#071014;--hair-highlight:#2ec8c2;--tie:#294c58">
+      <use href="#rowTemplate" />
+      <g transform="translate(70.88 -8) scale(.42)"><path class="hair-side" d="M62 194 C56 161 73 134 105 126 L102 174 C87 176 73 183 62 194 Z" /><path class="hair-side" d="M204 194 C211 161 193 134 161 126 L164 174 C180 176 194 183 204 194 Z" /><path class="hair-main" d="M62 193 C58 156 82 129 132 128 C184 128 209 157 203 196 C185 179 164 170 132 170 C101 170 79 179 62 193 Z" /><ellipse class="hair-main" cx="132" cy="103" rx="31" ry="18" /><path class="tie" d="M113 119 C123 113 141 113 151 119 L146 131 C137 127 126 127 117 131 Z" /><path class="hair-shadow" d="M79 181 C104 158 164 159 190 181 C172 174 95 174 79 181 Z" /><path class="hair-highlight" d="M91 146 C108 137 132 134 158 137" /><path class="hair-highlight" d="M119 99 C132 93 145 96 153 103" /></g>
+      <g transform="translate(213.06 -8) scale(.42)"><path class="hair-side" d="M343 197 C337 162 360 133 403 128 L398 176 C376 177 358 184 343 197 Z" /><path class="hair-main" d="M344 194 C342 158 369 130 418 128 C462 128 489 153 485 192 C466 176 439 169 405 171 C378 173 359 182 344 194 Z" /><ellipse class="hair-main" cx="420" cy="103" rx="30" ry="17" /><path class="tie" d="M401 118 C411 112 429 112 439 118 L434 130 C425 126 414 126 405 130 Z" /><path class="hair-shadow" d="M358 183 C383 161 445 158 474 179 C444 172 389 173 358 183 Z" /><path class="hair-highlight" d="M375 145 C397 136 425 134 455 139" /><path class="hair-highlight" d="M407 99 C420 93 434 96 441 103" /></g>
+      <g transform="translate(355.24 -8) scale(.42)"><path class="hair-side" d="M618 203 C609 166 633 132 684 130 C735 129 761 157 757 193 C743 181 725 176 704 174 C674 172 641 181 618 203 Z" /><path class="hair-main" d="M619 193 C624 151 651 128 693 129 C736 131 758 156 756 191 C731 175 682 170 646 179 C634 182 625 187 619 193 Z" /><ellipse class="hair-main" cx="695" cy="104" rx="28" ry="17" /><path class="tie" d="M677 118 C687 112 702 112 713 118 L708 129 C699 126 690 126 681 129 Z" /><path class="hair-shadow" d="M637 181 C665 161 722 161 747 181 C717 174 669 174 637 181 Z" /><path class="hair-highlight" d="M655 145 C678 136 704 135 733 140" /></g>
+      <g transform="translate(388.6 -8) scale(.42)"><path class="hair-side" d="M1145 197 C1138 158 1168 129 1220 128 C1272 129 1302 158 1295 197 C1268 180 1173 180 1145 197 Z" /><path class="hair-main" d="M1147 188 C1153 151 1181 129 1220 128 C1259 129 1287 151 1293 188 C1259 174 1180 174 1147 188 Z" /><ellipse class="hair-main" cx="1220" cy="103" rx="32" ry="18" /><path class="tie" d="M1200 119 C1211 112 1229 112 1240 119 L1235 132 C1225 127 1215 127 1205 132 Z" /><path class="hair-shadow" d="M1165 180 C1192 164 1249 164 1276 180 C1240 175 1201 175 1165 180 Z" /><path class="hair-highlight" d="M1183 145 C1207 136 1234 136 1258 145" /></g>
+      <g transform="translate(303.32 -8) scale(.42)"><path class="hair-side" d="M1961 194 C1957 157 1983 129 2033 128 C2084 128 2109 157 2104 195 C2088 180 2064 171 2032 170 C2001 170 1979 178 1961 194 Z" /><path class="hair-main" d="M1962 192 C1960 157 1986 130 2034 128 C2080 129 2105 156 2103 192 C2084 176 2059 169 2026 171 C1998 173 1978 181 1962 192 Z" /><ellipse class="hair-main" cx="2032" cy="103" rx="30" ry="17" /><path class="tie" d="M2013 118 C2023 112 2041 112 2051 118 L2046 130 C2037 126 2026 126 2017 130 Z" /><path class="hair-shadow" d="M1978 181 C2005 160 2065 160 2090 181 C2061 173 2005 173 1978 181 Z" /><path class="hair-highlight" d="M1996 145 C2018 136 2047 134 2075 139" /></g>
+    </g>
+  </g>
+
+  <g transform="translate(0 678)">
+    <text x="24" y="-20" class="label">Unlock shop variant: ash violet elite</text>
+    <text x="24" y="-4" class="note">Higher-rarity colorway; silhouette unchanged so animation registration can stay shared.</text>
+    <g style="--hair-main:#201c2c;--hair-side:#2f2b3f;--hair-shadow:#110f18;--hair-highlight:#a78bfa;--tie:#423756">
+      <use href="#rowTemplate" />
+      <g transform="translate(70.88 -8) scale(.42)"><path class="hair-side" d="M62 194 C56 161 73 134 105 126 L102 174 C87 176 73 183 62 194 Z" /><path class="hair-side" d="M204 194 C211 161 193 134 161 126 L164 174 C180 176 194 183 204 194 Z" /><path class="hair-main" d="M62 193 C58 156 82 129 132 128 C184 128 209 157 203 196 C185 179 164 170 132 170 C101 170 79 179 62 193 Z" /><ellipse class="hair-main" cx="132" cy="103" rx="31" ry="18" /><path class="tie" d="M113 119 C123 113 141 113 151 119 L146 131 C137 127 126 127 117 131 Z" /><path class="hair-shadow" d="M79 181 C104 158 164 159 190 181 C172 174 95 174 79 181 Z" /><path class="hair-highlight" d="M91 146 C108 137 132 134 158 137" /><path class="hair-highlight" d="M119 99 C132 93 145 96 153 103" /></g>
+      <g transform="translate(213.06 -8) scale(.42)"><path class="hair-side" d="M343 197 C337 162 360 133 403 128 L398 176 C376 177 358 184 343 197 Z" /><path class="hair-main" d="M344 194 C342 158 369 130 418 128 C462 128 489 153 485 192 C466 176 439 169 405 171 C378 173 359 182 344 194 Z" /><ellipse class="hair-main" cx="420" cy="103" rx="30" ry="17" /><path class="tie" d="M401 118 C411 112 429 112 439 118 L434 130 C425 126 414 126 405 130 Z" /><path class="hair-shadow" d="M358 183 C383 161 445 158 474 179 C444 172 389 173 358 183 Z" /><path class="hair-highlight" d="M375 145 C397 136 425 134 455 139" /><path class="hair-highlight" d="M407 99 C420 93 434 96 441 103" /></g>
+      <g transform="translate(355.24 -8) scale(.42)"><path class="hair-side" d="M618 203 C609 166 633 132 684 130 C735 129 761 157 757 193 C743 181 725 176 704 174 C674 172 641 181 618 203 Z" /><path class="hair-main" d="M619 193 C624 151 651 128 693 129 C736 131 758 156 756 191 C731 175 682 170 646 179 C634 182 625 187 619 193 Z" /><ellipse class="hair-main" cx="695" cy="104" rx="28" ry="17" /><path class="tie" d="M677 118 C687 112 702 112 713 118 L708 129 C699 126 690 126 681 129 Z" /><path class="hair-shadow" d="M637 181 C665 161 722 161 747 181 C717 174 669 174 637 181 Z" /><path class="hair-highlight" d="M655 145 C678 136 704 135 733 140" /></g>
+      <g transform="translate(388.6 -8) scale(.42)"><path class="hair-side" d="M1145 197 C1138 158 1168 129 1220 128 C1272 129 1302 158 1295 197 C1268 180 1173 180 1145 197 Z" /><path class="hair-main" d="M1147 188 C1153 151 1181 129 1220 128 C1259 129 1287 151 1293 188 C1259 174 1180 174 1147 188 Z" /><ellipse class="hair-main" cx="1220" cy="103" rx="32" ry="18" /><path class="tie" d="M1200 119 C1211 112 1229 112 1240 119 L1235 132 C1225 127 1215 127 1205 132 Z" /><path class="hair-shadow" d="M1165 180 C1192 164 1249 164 1276 180 C1240 175 1201 175 1165 180 Z" /><path class="hair-highlight" d="M1183 145 C1207 136 1234 136 1258 145" /></g>
+      <g transform="translate(303.32 -8) scale(.42)"><path class="hair-side" d="M1961 194 C1957 157 1983 129 2033 128 C2084 128 2109 157 2104 195 C2088 180 2064 171 2032 170 C2001 170 1979 178 1961 194 Z" /><path class="hair-main" d="M1962 192 C1960 157 1986 130 2034 128 C2080 129 2105 156 2103 192 C2084 176 2059 169 2026 171 C1998 173 1978 181 1962 192 Z" /><ellipse class="hair-main" cx="2032" cy="103" rx="30" ry="17" /><path class="tie" d="M2013 118 C2023 112 2041 112 2051 118 L2046 130 C2037 126 2026 126 2017 130 Z" /><path class="hair-shadow" d="M1978 181 C2005 160 2065 160 2090 181 C2061 173 2005 173 1978 181 Z" /><path class="hair-highlight" d="M1996 145 C2018 136 2047 134 2075 139" /></g>
+    </g>
+  </g>
+
+  <defs>
+    <g id="rowTemplate">
+      <g>
+        <rect class="cell-bg" width="256" height="256" />
+        <g clip-path="url(#cell)"><g transform="translate(70.88 -8) scale(.42)"><image class="base-image" href="../../../aop-body-base-generated/aop-base-body-360-master-v1.png" x="0" y="0" width="2172" height="724" /></g></g>
+      </g>
+      <g transform="translate(256 0)">
+        <rect class="cell-bg" width="256" height="256" />
+        <g clip-path="url(#cell)"><g transform="translate(-42.94 -8) scale(.42)"><image class="base-image" href="../../../aop-body-base-generated/aop-base-body-360-master-v1.png" x="0" y="0" width="2172" height="724" /></g></g>
+      </g>
+      <g transform="translate(512 0)">
+        <rect class="cell-bg" width="256" height="256" />
+        <g clip-path="url(#cell)"><g transform="translate(-156.76 -8) scale(.42)"><image class="base-image" href="../../../aop-body-base-generated/aop-base-body-360-master-v1.png" x="0" y="0" width="2172" height="724" /></g></g>
+      </g>
+      <g transform="translate(768 0)">
+        <rect class="cell-bg" width="256" height="256" />
+        <g clip-path="url(#cell)"><g transform="translate(-379.4 -8) scale(.42)"><image class="base-image" href="../../../aop-body-base-generated/aop-base-body-360-master-v1.png" x="0" y="0" width="2172" height="724" /></g></g>
+      </g>
+      <g transform="translate(1024 0)">
+        <rect class="cell-bg" width="256" height="256" />
+        <g clip-path="url(#cell)"><g transform="translate(-720.68 -8) scale(.42)"><image class="base-image" href="../../../aop-body-base-generated/aop-base-body-360-master-v1.png" x="0" y="0" width="2172" height="724" /></g></g>
+      </g>
+    </g>
+  </defs>
+</svg>

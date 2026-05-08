@@ -54,6 +54,25 @@
 		01000000000000000000002E /* AopOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000030 /* AopOverlayView.swift */; };
 		01000000000000000000002F /* TodayCommandDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000031 /* TodayCommandDashboardView.swift */; };
 		010000000000000000000030 /* FutureUtilityServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000032 /* FutureUtilityServices.swift */; };
+		010000000000000000000031 /* MabuoV2DashboardService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000033 /* MabuoV2DashboardService.swift */; };
+		010000000000000000000032 /* MabuoSystemSurfaces.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000034 /* MabuoSystemSurfaces.swift */; };
+		010000000000000000000033 /* MabuoV2DashboardServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000035 /* MabuoV2DashboardServiceTests.swift */; };
+		010000000000000000000034 /* AopCoreChamberView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000036 /* AopCoreChamberView.swift */; };
+		010000000000000000000035 /* AopLoadoutLabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000037 /* AopLoadoutLabView.swift */; };
+		010000000000000000000036 /* AopUnlockVaultView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000038 /* AopUnlockVaultView.swift */; };
+		010000000000000000000037 /* SystemBootText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000039 /* SystemBootText.swift */; };
+		010000000000000000000038 /* TodayBootCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02000000000000000000003A /* TodayBootCoordinator.swift */; };
+		010000000000000000000039 /* TodayActivityDock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02000000000000000000003B /* TodayActivityDock.swift */; };
+		01000000000000000000003A /* TodayBootCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02000000000000000000003C /* TodayBootCoordinatorTests.swift */; };
+		01000000000000000000003B /* ComebackSignalHeroView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02000000000000000000003D /* ComebackSignalHeroView.swift */; };
+		01000000000000000000003C /* PerformanceReportCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02000000000000000000003E /* PerformanceReportCardView.swift */; };
+		01000000000000000000003D /* FuelDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02000000000000000000003F /* FuelDashboardView.swift */; };
+		01000000000000000000003E /* FuelAnalysisSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000040 /* FuelAnalysisSheet.swift */; };
+		01000000000000000000003F /* MealTimelineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000041 /* MealTimelineView.swift */; };
+		010000000000000000000040 /* TrainingProgramPlannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000042 /* TrainingProgramPlannerView.swift */; };
+		010000000000000000000041 /* TrainingCockpitView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000043 /* TrainingCockpitView.swift */; };
+		010000000000000000000042 /* RebuildWeekMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000044 /* RebuildWeekMapView.swift */; };
+		010000000000000000000043 /* TrainingPhaseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000045 /* TrainingPhaseView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -116,6 +135,25 @@
 		020000000000000000000030 /* AopOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AopOverlayView.swift; sourceTree = "<group>"; };
 		020000000000000000000031 /* TodayCommandDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayCommandDashboardView.swift; sourceTree = "<group>"; };
 		020000000000000000000032 /* FutureUtilityServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FutureUtilityServices.swift; sourceTree = "<group>"; };
+		020000000000000000000033 /* MabuoV2DashboardService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MabuoV2DashboardService.swift; sourceTree = "<group>"; };
+		020000000000000000000034 /* MabuoSystemSurfaces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MabuoSystemSurfaces.swift; sourceTree = "<group>"; };
+		020000000000000000000035 /* MabuoV2DashboardServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MabuoV2DashboardServiceTests.swift; sourceTree = "<group>"; };
+		020000000000000000000036 /* AopCoreChamberView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AopCoreChamberView.swift; sourceTree = "<group>"; };
+		020000000000000000000037 /* AopLoadoutLabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AopLoadoutLabView.swift; sourceTree = "<group>"; };
+		020000000000000000000038 /* AopUnlockVaultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AopUnlockVaultView.swift; sourceTree = "<group>"; };
+		020000000000000000000039 /* SystemBootText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemBootText.swift; sourceTree = "<group>"; };
+		02000000000000000000003A /* TodayBootCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayBootCoordinator.swift; sourceTree = "<group>"; };
+		02000000000000000000003B /* TodayActivityDock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayActivityDock.swift; sourceTree = "<group>"; };
+		02000000000000000000003C /* TodayBootCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayBootCoordinatorTests.swift; sourceTree = "<group>"; };
+		02000000000000000000003D /* ComebackSignalHeroView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComebackSignalHeroView.swift; sourceTree = "<group>"; };
+		02000000000000000000003E /* PerformanceReportCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerformanceReportCardView.swift; sourceTree = "<group>"; };
+		02000000000000000000003F /* FuelDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FuelDashboardView.swift; sourceTree = "<group>"; };
+		020000000000000000000040 /* FuelAnalysisSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FuelAnalysisSheet.swift; sourceTree = "<group>"; };
+		020000000000000000000041 /* MealTimelineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealTimelineView.swift; sourceTree = "<group>"; };
+		020000000000000000000042 /* TrainingProgramPlannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainingProgramPlannerView.swift; sourceTree = "<group>"; };
+		020000000000000000000043 /* TrainingCockpitView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainingCockpitView.swift; sourceTree = "<group>"; };
+		020000000000000000000044 /* RebuildWeekMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RebuildWeekMapView.swift; sourceTree = "<group>"; };
+		020000000000000000000045 /* TrainingPhaseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainingPhaseView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -183,6 +221,7 @@
 				020000000000000000000027 /* CoachAI.swift */,
 				02000000000000000000001B /* CoachService.swift */,
 				020000000000000000000032 /* FutureUtilityServices.swift */,
+				020000000000000000000033 /* MabuoV2DashboardService.swift */,
 				02000000000000000000001C /* MealAnalysisService.swift */,
 				020000000000000000000022 /* PersistenceController.swift */,
 			);
@@ -213,6 +252,9 @@
 				02000000000000000000002E /* TodayMetricTile.swift */,
 				02000000000000000000002F /* TodayQuestStack.swift */,
 				020000000000000000000031 /* TodayCommandDashboardView.swift */,
+				020000000000000000000039 /* SystemBootText.swift */,
+				02000000000000000000003A /* TodayBootCoordinator.swift */,
+				02000000000000000000003B /* TodayActivityDock.swift */,
 			);
 			path = Today;
 			sourceTree = "<group>";
@@ -223,6 +265,10 @@
 				020000000000000000000005 /* CoachView.swift */,
 				02000000000000000000001D /* ExerciseSetRow.swift */,
 				02000000000000000000001E /* WorkoutCardView.swift */,
+				020000000000000000000042 /* TrainingProgramPlannerView.swift */,
+				020000000000000000000043 /* TrainingCockpitView.swift */,
+				020000000000000000000044 /* RebuildWeekMapView.swift */,
+				020000000000000000000045 /* TrainingPhaseView.swift */,
 			);
 			path = Coach;
 			sourceTree = "<group>";
@@ -232,6 +278,9 @@
 			children = (
 				020000000000000000000006 /* MealScanView.swift */,
 				02000000000000000000001F /* MealResultCard.swift */,
+				02000000000000000000003F /* FuelDashboardView.swift */,
+				020000000000000000000040 /* FuelAnalysisSheet.swift */,
+				020000000000000000000041 /* MealTimelineView.swift */,
 			);
 			path = MealScan;
 			sourceTree = "<group>";
@@ -241,6 +290,9 @@
 			children = (
 				020000000000000000000007 /* AvatarView.swift */,
 				020000000000000000000020 /* AvatarUnlockRow.swift */,
+				020000000000000000000036 /* AopCoreChamberView.swift */,
+				020000000000000000000037 /* AopLoadoutLabView.swift */,
+				020000000000000000000038 /* AopUnlockVaultView.swift */,
 			);
 			path = Avatar;
 			sourceTree = "<group>";
@@ -255,6 +307,8 @@
 				020000000000000000000028 /* CoachAITests.swift */,
 				02000000000000000000002A /* AuroraThemeTests.swift */,
 				02000000000000000000002C /* AopOverlayStateTests.swift */,
+				020000000000000000000035 /* MabuoV2DashboardServiceTests.swift */,
+				02000000000000000000003C /* TodayBootCoordinatorTests.swift */,
 			);
 			path = RebuildModeTests;
 			sourceTree = "<group>";
@@ -273,6 +327,8 @@
 			children = (
 				020000000000000000000008 /* ProgressDashboardView.swift */,
 				020000000000000000000021 /* StatProgressRow.swift */,
+				02000000000000000000003D /* ComebackSignalHeroView.swift */,
+				02000000000000000000003E /* PerformanceReportCardView.swift */,
 			);
 			path = Progress;
 			sourceTree = "<group>";
@@ -282,6 +338,7 @@
 			children = (
 				020000000000000000000023 /* RebuildTheme.swift */,
 				020000000000000000000029 /* AuroraTheme.swift */,
+				020000000000000000000034 /* MabuoSystemSurfaces.swift */,
 			);
 			path = Design;
 			sourceTree = "<group>";
@@ -433,6 +490,23 @@
 				01000000000000000000002E /* AopOverlayView.swift in Sources */,
 				01000000000000000000002F /* TodayCommandDashboardView.swift in Sources */,
 				010000000000000000000030 /* FutureUtilityServices.swift in Sources */,
+				010000000000000000000031 /* MabuoV2DashboardService.swift in Sources */,
+				010000000000000000000032 /* MabuoSystemSurfaces.swift in Sources */,
+				010000000000000000000034 /* AopCoreChamberView.swift in Sources */,
+				010000000000000000000035 /* AopLoadoutLabView.swift in Sources */,
+				010000000000000000000036 /* AopUnlockVaultView.swift in Sources */,
+				010000000000000000000037 /* SystemBootText.swift in Sources */,
+				010000000000000000000038 /* TodayBootCoordinator.swift in Sources */,
+				010000000000000000000039 /* TodayActivityDock.swift in Sources */,
+				01000000000000000000003B /* ComebackSignalHeroView.swift in Sources */,
+				01000000000000000000003C /* PerformanceReportCardView.swift in Sources */,
+				01000000000000000000003D /* FuelDashboardView.swift in Sources */,
+				01000000000000000000003E /* FuelAnalysisSheet.swift in Sources */,
+				01000000000000000000003F /* MealTimelineView.swift in Sources */,
+				010000000000000000000040 /* TrainingProgramPlannerView.swift in Sources */,
+				010000000000000000000041 /* TrainingCockpitView.swift in Sources */,
+				010000000000000000000042 /* RebuildWeekMapView.swift in Sources */,
+				010000000000000000000043 /* TrainingPhaseView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -447,6 +521,8 @@
 				010000000000000000000026 /* CoachAITests.swift in Sources */,
 				010000000000000000000028 /* AuroraThemeTests.swift in Sources */,
 				01000000000000000000002A /* AopOverlayStateTests.swift in Sources */,
+				010000000000000000000033 /* MabuoV2DashboardServiceTests.swift in Sources */,
+				01000000000000000000003A /* TodayBootCoordinatorTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -469,7 +545,7 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = RebuildMode;
+				INFOPLIST_KEY_CFBundleDisplayName = Mabuo;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -493,7 +569,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = RebuildMode;
+				INFOPLIST_KEY_CFBundleDisplayName = Mabuo;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";

@@ -5,8 +5,13 @@ struct TodayCommandDashboardView: View {
     let quests: [DailyQuest]
     let coachBrief: CoachBrief?
     let nextWorkout: WorkoutSession?
+    let nutritionSummary: DailyNutritionSummary?
     let latestReward: String?
+    let dockSummary: TodayActivityDockSummary?
+    let isHeroBooting: Bool
     let onQuickAction: (TodayQuickAction) -> Void
+    let onTopAction: (AppRootSheet) -> Void
+    let onHeroBootComplete: () -> Void
     let onCompleteQuest: (DailyQuest) -> Void
 
     var body: some View {
@@ -21,60 +26,36 @@ struct TodayCommandDashboardView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    TodayTopControlBar()
+                    TodayTopControlBar(onAction: onTopAction)
 
                     if let profile {
-                        TodayHeroStatusView(profile: profile, nextAction: nextActionText)
+                        TodayHeroStatusView(
+                            profile: profile,
+                            nextProtocol: nextProtocolText,
+                            isBooting: isHeroBooting,
+                            onBootComplete: onHeroBootComplete
+                        )
 
-                        TodayCommandBar(coachBrief: coachBrief)
+                        TodayCommandBar(coachBrief: coachBrief) {
+                            onQuickAction(.coachCommand)
+                        }
 
                         TodayQuickActionChips(onSelect: onQuickAction)
 
                         if let nextWorkout {
-                            TodayNextTrainingCard(workout: nextWorkout)
+                            TodayNextTrainingCard(workout: nextWorkout) {
+                                onQuickAction(.train)
+                            }
                         }
 
-                        TodaySectionHeader(title: "Your Activity", trailing: "Live")
-
-                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                            TodayMetricTile(
-                                title: "Training",
-                                value: "\(profile.strengthXP)",
-                                caption: "Strength XP",
-                                symbolName: "figure.strengthtraining.traditional",
-                                accent: AuroraTheme.trainingAccent
-                            )
-
-                            TodayMetricTile(
-                                title: "Fuel",
-                                value: "\(profile.fuelXP)",
-                                caption: "Nutrition XP",
-                                symbolName: "fork.knife",
-                                accent: AuroraTheme.fuelAccent
-                            )
-
-                            TodayMetricTile(
-                                title: "Engine",
-                                value: "\(profile.engineXP)",
-                                caption: "Hybrid XP",
-                                symbolName: "figure.run",
-                                accent: AuroraTheme.engineAccent
-                            )
-
-                            TodayMetricTile(
-                                title: "Recovery",
-                                value: "\(profile.recoveryXP)",
-                                caption: "Recovery XP",
-                                symbolName: "moon.stars.fill",
-                                accent: AuroraTheme.recoveryAccent
-                            )
-
-                            TodayMetricTile(
-                                title: "Discipline",
-                                value: "\(profile.disciplineXP)",
-                                caption: "Consistency XP",
-                                symbolName: "checkmark.seal.fill",
-                                accent: AuroraTheme.disciplineAccent
+                        if let dockSummary {
+                            TodayActivityDock(
+                                summary: dockSummary,
+                                quests: quests,
+                                profile: profile,
+                                nutritionSummary: nutritionSummary,
+                                latestReward: latestReward,
+                                onCompleteQuest: onCompleteQuest
                             )
                         }
                     }
@@ -88,9 +69,6 @@ struct TodayCommandDashboardView: View {
                             .transition(.move(edge: .top).combined(with: .opacity))
                     }
 
-                    TodaySectionHeader(title: "Daily Quests", trailing: "\(quests.filter(\.isCompleted).count)/\(quests.count)")
-
-                    TodayQuestStack(quests: quests, onComplete: onCompleteQuest)
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
@@ -100,8 +78,8 @@ struct TodayCommandDashboardView: View {
         }
     }
 
-    private var nextActionText: String {
-        quests.first(where: { !$0.isCompleted })?.title ?? "Recover, review, and keep the streak alive."
+    private var nextProtocolText: String {
+        nextWorkout?.title.replacingOccurrences(of: "Rebuild", with: "Mabuo") ?? "Upper Strength + Zone 2"
     }
 }
 
@@ -109,7 +87,8 @@ enum TodayQuickAction: String, CaseIterable, Identifiable {
     case train
     case mealScan
     case recovery
-    case habit
+    case habits
+    case coachCommand
 
     var id: String { rawValue }
 
@@ -118,7 +97,8 @@ enum TodayQuickAction: String, CaseIterable, Identifiable {
         case .train: "Train"
         case .mealScan: "Meal scan"
         case .recovery: "Recovery"
-        case .habit: "Habit"
+        case .habits: "Habits"
+        case .coachCommand: "Coach"
         }
     }
 
@@ -127,15 +107,20 @@ enum TodayQuickAction: String, CaseIterable, Identifiable {
         case .train: "figure.strengthtraining.traditional"
         case .mealScan: "camera.viewfinder"
         case .recovery: "moon.stars.fill"
-        case .habit: "checkmark.seal.fill"
+        case .habits: "checkmark.seal.fill"
+        case .coachCommand: "sparkles"
         }
     }
 }
 
 private struct TodayTopControlBar: View {
+    let onAction: (AppRootSheet) -> Void
+
     var body: some View {
-        HStack {
-            Button {} label: {
+        HStack(spacing: 8) {
+            Button {
+                onAction(.menu)
+            } label: {
                 Image(systemName: "line.3.horizontal")
                     .font(.headline.weight(.semibold))
                     .foregroundStyle(AuroraTheme.primaryText)
@@ -144,31 +129,34 @@ private struct TodayTopControlBar: View {
             }
             .buttonStyle(.plain)
 
-            Spacer()
-
-            HStack(spacing: 7) {
-                Text("Mabuo 0.1")
-                    .font(.subheadline.weight(.semibold))
-                Text("MVP")
-                    .font(.caption2.weight(.black))
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background(AuroraTheme.violet.opacity(0.30), in: Capsule())
-                Image(systemName: "chevron.down")
-                    .font(.caption.weight(.bold))
+            Button {
+                onAction(.versionStatus)
+            } label: {
+                HStack(spacing: 7) {
+                    Text("Mabuo 0.1")
+                        .font(.subheadline.weight(.semibold))
+                    Text("MVP")
+                        .font(.caption2.weight(.black))
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(AuroraTheme.violet.opacity(0.30), in: Capsule())
+                    Image(systemName: "chevron.down")
+                        .font(.caption.weight(.bold))
+                }
+                .foregroundStyle(AuroraTheme.secondaryText)
+                .padding(.horizontal, 14)
+                .frame(height: 38)
+                .background(.white.opacity(0.08), in: Capsule())
+                .overlay {
+                    Capsule()
+                        .stroke(.white.opacity(0.12), lineWidth: 1)
+                }
             }
-            .foregroundStyle(AuroraTheme.secondaryText)
-            .padding(.horizontal, 14)
-            .frame(height: 38)
-            .background(.white.opacity(0.08), in: Capsule())
-            .overlay {
-                Capsule()
-                    .stroke(.white.opacity(0.12), lineWidth: 1)
-            }
+            .buttonStyle(.plain)
 
-            Spacer()
-
-            Button {} label: {
+            Button {
+                onAction(.notifications)
+            } label: {
                 Image(systemName: "bell.fill")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AuroraTheme.secondaryText)
@@ -176,40 +164,63 @@ private struct TodayTopControlBar: View {
                     .background(.white.opacity(0.08), in: Circle())
             }
             .buttonStyle(.plain)
+
+            Button {
+                onAction(.menu)
+            } label: {
+                Image(systemName: "gearshape.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AuroraTheme.secondaryText)
+                    .frame(width: 38, height: 38)
+                    .background(.white.opacity(0.08), in: Circle())
+            }
+            .buttonStyle(.plain)
         }
+        .frame(maxWidth: .infinity)
+        .padding(5)
+        .background(.black.opacity(0.24), in: Capsule())
+        .overlay {
+            Capsule()
+                .stroke(.white.opacity(0.10), lineWidth: 1)
+        }
+        .padding(.horizontal, 10)
     }
 }
 
 private struct TodayCommandBar: View {
     let coachBrief: CoachBrief?
+    let onCommand: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                Image(systemName: "sparkles")
-                    .foregroundStyle(AuroraTheme.cyan)
+        Button(action: onCommand) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 10) {
+                    Image(systemName: "sparkles")
+                        .foregroundStyle(AuroraTheme.cyan)
 
-                Text(coachBrief?.headline ?? "Ask coach or log a win")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AuroraTheme.primaryText)
-                    .lineLimit(1)
+                    Text(coachBrief?.headline ?? "Ask coach or log a win")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AuroraTheme.primaryText)
+                        .lineLimit(1)
 
-                Spacer()
+                    Spacer()
 
-                Image(systemName: "plus")
-                    .font(.caption.weight(.black))
-                    .foregroundStyle(AuroraTheme.primaryText)
-                    .frame(width: 28, height: 28)
-                    .background(.white.opacity(0.16), in: Circle())
-            }
+                    Image(systemName: "plus")
+                        .font(.caption.weight(.black))
+                        .foregroundStyle(AuroraTheme.primaryText)
+                        .frame(width: 28, height: 28)
+                        .background(.white.opacity(0.16), in: Circle())
+                }
 
-            if let coachBrief {
-                Text(coachBrief.message)
-                    .font(.caption)
-                    .foregroundStyle(AuroraTheme.secondaryText)
-                    .lineLimit(2)
+                if let coachBrief {
+                    Text(coachBrief.message)
+                        .font(.caption)
+                        .foregroundStyle(AuroraTheme.secondaryText)
+                        .lineLimit(2)
+                }
             }
         }
+        .buttonStyle(.plain)
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -250,50 +261,54 @@ private struct TodayQuickActionChips: View {
 
 private struct TodayNextTrainingCard: View {
     let workout: WorkoutSession
+    let onOpen: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Next Training")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(AuroraTheme.tertiaryText)
-                    Text(workout.title.replacingOccurrences(of: "Rebuild", with: "Mabuo"))
-                        .font(.title3.weight(.bold))
+        Button(action: onOpen) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Next Training")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(AuroraTheme.tertiaryText)
+                        Text(workout.title.replacingOccurrences(of: "Rebuild", with: "Mabuo"))
+                            .font(.title3.weight(.bold))
+                            .foregroundStyle(AuroraTheme.primaryText)
+                    }
+
+                    Spacer()
+
+                    Image(systemName: "arrow.up.right")
+                        .font(.headline.weight(.bold))
                         .foregroundStyle(AuroraTheme.primaryText)
+                        .frame(width: 34, height: 34)
+                        .background(.white.opacity(0.12), in: Circle())
                 }
 
-                Spacer()
-
-                Image(systemName: "arrow.up.right")
-                    .font(.headline.weight(.bold))
-                    .foregroundStyle(AuroraTheme.primaryText)
-                    .frame(width: 34, height: 34)
-                    .background(.white.opacity(0.12), in: Circle())
-            }
-
-            HStack(alignment: .bottom) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("\(workout.plannedExercises.count)")
-                        .font(.system(size: 42, weight: .black, design: .rounded))
-                        .foregroundStyle(AuroraTheme.primaryText)
-                    Text("blocks ready")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AuroraTheme.secondaryText)
-                }
-
-                Spacer()
-
-                VStack(alignment: .trailing, spacing: 6) {
-                    ForEach(workout.plannedExercises.prefix(3)) { planned in
-                        Text(planned.exercise.name)
+                HStack(alignment: .bottom) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("\(workout.plannedExercises.count)")
+                            .font(.system(size: 42, weight: .black, design: .rounded))
+                            .foregroundStyle(AuroraTheme.primaryText)
+                        Text("blocks ready")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(AuroraTheme.secondaryText)
-                            .lineLimit(1)
+                    }
+
+                    Spacer()
+
+                    VStack(alignment: .trailing, spacing: 6) {
+                        ForEach(workout.plannedExercises.prefix(3)) { planned in
+                            Text(planned.exercise.name)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(AuroraTheme.secondaryText)
+                                .lineLimit(1)
+                        }
                     }
                 }
             }
         }
+        .buttonStyle(.plain)
         .auroraGlassCard(cornerRadius: 24, opacity: 0.13)
         .background {
             RoundedRectangle(cornerRadius: 24, style: .continuous)

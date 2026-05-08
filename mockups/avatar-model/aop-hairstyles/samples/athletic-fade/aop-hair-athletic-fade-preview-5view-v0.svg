@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="256" viewBox="0 0 1280 256" role="img" aria-label="Aop athletic fade composited over approved base body rough 5-view sample">
+  <defs>
+    <clipPath id="cell0"><rect x="0" y="0" width="256" height="256"/></clipPath>
+    <clipPath id="cell1"><rect x="256" y="0" width="256" height="256"/></clipPath>
+    <clipPath id="cell2"><rect x="512" y="0" width="256" height="256"/></clipPath>
+    <clipPath id="cell3"><rect x="768" y="0" width="256" height="256"/></clipPath>
+    <clipPath id="cell4"><rect x="1024" y="0" width="256" height="256"/></clipPath>
+
+    <style>
+      .outline { fill: #211816; }
+      .top { fill: #101824; }
+      .side { fill: #263242; }
+      .shade { fill: #080d14; opacity: .82; }
+      .hi { fill: #53677e; opacity: .72; }
+      .soft { fill: #344457; opacity: .72; }
+      .frame { fill: none; stroke: #d8cfc7; stroke-width: 1; opacity: .55; }
+      .baseline { stroke: #c97b45; stroke-width: 1; opacity: .35; }
+    </style>
+
+    <g id="front">
+      <path class="outline" d="M79 72 C78 55 87 41 103 34 C116 28 139 28 153 34 C169 42 178 56 177 74 L170 83 C169 67 164 55 153 48 C143 42 113 40 102 47 C91 54 86 65 86 83 Z"/>
+      <path class="side" d="M83 70 C84 57 91 47 104 40 C99 51 97 65 98 78 C92 80 87 82 84 86 C83 80 83 75 83 70 Z"/>
+      <path class="side" d="M172 70 C172 57 165 47 152 40 C157 52 159 65 158 78 C164 80 169 82 172 86 C173 80 173 75 172 70 Z"/>
+      <path class="top" d="M94 67 C98 47 112 37 128 35 C145 34 160 43 165 63 C157 57 150 54 142 55 C135 49 123 47 115 53 C106 54 100 59 94 67 Z"/>
+      <path class="top" d="M101 55 L112 31 L121 51 Z"/>
+      <path class="top" d="M117 49 L131 27 L137 52 Z"/>
+      <path class="top" d="M136 52 L151 33 L153 58 Z"/>
+      <path class="shade" d="M96 69 C108 61 121 59 139 61 C127 66 112 68 96 69 Z"/>
+      <path class="hi" d="M111 43 C119 39 133 39 143 44 C134 43 124 45 116 49 Z"/>
+      <path class="hi" d="M147 50 C154 53 158 58 160 64 C154 60 150 58 144 57 Z"/>
+    </g>
+
+    <g id="front_three_quarter_right">
+      <path class="outline" d="M80 73 C80 56 88 43 103 35 C116 28 143 31 158 42 C171 52 176 66 172 84 L163 88 C165 70 159 56 147 49 C137 42 113 40 102 48 C93 55 89 66 89 84 Z"/>
+      <path class="side" d="M84 72 C86 58 93 48 105 41 C101 53 100 66 101 79 C94 80 89 83 85 88 C84 83 84 78 84 72 Z"/>
+      <path class="side" d="M165 57 C172 66 173 77 169 88 C164 86 159 83 154 81 C157 70 156 58 151 47 C156 49 161 52 165 57 Z"/>
+      <path class="top" d="M96 66 C101 48 114 38 130 37 C145 38 159 47 164 63 C154 57 145 55 136 57 C127 50 114 49 105 56 C101 59 98 62 96 66 Z"/>
+      <path class="top" d="M107 54 L121 31 L126 54 Z"/>
+      <path class="top" d="M124 51 L141 33 L143 58 Z"/>
+      <path class="top" d="M143 56 L159 43 L156 65 Z"/>
+      <path class="shade" d="M100 68 C116 61 135 61 153 65 C139 69 116 70 100 68 Z"/>
+      <path class="hi" d="M116 44 C126 40 139 42 149 48 C139 46 129 47 121 51 Z"/>
+    </g>
+
+    <g id="right_side">
+      <path class="outline" d="M80 77 C79 58 89 43 105 35 C120 28 146 30 162 42 C174 52 181 69 177 88 C172 88 165 86 158 84 C161 66 155 54 143 48 C132 42 112 42 101 50 C92 57 88 68 88 86 Z"/>
+      <path class="side" d="M86 73 C88 58 96 48 108 42 C104 53 103 67 105 81 C97 82 91 86 87 91 C86 84 86 79 86 73 Z"/>
+      <path class="side" d="M160 50 C173 60 177 74 173 88 C167 87 160 85 153 81 C156 68 154 56 148 46 C152 46 157 48 160 50 Z"/>
+      <path class="top" d="M98 65 C105 47 118 39 134 39 C148 40 161 49 166 64 C154 59 144 58 134 60 C123 53 110 54 98 65 Z"/>
+      <path class="top" d="M111 52 L126 32 L130 56 Z"/>
+      <path class="top" d="M130 53 L146 35 L147 60 Z"/>
+      <path class="top" d="M148 58 L165 48 L160 69 Z"/>
+      <path class="shade" d="M101 68 C119 62 143 63 162 68 C145 71 119 72 101 68 Z"/>
+      <path class="hi" d="M120 46 C130 42 143 44 153 50 C143 48 132 49 124 53 Z"/>
+    </g>
+
+    <g id="back">
+      <path class="outline" d="M81 77 C79 57 88 42 105 34 C121 27 145 27 161 35 C177 44 184 59 179 80 C174 88 165 94 153 98 C137 103 116 102 101 97 C90 93 84 86 81 77 Z"/>
+      <path class="side" d="M87 72 C88 57 96 47 109 40 C104 55 103 73 107 89 C98 87 91 82 87 72 Z"/>
+      <path class="side" d="M172 72 C171 57 163 47 151 40 C156 56 156 73 151 89 C161 87 168 82 172 72 Z"/>
+      <path class="top" d="M94 66 C99 47 113 36 129 35 C146 35 162 46 167 66 C152 61 139 59 126 60 C115 59 104 61 94 66 Z"/>
+      <path class="top" d="M104 55 L117 32 L123 57 Z"/>
+      <path class="top" d="M122 51 L137 28 L142 57 Z"/>
+      <path class="top" d="M143 55 L158 35 L158 62 Z"/>
+      <path class="shade" d="M96 75 C114 84 143 85 164 75 C157 90 137 97 116 94 C105 92 99 86 96 75 Z"/>
+      <path class="hi" d="M111 44 C123 39 140 40 152 47 C139 45 126 45 116 50 Z"/>
+    </g>
+
+    <g id="front_three_quarter_left">
+      <use href="#front_three_quarter_right" transform="translate(256 0) scale(-1 1)"/>
+    </g>
+  </defs>
+
+  <rect width="1280" height="256" fill="#fbfaf8"/>
+  <svg x="71" y="-18" width="114.03" height="304.08" viewBox="0 0 271.5 724" preserveAspectRatio="none">
+    <image href="../../../aop-body-base-generated/aop-base-body-360-master-v1.png" x="0" y="0" width="2172" height="724"/>
+  </svg>
+  <svg x="327" y="-18" width="114.03" height="304.08" viewBox="271.5 0 271.5 724" preserveAspectRatio="none">
+    <image href="../../../aop-body-base-generated/aop-base-body-360-master-v1.png" x="0" y="0" width="2172" height="724"/>
+  </svg>
+  <svg x="583" y="-18" width="114.03" height="304.08" viewBox="543 0 271.5 724" preserveAspectRatio="none">
+    <image href="../../../aop-body-base-generated/aop-base-body-360-master-v1.png" x="0" y="0" width="2172" height="724"/>
+  </svg>
+  <svg x="839" y="-18" width="114.03" height="304.08" viewBox="1086 0 271.5 724" preserveAspectRatio="none">
+    <image href="../../../aop-body-base-generated/aop-base-body-360-master-v1.png" x="0" y="0" width="2172" height="724"/>
+  </svg>
+  <svg x="1095" y="-18" width="114.03" height="304.08" viewBox="1900.5 0 271.5 724" preserveAspectRatio="none">
+    <image href="../../../aop-body-base-generated/aop-base-body-360-master-v1.png" x="0" y="0" width="2172" height="724"/>
+  </svg>
+
+  <g transform="translate(0 0)"><use href="#front"/></g>
+  <g transform="translate(256 0)"><use href="#front_three_quarter_right"/></g>
+  <g transform="translate(512 0)"><use href="#right_side"/></g>
+  <g transform="translate(768 0)"><use href="#back"/></g>
+  <g transform="translate(1024 0)"><use href="#front_three_quarter_left"/></g>
+
+  <path class="baseline" d="M0 234.5 H1280"/>
+  <rect class="frame" x="0.5" y="0.5" width="255" height="255"/>
+  <rect class="frame" x="256.5" y="0.5" width="255" height="255"/>
+  <rect class="frame" x="512.5" y="0.5" width="255" height="255"/>
+  <rect class="frame" x="768.5" y="0.5" width="255" height="255"/>
+  <rect class="frame" x="1024.5" y="0.5" width="255" height="255"/>
+</svg>

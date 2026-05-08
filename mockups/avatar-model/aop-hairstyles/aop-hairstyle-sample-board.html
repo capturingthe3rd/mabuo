@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aop Hairstyle Sample Board</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080711;
+      --panel: rgba(255, 255, 255, 0.08);
+      --panel-strong: rgba(255, 255, 255, 0.12);
+      --line: rgba(255, 255, 255, 0.18);
+      --text: #f7f3ff;
+      --muted: rgba(247, 243, 255, 0.68);
+      --gold: #ffc75f;
+      --violet: #a67cff;
+      --cyan: #70e6ff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 10%, rgba(108, 80, 255, 0.45), transparent 32rem),
+        radial-gradient(circle at 78% 8%, rgba(61, 214, 255, 0.2), transparent 24rem),
+        radial-gradient(circle at 70% 85%, rgba(247, 84, 189, 0.23), transparent 30rem),
+        linear-gradient(145deg, #080711 0%, #151126 48%, #0a0914 100%);
+    }
+
+    main {
+      width: min(1180px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 40px 0 64px;
+    }
+
+    header {
+      display: grid;
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .eyebrow {
+      width: fit-content;
+      padding: 8px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      backdrop-filter: blur(18px);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(38px, 7vw, 72px);
+      line-height: 0.95;
+      letter-spacing: 0;
+    }
+
+    .intro {
+      max-width: 780px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 18px;
+      line-height: 1.55;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .card {
+      min-height: 680px;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      background:
+        linear-gradient(150deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05)),
+        rgba(14, 12, 27, 0.72);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+      backdrop-filter: blur(24px);
+    }
+
+    .card-header {
+      min-height: 180px;
+      padding: 22px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      background:
+        radial-gradient(circle at 10% 20%, rgba(166, 124, 255, 0.26), transparent 15rem),
+        radial-gradient(circle at 90% 0%, rgba(112, 230, 255, 0.16), transparent 13rem);
+    }
+
+    .card-kicker {
+      margin-bottom: 12px;
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 850;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      font-size: 26px;
+      line-height: 1.05;
+      letter-spacing: 0;
+    }
+
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .preview-frame {
+      flex: 1;
+      width: 100%;
+      min-height: 470px;
+      border: 0;
+      background: rgba(0, 0, 0, 0.22);
+    }
+
+    .links {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 14px 16px 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    a {
+      color: var(--text);
+      text-decoration: none;
+      padding: 8px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    .notes {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .note {
+      padding: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+      backdrop-filter: blur(18px);
+    }
+
+    .note strong {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    @media (max-width: 980px) {
+      .grid,
+      .notes {
+        grid-template-columns: 1fr;
+      }
+
+      .card {
+        min-height: 620px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">Mabuo Avatar Lab</div>
+      <h1>Aop Hairstyle Samples</h1>
+      <p class="intro">
+        Rough first-pass hairstyle directions layered against the approved Aop base. These are concept samples for choosing the vibe, not final sliced production sprites yet.
+      </p>
+    </header>
+
+    <section class="grid" aria-label="Hairstyle samples">
+      <article class="card">
+        <div class="card-header">
+          <div class="card-kicker">Direction A</div>
+          <h2>Classic Messy Aop</h2>
+          <p>The closest spiritual match to the current Aop: expressive, sharp, slightly unruly, and still readable as the app companion.</p>
+        </div>
+        <iframe class="preview-frame" title="Classic messy Aop hair preview" src="samples/classic-messy/preview.html"></iframe>
+        <div class="links">
+          <a href="samples/classic-messy/preview.html">Open preview</a>
+          <a href="samples/classic-messy/aop-hair-classic-messy-overlay-only-v1.svg">Open overlay</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <div class="card-kicker">Direction B</div>
+          <h2>Athletic Fade</h2>
+          <p>Cleaner training-focused look: compact, disciplined, sharper silhouette, better for serious athlete mode and performance UI.</p>
+        </div>
+        <iframe class="preview-frame" title="Athletic fade Aop hair preview" src="samples/athletic-fade/preview.html"></iframe>
+        <div class="links">
+          <a href="samples/athletic-fade/preview.html">Open preview</a>
+          <a href="samples/athletic-fade/aop-hair-athletic-fade-preview-5view-v0.png">Open PNG</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <div class="card-kicker">Direction C</div>
+          <h2>Operator Tied</h2>
+          <p>Unlockable/futuristic training variant: tied-back silhouette, sharper operator feel, and room for color accents later.</p>
+        </div>
+        <iframe class="preview-frame" title="Operator tied Aop hair preview" src="samples/operator-tied/preview.html"></iframe>
+        <div class="links">
+          <a href="samples/operator-tied/preview.html">Open preview</a>
+          <a href="samples/operator-tied/aop-hair-operator-tied-concept-sheet-v1.svg">Open concept</a>
+        </div>
+      </article>
+    </section>
+
+    <section class="notes" aria-label="Review notes">
+      <div class="note"><strong>What to judge now</strong>Pick the hair identity: silhouette, attitude, and whether it feels like Aop. Do not judge final sprite polish yet.</div>
+      <div class="note"><strong>What must improve next</strong>Whichever style wins needs production cleanup into exact 256 x 256 transparent overlays with consistent anchors.</div>
+      <div class="note"><strong>Current recommendation</strong>Use Classic Messy as default Aop, Athletic Fade as a training unlock, and Operator Tied as a later shop/elite unlock.</div>
+    </section>
+  </main>
+</body>
+</html>

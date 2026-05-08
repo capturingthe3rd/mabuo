@@ -41,11 +41,15 @@ enum AopOverlayEvent: Equatable {
     case mealAwarded(xp: Int, rank: String?)
     case recoveryWarning
     case recoveryQueued
+    case habitQueued
     case nextWorkout
     case workoutStarted(title: String?)
     case workoutCompleted(title: String?, xp: Int)
     case streakChanged(days: Int)
     case coachBriefReady
+    case coachCommandOpened
+    case unlockEarned(name: String)
+    case formAdvanced(form: AvatarForm)
 }
 
 struct AopOverlayState: Equatable {
@@ -58,6 +62,15 @@ struct AopOverlayState: Equatable {
     var priority: AopOverlayEventPriority = .quiet
     var expiresAt: Date?
     var lastEvent: AopOverlayEvent = .idle
+    var isAnchoredPresenceVisible = false
+
+    mutating func setAnchoredPresenceVisible(_ isVisible: Bool) {
+        isAnchoredPresenceVisible = isVisible
+        if isVisible {
+            clearToQuietIdle()
+            isAnchoredPresenceVisible = true
+        }
+    }
 
     mutating func react(to event: AopOverlayEvent) {
         react(to: event, now: .now)
@@ -94,7 +107,7 @@ struct AopOverlayState: Equatable {
             apply(
                 event: event,
                 pose: .mealCheckin,
-                edge: .midTrailing,
+                edge: .topTrailing,
                 bubble: "Photo first. I’ll help clean it up.",
                 priority: .normal,
                 now: now
@@ -145,6 +158,15 @@ struct AopOverlayState: Equatable {
                 priority: .low,
                 now: now
             )
+        case .habitQueued:
+            apply(
+                event: event,
+                pose: .powerUp,
+                edge: .bottomTrailing,
+                bubble: "Habit queued. One small proof.",
+                priority: .normal,
+                now: now
+            )
         case .nextWorkout:
             apply(
                 event: event,
@@ -192,6 +214,33 @@ struct AopOverlayState: Equatable {
                 priority: .normal,
                 now: now
             )
+        case .coachCommandOpened:
+            apply(
+                event: event,
+                pose: .coach,
+                edge: .bottomTrailing,
+                bubble: "Coach command open. Pick the next move.",
+                priority: .normal,
+                now: now
+            )
+        case let .unlockEarned(name):
+            apply(
+                event: event,
+                pose: .celebrate,
+                edge: .bottomTrailing,
+                bubble: "\(name) unlocked. Aop upgraded.",
+                priority: .celebration,
+                now: now
+            )
+        case let .formAdvanced(form):
+            apply(
+                event: event,
+                pose: .powerUp,
+                edge: .bottomTrailing,
+                bubble: "\(form.rawValue) online. The work is showing.",
+                priority: .celebration,
+                now: now
+            )
         }
     }
 
@@ -204,6 +253,10 @@ struct AopOverlayState: Equatable {
     }
 
     private func shouldIgnore(_ event: AopOverlayEvent, now: Date) -> Bool {
+        if isAnchoredPresenceVisible {
+            return true
+        }
+
         guard event != .idle, let expiresAt, now < expiresAt else {
             return false
         }
@@ -279,11 +332,11 @@ private extension AopOverlayEvent {
             return .quiet
         case .pageChanged, .recoveryQueued:
             return .low
-        case .mealReminder, .mealPhotoSelected, .recoveryWarning, .nextWorkout, .coachBriefReady:
+        case .mealReminder, .mealPhotoSelected, .recoveryWarning, .habitQueued, .nextWorkout, .coachBriefReady, .coachCommandOpened:
             return .normal
         case .mealPhotoAnalyzing, .workoutStarted:
             return .high
-        case .questCompleted, .mealAwarded, .workoutCompleted, .streakChanged:
+        case .questCompleted, .mealAwarded, .workoutCompleted, .streakChanged, .unlockEarned, .formAdvanced:
             return .celebration
         }
     }

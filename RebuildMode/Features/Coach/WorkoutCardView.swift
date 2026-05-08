@@ -8,24 +8,30 @@ struct WorkoutCardView: View {
     private let rewardEngine = RewardEngine()
     private let profile: RebuildProfile?
     private let onAopEvent: (AopOverlayEvent) -> Void
+    private let onWorkoutChanged: () -> Void
+    private let onStartWorkout: (() -> Void)?
 
     init(
         workout: WorkoutSession,
         coachService: CoachService = CoachService(),
         profile: RebuildProfile? = nil,
-        onAopEvent: @escaping (AopOverlayEvent) -> Void = { _ in }
+        onAopEvent: @escaping (AopOverlayEvent) -> Void = { _ in },
+        onWorkoutChanged: @escaping () -> Void = {},
+        onStartWorkout: (() -> Void)? = nil
     ) {
         _workout = State(initialValue: workout)
         self.coachService = coachService
         self.profile = profile
         self.onAopEvent = onAopEvent
+        self.onWorkoutChanged = onWorkoutChanged
+        self.onStartWorkout = onStartWorkout
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Next Training")
+                    Text(onStartWorkout == nil ? "Next Training" : "Today's Protocol")
                         .font(.caption.weight(.black))
                         .foregroundStyle(AuroraTheme.tertiaryText)
                     Text(workout.title.replacingOccurrences(of: "Rebuild", with: "Mabuo"))
@@ -46,38 +52,57 @@ struct WorkoutCardView: View {
             if workout.plannedExercises.isEmpty {
                 fallbackWorkoutRow
             } else {
-                ForEach(workout.plannedExercises) { plannedExercise in
-                    ExerciseSetRow(
-                        plannedExercise: plannedExercise,
-                        completedSets: coachService.completedSetCount(for: plannedExercise, in: workout)
-                    ) {
-                        coachService.logNextSet(
-                            for: plannedExercise,
-                            in: workout,
-                            reps: plannedExercise.targetReps,
-                            weight: plannedExercise.suggestedWeight,
-                            effort: .good
-                        )
-                        onAopEvent(.workoutStarted(title: workout.title.replacingOccurrences(of: "Rebuild", with: "Mabuo")))
-                        timer.startRest(seconds: plannedExercise.restSeconds)
+                VStack(alignment: .leading, spacing: 8) {
+                    if onStartWorkout != nil {
+                        Text(protocolSummary)
+                            .font(.subheadline)
+                            .foregroundStyle(AuroraTheme.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    ForEach(workout.plannedExercises) { plannedExercise in
+                        ExerciseSetRow(
+                            plannedExercise: plannedExercise,
+                            completedSets: coachService.completedSetCount(for: plannedExercise, in: workout),
+                            showsLogButton: onStartWorkout == nil
+                        ) {
+                            coachService.logNextSet(
+                                for: plannedExercise,
+                                in: workout,
+                                reps: plannedExercise.targetReps,
+                                weight: plannedExercise.suggestedWeight,
+                                effort: .good
+                            )
+                            onAopEvent(.workoutStarted(title: workout.title.replacingOccurrences(of: "Rebuild", with: "Mabuo")))
+                            timer.startRest(seconds: plannedExercise.restSeconds)
+                            onWorkoutChanged()
+                        }
                     }
                 }
             }
 
-            WorkoutTimerPanel(timer: $timer, workoutTitle: workout.title.replacingOccurrences(of: "Rebuild", with: "Mabuo"), onAopEvent: onAopEvent)
+            if onStartWorkout == nil {
+                WorkoutTimerPanel(timer: $timer, workoutTitle: workout.title.replacingOccurrences(of: "Rebuild", with: "Mabuo"), onAopEvent: onAopEvent)
+            }
 
             Button {
                 withAnimation(.snappy) {
-                    workout.markComplete()
-                    if let profile {
-                        rewardEngine.awardWorkout(workout, to: profile)
+                    if let onStartWorkout {
+                        onAopEvent(.workoutStarted(title: workout.title.replacingOccurrences(of: "Rebuild", with: "Mabuo")))
+                        onStartWorkout()
+                    } else {
+                        workout.markComplete()
+                        if let profile {
+                            rewardEngine.awardWorkout(workout, to: profile)
+                        }
+                        let strengthXP = 20 + workout.loggedSets.values.flatMap { $0 }.filter(\.isComplete).count * 3
+                        rewardMessage = "+Strength XP · Discipline combo moved"
+                        onAopEvent(.workoutCompleted(title: workout.title.replacingOccurrences(of: "Rebuild", with: "Mabuo"), xp: strengthXP))
+                        onWorkoutChanged()
                     }
-                    let strengthXP = 20 + workout.loggedSets.values.flatMap { $0 }.filter(\.isComplete).count * 3
-                    rewardMessage = "+Strength XP · Discipline combo moved"
-                    onAopEvent(.workoutCompleted(title: workout.title.replacingOccurrences(of: "Rebuild", with: "Mabuo"), xp: strengthXP))
                 }
             } label: {
-                Label(isComplete ? "Workout Logged" : "Finish Workout", systemImage: "flag.checkered")
+                Label(primaryButtonTitle, systemImage: onStartWorkout == nil ? "flag.checkered" : "play.fill")
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(AuroraTheme.primaryText)
                     .frame(maxWidth: .infinity)
@@ -92,8 +117,8 @@ struct WorkoutCardView: View {
                     )
             }
             .buttonStyle(.plain)
-            .disabled(isComplete)
-            .opacity(isComplete ? 0.58 : 1)
+            .disabled(onStartWorkout == nil && isComplete)
+            .opacity(onStartWorkout == nil && isComplete ? 0.58 : 1)
 
             if let rewardMessage {
                 Label(rewardMessage, systemImage: "sparkles")
@@ -107,6 +132,23 @@ struct WorkoutCardView: View {
 
     private var isComplete: Bool {
         workout.completedAt != nil
+    }
+
+    private var primaryButtonTitle: String {
+        if onStartWorkout != nil {
+            return "Start Workout"
+        }
+        return isComplete ? "Workout Logged" : "Finish Workout"
+    }
+
+    private var protocolSummary: String {
+        let movementCount = workout.plannedExercises.count
+        let averageRPE = workout.plannedExercises.map(\.targetRPE).max() ?? 7
+        let durationMinutes = max(30, min(65, workout.plannedExercises.reduce(10) { total, exercise in
+            total + max(1, exercise.targetSets * 3) + ((exercise.targetDurationSeconds ?? 0) / 60)
+        }))
+        let adjustment = workout.adjustmentSummary.isEmpty ? "No AI adjustment applied yet." : "AI adjustment: \(workout.adjustmentSummary)"
+        return "\(durationMinutes) min · \(movementCount) movements · Target RPE \(averageRPE). \(adjustment)"
     }
 
     private var fallbackWorkoutRow: some View {
@@ -148,11 +190,18 @@ private struct WorkoutTimerPanel: View {
 
             Button {
                 withAnimation(.snappy) {
-                    timer.startWork(seconds: 180)
-                    onAopEvent(.workoutStarted(title: workoutTitle))
+                    switch timer.phase {
+                    case .work, .rest:
+                        timer.pause()
+                    case .paused:
+                        timer.resume()
+                    case .idle, .complete:
+                        timer.startWork(seconds: 180)
+                        onAopEvent(.workoutStarted(title: workoutTitle))
+                    }
                 }
             } label: {
-                Image(systemName: "play.fill")
+                Image(systemName: timer.phase == .work || timer.phase == .rest ? "pause.fill" : "play.fill")
                     .foregroundStyle(AuroraTheme.primaryText)
                     .frame(width: 34, height: 34)
             }
@@ -162,16 +211,16 @@ private struct WorkoutTimerPanel: View {
 
             Button {
                 withAnimation(.snappy) {
-                    timer.startRest(seconds: 90)
+                    timer.reset()
                 }
             } label: {
-                Image(systemName: "timer")
+                Image(systemName: "arrow.counterclockwise")
                     .foregroundStyle(AuroraTheme.primaryText)
                     .frame(width: 34, height: 34)
             }
             .buttonStyle(.plain)
             .background(AuroraTheme.violet.opacity(0.22), in: Circle())
-            .accessibilityLabel("Start rest timer")
+            .accessibilityLabel("Reset timer")
         }
         .padding(12)
         .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))

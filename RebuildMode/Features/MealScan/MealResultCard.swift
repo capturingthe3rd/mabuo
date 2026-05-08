@@ -2,6 +2,8 @@ import SwiftUI
 
 struct MealResultCard: View {
     let meal: MealScan
+    var isCompact = false
+    var onEdit: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -10,19 +12,32 @@ struct MealResultCard: View {
                     Text(meal.title)
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(AuroraTheme.primaryText)
-                    Text("Fuel rank \(meal.rank)")
+                    Text("\(meal.mealSlot.displayName) · rank \(meal.rank) · \(meal.confidenceLabel)")
                         .font(.subheadline)
                         .foregroundStyle(AuroraTheme.secondaryText)
                 }
 
                 Spacer()
 
-                Text("+\(meal.fuelXP) XP")
-                    .font(.caption.weight(.bold))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(AuroraTheme.mint.opacity(0.16), in: Capsule())
-                    .foregroundStyle(AuroraTheme.mint)
+                HStack(spacing: 8) {
+                    Text(meal.hasAwardedFuelXP ? "Fuel XP claimed" : "+\(meal.fuelXP) Fuel XP")
+                        .font(.caption.weight(.bold))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(AuroraTheme.mint.opacity(0.16), in: Capsule())
+                        .foregroundStyle(AuroraTheme.mint)
+
+                    if let onEdit {
+                        Button(action: onEdit) {
+                            Image(systemName: "slider.horizontal.3")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(AuroraTheme.primaryText)
+                                .frame(width: 30, height: 30)
+                                .background(.white.opacity(0.10), in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
             }
 
             HStack(spacing: 8) {
@@ -32,19 +47,21 @@ struct MealResultCard: View {
                 macroPill(title: "Fat", value: "\(meal.fat)g")
             }
 
-            VStack(alignment: .leading, spacing: 10) {
-                guidanceRow(title: "Estimate", text: meal.macroEstimate)
-                guidanceRow(title: "Protein", text: meal.proteinEstimate)
-                guidanceRow(title: "Upgrade", text: meal.upgradeSuggestion)
-                guidanceRow(title: "Recomp", text: meal.bodyRecompositionGuidance)
-                guidanceRow(title: "Next meal", text: meal.nextBestMealSuggestion)
-            }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(.white.opacity(0.10), lineWidth: 1)
+            if isCompact == false {
+                VStack(alignment: .leading, spacing: 10) {
+                    guidanceRow(title: "Estimate", text: meal.macroEstimate)
+                    guidanceRow(title: "Protein", text: meal.proteinEstimate)
+                    guidanceRow(title: "Upgrade", text: meal.upgradeSuggestion)
+                    guidanceRow(title: "Recomp", text: meal.bodyRecompositionGuidance)
+                    guidanceRow(title: "Next meal", text: meal.nextBestMealSuggestion)
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .stroke(.white.opacity(0.10), lineWidth: 1)
+                }
             }
         }
         .auroraGlassCard(cornerRadius: 24, opacity: 0.12)

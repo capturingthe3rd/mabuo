@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aop Classic Messy Hair Rough Sample</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1e242b;
+      --muted: #66707a;
+      --line: #d8dde3;
+      --paper: #f7f8fa;
+      --panel: #ffffff;
+      --hair: #121722;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    main {
+      width: min(1180px, calc(100vw - 32px));
+      margin: 28px auto 40px;
+    }
+
+    header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 760;
+      letter-spacing: 0;
+    }
+
+    p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      max-width: 760px;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+      min-width: 260px;
+    }
+
+    .pill {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--panel);
+      padding: 6px 10px;
+      color: #404a54;
+      white-space: nowrap;
+    }
+
+    .viewer {
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background:
+        linear-gradient(45deg, #eef1f4 25%, transparent 25%),
+        linear-gradient(-45deg, #eef1f4 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #eef1f4 75%),
+        linear-gradient(-45deg, transparent 75%, #eef1f4 75%);
+      background-color: #fff;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+      background-size: 20px 20px;
+    }
+
+    .stack {
+      position: relative;
+      width: 2172px;
+      height: 724px;
+    }
+
+    .stack img {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 2172px;
+      height: 724px;
+      max-width: none;
+    }
+
+    .small-strip {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .sample {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      padding: 12px;
+      min-width: 0;
+    }
+
+    .sample h2 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #39434d;
+    }
+
+    .scale-window {
+      overflow: hidden;
+      border: 1px solid #e5e8ec;
+      border-radius: 6px;
+      background: #fff;
+    }
+
+    .scale-window .stack {
+      transform-origin: top left;
+    }
+
+    .desktop {
+      height: 362px;
+    }
+
+    .desktop .stack {
+      transform: scale(0.5);
+    }
+
+    .mobile {
+      height: 148px;
+    }
+
+    .mobile .stack {
+      transform: scale(0.2);
+    }
+
+    .notes {
+      margin-top: 18px;
+      border-left: 3px solid var(--hair);
+      padding-left: 12px;
+      color: var(--muted);
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.95em;
+      color: #26313c;
+    }
+
+    @media (max-width: 760px) {
+      header {
+        align-items: start;
+        flex-direction: column;
+      }
+
+      .meta {
+        justify-content: flex-start;
+        min-width: 0;
+      }
+
+      .small-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>Aop Hair Direction 1: Classic Messy</h1>
+        <p>Rough silhouette pass over the approved base body master. Body scale, baseline, skin tone, and face pixels are referenced directly from the locked master image.</p>
+      </div>
+      <div class="meta" aria-label="sample metadata">
+        <span class="pill">8-view master anchor</span>
+        <span class="pill">rough SVG overlay</span>
+        <span class="pill">not final sliced PNG</span>
+      </div>
+    </header>
+
+    <section class="viewer" aria-label="full rough hair overlay on approved Aop master">
+      <div class="stack">
+        <img src="../../../aop-body-base-generated/aop-base-body-360-master-v1.png" alt="Approved Aop base body master">
+        <img src="aop-hair-classic-messy-overlay-only-v1.svg" alt="Classic messy dark Aop hair overlay across all eight approved base body views">
+      </div>
+    </section>
+
+    <section class="small-strip" aria-label="scale checks">
+      <div class="sample">
+        <h2>Half-size Review</h2>
+        <div class="scale-window desktop">
+          <div class="stack">
+            <img src="../../../aop-body-base-generated/aop-base-body-360-master-v1.png" alt="Approved Aop base body master at half size">
+            <img src="aop-hair-classic-messy-overlay-only-v1.svg" alt="Half-size classic messy hair overlay review">
+          </div>
+        </div>
+      </div>
+      <div class="sample">
+        <h2>Small UI Readability</h2>
+        <div class="scale-window mobile">
+          <div class="stack">
+            <img src="../../../aop-body-base-generated/aop-base-body-360-master-v1.png" alt="Approved Aop base body master at small size">
+            <img src="aop-hair-classic-messy-overlay-only-v1.svg" alt="Small-scale classic messy hair overlay readability check">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <p class="notes">Direction intent: dark navy-black chunky tousled Aop hair, uneven friendly fringe, small crown tufts, rounded side volume, and cool blue-gray highlights. This file is a review mockup only; final production would require per-view transparent <code>256 x 256</code> overlay exports.</p>
+  </main>
+</body>
+</html>

@@ -1,29 +1,50 @@
 import Foundation
 
+struct RewardDelta: Equatable {
+    var awardedXP: Int = 0
+    var oldRank: String
+    var newRank: String
+    var oldForm: AvatarForm
+    var newForm: AvatarForm
+    var newUnlockIDs: [String] = []
+}
+
 struct RewardEngine {
-    func completeQuest(_ quest: DailyQuest, for profile: RebuildProfile) {
-        guard quest.isCompleted == false else { return }
+    @discardableResult
+    func completeQuest(_ quest: DailyQuest, for profile: RebuildProfile) -> RewardDelta {
+        let before = snapshot(profile)
+        guard quest.isCompleted == false else { return delta(from: before, to: profile, awardedXP: 0) }
         quest.isCompleted = true
         profile.addXP(quest.xpReward, to: quest.stat)
         profile.addBodyRebuildProgress(max(1, quest.xpReward / 25))
         recalculateRank(for: profile)
         recalculateAvatarForm(for: profile)
+        return delta(from: before, to: profile, awardedXP: quest.xpReward)
     }
 
-    func awardMeal(_ meal: MealScan, to profile: RebuildProfile) {
+    @discardableResult
+    func awardMeal(_ meal: MealScan, to profile: RebuildProfile) -> RewardDelta {
+        let before = snapshot(profile)
+        guard meal.hasAwardedFuelXP == false else { return delta(from: before, to: profile, awardedXP: 0) }
+        meal.hasAwardedFuelXP = true
         profile.addXP(meal.fuelXP, to: .fuel)
         profile.addBodyRebuildProgress(max(1, meal.fuelXP / 20))
         recalculateRank(for: profile)
         recalculateAvatarForm(for: profile)
+        return delta(from: before, to: profile, awardedXP: meal.fuelXP)
     }
 
-    func awardWorkout(_ workout: WorkoutSession, to profile: RebuildProfile) {
+    @discardableResult
+    func awardWorkout(_ workout: WorkoutSession, to profile: RebuildProfile) -> RewardDelta {
+        let before = snapshot(profile)
         let completedSets = workout.loggedSets.values.flatMap { $0 }.filter(\.isComplete).count
-        profile.addXP(20 + completedSets * 3, to: .strength)
+        let strengthAward = 20 + completedSets * 3
+        profile.addXP(strengthAward, to: .strength)
         profile.addXP(15, to: .discipline)
         profile.addBodyRebuildProgress(2)
         recalculateRank(for: profile)
         recalculateAvatarForm(for: profile)
+        return delta(from: before, to: profile, awardedXP: strengthAward + 15)
     }
 
     func recalculateRank(for profile: RebuildProfile) {
@@ -43,5 +64,21 @@ struct RewardEngine {
         case 1600..<3600: profile.avatarForm = .lockedIn
         default: profile.avatarForm = .proForm
         }
+    }
+
+    private func snapshot(_ profile: RebuildProfile) -> (rank: String, form: AvatarForm, unlockIDs: Set<String>) {
+        (profile.rank, profile.avatarForm, AopProgressionCatalog.unlockedIDs(for: profile))
+    }
+
+    private func delta(from before: (rank: String, form: AvatarForm, unlockIDs: Set<String>), to profile: RebuildProfile, awardedXP: Int) -> RewardDelta {
+        let afterUnlocks = AopProgressionCatalog.unlockedIDs(for: profile)
+        return RewardDelta(
+            awardedXP: awardedXP,
+            oldRank: before.rank,
+            newRank: profile.rank,
+            oldForm: before.form,
+            newForm: profile.avatarForm,
+            newUnlockIDs: Array(afterUnlocks.subtracting(before.unlockIDs)).sorted()
+        )
     }
 }

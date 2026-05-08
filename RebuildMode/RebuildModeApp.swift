@@ -11,6 +11,8 @@ struct RebuildModeApp: App {
             RebuildProfile.self,
             DailyQuest.self,
             WorkoutSession.self,
+            TrainingProgram.self,
+            DailyTrainingAdjustment.self,
             MealScan.self
         ])
     }

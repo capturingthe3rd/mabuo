@@ -14,6 +14,9 @@ final class RebuildProfile {
     var craftXP: Int
     var bodyRebuiltPercent: Int
     var currentStreak: Int
+    var selectedAuraID: String
+    var selectedTitleID: String
+    var selectedAccessoryID: String
 
     init(
         id: UUID = UUID(),
@@ -26,7 +29,10 @@ final class RebuildProfile {
         disciplineXP: Int = 0,
         craftXP: Int = 0,
         bodyRebuiltPercent: Int = 0,
-        currentStreak: Int = 0
+        currentStreak: Int = 0,
+        selectedAuraID: String = "base-aura",
+        selectedTitleID: String = "comeback-operator",
+        selectedAccessoryID: String = "base-kit"
     ) {
         self.id = id
         self.rank = rank
@@ -39,6 +45,9 @@ final class RebuildProfile {
         self.craftXP = craftXP
         self.bodyRebuiltPercent = Self.clampedBodyRebuiltPercent(bodyRebuiltPercent)
         self.currentStreak = currentStreak
+        self.selectedAuraID = selectedAuraID
+        self.selectedTitleID = selectedTitleID
+        self.selectedAccessoryID = selectedAccessoryID
     }
 
     var avatarForm: AvatarForm {

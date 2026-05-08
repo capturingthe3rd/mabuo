@@ -94,17 +94,18 @@ final class CoachAITests: XCTestCase {
         photoMeal.createdAt = Date(timeIntervalSinceReferenceDate: 20)
         let meals = [templateMeal, photoMeal]
         let workout = WorkoutSession(title: "Today Rebuild", plannedExercises: [])
+        let adjustment = DailyTrainingAdjustment(note: "Only 45 minutes and left shoulder tight")
 
         let context = service.buildRecentContext(
             quests: quests,
             meals: meals,
             workouts: [workout],
-            notes: ["Left shoulder tight"]
+            notes: [adjustment.note]
         )
 
         XCTAssertEqual(context.completedQuestTitles, ["Scan Two Meals"])
         XCTAssertEqual(context.latestMealRank, "A")
         XCTAssertEqual(context.latestWorkoutTitle, "Today Rebuild")
-        XCTAssertEqual(context.notes, ["Left shoulder tight"])
+        XCTAssertEqual(context.notes, ["Only 45 minutes and left shoulder tight"])
     }
 }

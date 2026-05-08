@@ -25,6 +25,44 @@ enum SampleData {
         ]
     }
 
+    static func makeTrainingProgram(startedAt: Date = Date(timeIntervalSinceReferenceDate: 0)) -> TrainingProgram {
+        TrainingProgram(
+            title: "Mabuo Comeback Athlete Base",
+            isActive: true,
+            startedAt: startedAt,
+            programDays: [
+                ProgramDay(
+                    title: "Mabuo Base Day 1",
+                    dayIndex: 0,
+                    focus: "Strength base, Zone 2, posture reset",
+                    exerciseNames: ["Back Squat", "Bench Press", "Incline Walk", "Couch Stretch Breathing"]
+                ),
+                ProgramDay(
+                    title: "Mabuo Base Day 2",
+                    dayIndex: 1,
+                    focus: "Posterior chain, carry, breathing",
+                    exerciseNames: ["Romanian Deadlift", "Dumbbell Row", "Farmer Carry", "Wall Slides"]
+                ),
+                ProgramDay(
+                    title: "Mabuo Reset Day",
+                    dayIndex: 2,
+                    focus: "Mobility, recovery walk, APT reset",
+                    exerciseNames: ["Recovery Walk", "Dead Bug", "World's Greatest Stretch", "Couch Stretch Breathing"]
+                )
+            ]
+        )
+    }
+
+    static func makeFuelDay(date: Date = .now) -> [MealScan] {
+        [
+            MealAnalysisService().analyzeMeal(imageData: Data([1, 2, 3]), mealSlot: .breakfast),
+            MealAnalysisService().analyzeMeal(imageData: Data([4, 5, 6]), mealSlot: .lunch)
+        ].map { meal in
+            meal.createdAt = date
+            return meal
+        }
+    }
+
     static let exercises: [Exercise] = [
         Exercise(name: "Back Squat", category: .strength, primaryMuscles: ["Quads", "Glutes"], equipment: ["Barbell"], difficulty: "Intermediate", movementPattern: .squat, cues: ["Brace before descent", "Drive through midfoot"], substitutions: ["Goblet Squat", "Leg Press"]),
         Exercise(name: "Bench Press", category: .strength, primaryMuscles: ["Chest", "Triceps"], equipment: ["Barbell"], difficulty: "Intermediate", movementPattern: .push, cues: ["Set shoulder blades", "Press with control"], substitutions: ["Dumbbell Press", "Push-Up"]),

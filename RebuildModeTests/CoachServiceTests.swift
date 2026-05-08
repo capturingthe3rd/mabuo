@@ -1,4 +1,5 @@
 import XCTest
+import SwiftData
 @testable import RebuildMode
 
 final class CoachServiceTests: XCTestCase {
@@ -58,6 +59,103 @@ final class CoachServiceTests: XCTestCase {
         XCTAssertTrue(workout.plannedExercises.allSatisfy { $0.coachNote.isEmpty == false })
     }
 
+    func testSeededTrainingProgramBuildsEditableComebackWorkout() {
+        let program = SampleData.makeTrainingProgram()
+        let service = CoachService(exercises: SampleData.exercises)
+
+        let workout = service.buildWorkout(
+            from: program,
+            date: Date(timeIntervalSinceReferenceDate: 0),
+            adjustment: DailyTrainingAdjustment(note: "Left shoulder tight, only 45 minutes")
+        )
+
+        XCTAssertEqual(program.title, "Mabuo Comeback Athlete Base")
+        XCTAssertTrue(program.isActive)
+        XCTAssertEqual(workout.sourceProgramID, program.id)
+        XCTAssertEqual(workout.title, "Mabuo Base Day 1")
+        XCTAssertTrue(workout.adjustmentSummary.localizedCaseInsensitiveContains("left shoulder"))
+        XCTAssertTrue(workout.plannedExercises.allSatisfy { $0.coachNote.localizedCaseInsensitiveContains("adjustment") })
+    }
+
+    func testTrainingProgramSummaryShowsFoundationRebuildWeekTwoOfFour() {
+        let service = CoachService(exercises: SampleData.exercises)
+        let program = SampleData.makeTrainingProgram(startedAt: Date(timeIntervalSinceReferenceDate: 0))
+        let date = Calendar(identifier: .gregorian).date(
+            byAdding: .day,
+            value: 8,
+            to: Date(timeIntervalSinceReferenceDate: 0)
+        )!
+
+        let summary = service.trainingProgramSummary(program: program, date: date, workouts: [])
+
+        XCTAssertEqual(summary.phaseName, "Foundation Rebuild")
+        XCTAssertEqual(summary.weekText, "Week 2 of 4")
+        XCTAssertEqual(summary.currentWeek, 2)
+        XCTAssertEqual(summary.totalWeeks, 4)
+        XCTAssertFalse(summary.todayProtocol.isEmpty)
+        XCTAssertTrue(summary.guardrail.localizedCaseInsensitiveContains("RPE 7"))
+    }
+
+    func testWeekMapMarksTodayCompletedUpcomingAndRecoveryDays() throws {
+        let service = CoachService(exercises: SampleData.exercises)
+        let calendar = Calendar(identifier: .gregorian)
+        let startDate = Date(timeIntervalSinceReferenceDate: 0)
+        let today = calendar.date(byAdding: .day, value: 1, to: startDate)!
+        let program = SampleData.makeTrainingProgram(startedAt: startDate)
+        let completedDate = calendar.date(byAdding: .day, value: -1, to: today)!
+        let completedWorkout = WorkoutSession(
+            title: "Logged",
+            completedAt: completedDate,
+            scheduledFor: completedDate,
+            scheduledForDayKey: WorkoutSession.dayKey(for: completedDate, calendar: calendar),
+            plannedExercises: [PlannedExercise(exercise: makeExercise(), targetSets: 1, targetReps: 8)]
+        )
+
+        let tiles = service.weekMap(program: program, date: today, workouts: [completedWorkout], meals: [])
+
+        XCTAssertEqual(tiles.count, 7)
+        XCTAssertTrue(tiles.contains { $0.state == .completed })
+        XCTAssertTrue(tiles.contains { $0.isToday && $0.state == .today })
+        XCTAssertTrue(tiles.contains { $0.state == .upcoming })
+        XCTAssertTrue(tiles.contains { $0.state == .recovery })
+    }
+
+    func testCoachReasoningIncludesAdjustmentAndGuardrail() {
+        let service = CoachService(exercises: SampleData.exercises)
+        let workout = service.buildTodayWorkout()
+        let profile = SampleData.makeProfile()
+        let adjustment = DailyTrainingAdjustment(note: "Left shoulder tight and sleep was thin")
+
+        let reasoning = service.coachReasoning(for: workout, profile: profile, adjustment: adjustment)
+
+        XCTAssertTrue(reasoning.localizedCaseInsensitiveContains("left shoulder"))
+        XCTAssertTrue(reasoning.localizedCaseInsensitiveContains("RPE 7"))
+        XCTAssertTrue(reasoning.localizedCaseInsensitiveContains("guardrail"))
+        XCTAssertTrue(reasoning.localizedCaseInsensitiveContains(workout.title))
+    }
+
+    @MainActor
+    func testFetchOrCreateTodayWorkoutIsIdempotentForCalendarDay() throws {
+        let container = try ModelContainer(
+            for: RebuildProfile.self,
+            DailyQuest.self,
+            WorkoutSession.self,
+            MealScan.self,
+            TrainingProgram.self,
+            DailyTrainingAdjustment.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let context = container.mainContext
+        let date = Date(timeIntervalSinceReferenceDate: 10_000)
+
+        let first = PersistenceController.fetchOrCreateTodayWorkout(in: context, date: date)
+        let second = PersistenceController.fetchOrCreateTodayWorkout(in: context, date: date)
+
+        XCTAssertEqual(first.id, second.id)
+        XCTAssertEqual(first.scheduledForDayKey, second.scheduledForDayKey)
+        XCTAssertEqual(first.title, "Mabuo Base Day 1")
+    }
+
     func testLogNextSetUsesPlanDefaultsAndWorkoutCompletionHelpers() throws {
         let service = CoachService(exercises: SampleData.exercises)
         let exercise = makeExercise()
@@ -85,6 +183,71 @@ final class CoachServiceTests: XCTestCase {
         XCTAssertTrue(workout.isComplete)
         XCTAssertEqual(workout.completionRatio, 1)
         XCTAssertNotNil(workout.completedAt)
+    }
+
+    func testActualSetLogPreservesSuggestedAndActualValues() throws {
+        let service = CoachService(exercises: SampleData.exercises)
+        let planned = PlannedExercise(
+            exercise: makeExercise(),
+            targetSets: 1,
+            targetReps: 8,
+            suggestedWeight: 95,
+            targetRPE: 7,
+            coachNote: "Controlled press"
+        )
+        let workout = WorkoutSession(title: "Actual Log", plannedExercises: [planned])
+        let completedAt = Date(timeIntervalSinceReferenceDate: 42)
+
+        service.logActualSet(
+            for: planned,
+            in: workout,
+            actualReps: 10,
+            actualWeight: 100,
+            actualRPE: 8,
+            completedAt: completedAt
+        )
+
+        let set = try XCTUnwrap(workout.loggedSets[planned.id]?.first)
+        XCTAssertEqual(set.suggestedReps, 8)
+        XCTAssertEqual(set.actualReps, 10)
+        XCTAssertEqual(set.reps, 10)
+        XCTAssertEqual(set.suggestedWeight, 95)
+        XCTAssertEqual(set.actualWeight, 100)
+        XCTAssertEqual(set.weight, 100)
+        XCTAssertEqual(set.targetRPE, 7)
+        XCTAssertEqual(set.actualRPE, 8)
+        XCTAssertEqual(set.completedAt, completedAt)
+    }
+
+    func testCompletingWorkoutKeepsActualVsSuggestedHistory() throws {
+        let service = CoachService(exercises: SampleData.exercises)
+        let planned = PlannedExercise(
+            exercise: makeExercise(),
+            targetSets: 1,
+            targetReps: 6,
+            suggestedWeight: 75,
+            targetRPE: 7
+        )
+        let workout = WorkoutSession(title: "History", plannedExercises: [planned])
+        let completedAt = Date(timeIntervalSinceReferenceDate: 512)
+
+        service.logActualSet(
+            for: planned,
+            in: workout,
+            actualReps: 7,
+            actualWeight: 80,
+            actualRPE: 8,
+            completedAt: completedAt
+        )
+
+        XCTAssertEqual(workout.completedAt, completedAt)
+        let history = try XCTUnwrap(workout.loggedSets[planned.id]?.first)
+        XCTAssertEqual(history.suggestedReps, 6)
+        XCTAssertEqual(history.actualReps, 7)
+        XCTAssertEqual(history.suggestedWeight, 75)
+        XCTAssertEqual(history.actualWeight, 80)
+        XCTAssertEqual(history.targetRPE, 7)
+        XCTAssertEqual(history.actualRPE, 8)
     }
 
     func testCompletedSetTotalsClampOverLoggedSetsToPlannedTarget() {
@@ -151,6 +314,18 @@ final class CoachServiceTests: XCTestCase {
         timer.tick()
 
         XCTAssertEqual(timer.phase, .complete)
+        XCTAssertEqual(timer.remainingSeconds, 0)
+    }
+
+    func testWorkoutTimerResetClearsPausedState() {
+        var timer = WorkoutTimerState(workSeconds: 4)
+
+        timer.startWork()
+        timer.pause()
+        timer.reset()
+        timer.resume()
+
+        XCTAssertEqual(timer.phase, .idle)
         XCTAssertEqual(timer.remainingSeconds, 0)
     }
 }
