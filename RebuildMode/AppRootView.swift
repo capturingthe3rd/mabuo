@@ -192,17 +192,14 @@ struct AppRootView: View {
     @State private var aopState = AopOverlayState()
     @State private var anchoredAopVisible = false
     @State private var isFocusedModePresented = false
-    @AppStorage("mabuo.transitionStyle") private var transitionStyleRaw = AppRootTransitionStyle.containedSlide.rawValue
+    @AppStorage("mabuo.transitionStyle") private var transitionStyleRaw = AppRootTransitionStyle.liquidBlurSwap.rawValue
 
     var body: some View {
         ZStack {
             AuroraPageBackground()
                 .allowsHitTesting(false)
 
-            activeTabView
-                .id(selectedTab)
-                .background(AuroraPageBackground())
-                .transition(pageTransition)
+            pageStack
                 .ignoresSafeArea(.keyboard, edges: .bottom)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     if !isFocusedModePresented {
@@ -255,9 +252,30 @@ struct AppRootView: View {
         }
     }
 
+    private var pageStack: some View {
+        ZStack {
+            ForEach(AppRootTab.allCases, id: \.self) { tab in
+                pageView(for: tab)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(AuroraPageBackground())
+                    .modifier(
+                        MabuoRootPageLayerModifier(
+                            tab: tab,
+                            selectedTab: selectedTab,
+                            previousTab: previousTab,
+                            style: transitionStyle
+                        )
+                    )
+                    .zIndex(tab == selectedTab ? 2 : tab == previousTab ? 1 : 0)
+                    .allowsHitTesting(tab == selectedTab)
+                    .accessibilityHidden(tab != selectedTab)
+            }
+        }
+    }
+
     @ViewBuilder
-    private var activeTabView: some View {
-        switch selectedTab {
+    private func pageView(for tab: AppRootTab) -> some View {
+        switch tab {
         case .today:
             TodayView(
                 onAopEvent: handleAopEvent,
@@ -266,17 +284,34 @@ struct AppRootView: View {
         case .coach:
             CoachView(
                 onAopEvent: handleAopEvent,
-                onAopAnchorVisibilityChanged: handleAopAnchorVisibilityChanged,
-                onFocusedModeChanged: handleFocusedModeChanged
+                onAopAnchorVisibilityChanged: { isVisible in
+                    guard selectedTab == .coach else { return }
+                    handleAopAnchorVisibilityChanged(isVisible)
+                },
+                onFocusedModeChanged: { isPresented in
+                    guard selectedTab == .coach else { return }
+                    handleFocusedModeChanged(isPresented)
+                }
             )
         case .meal:
             MealScanView(
                 onAopEvent: handleAopEvent,
-                onAopAnchorVisibilityChanged: handleAopAnchorVisibilityChanged,
-                onFocusedModeChanged: handleFocusedModeChanged
+                onAopAnchorVisibilityChanged: { isVisible in
+                    guard selectedTab == .meal else { return }
+                    handleAopAnchorVisibilityChanged(isVisible)
+                },
+                onFocusedModeChanged: { isPresented in
+                    guard selectedTab == .meal else { return }
+                    handleFocusedModeChanged(isPresented)
+                }
             )
         case .avatar:
-            AvatarView(onAopAnchorVisibilityChanged: handleAopAnchorVisibilityChanged)
+            AvatarView(
+                onAopAnchorVisibilityChanged: { isVisible in
+                    guard selectedTab == .avatar else { return }
+                    handleAopAnchorVisibilityChanged(isVisible)
+                }
+            )
         case .progress:
             ProgressDashboardView()
         }
@@ -310,10 +345,6 @@ struct AppRootView: View {
         }
     }
 
-    private var pageTransition: AnyTransition {
-        pageTransition(for: transitionStyle)
-    }
-
     private var transitionStyle: AppRootTransitionStyle {
         AppRootTransitionStyle(rawValue: transitionStyleRaw) ?? .containedSlide
     }
@@ -326,56 +357,104 @@ struct AppRootView: View {
         }
     }
 
-    private func pageTransition(for style: AppRootTransitionStyle) -> AnyTransition {
-        let tabs = AppRootTab.allCases
-        let selectedIndex = tabs.firstIndex(of: selectedTab) ?? 0
-        let previousIndex = tabs.firstIndex(of: previousTab) ?? selectedIndex
-        let insertionEdge: Edge = selectedIndex >= previousIndex ? .trailing : .leading
-        let removalEdge: Edge = selectedIndex >= previousIndex ? .leading : .trailing
+}
+
+private struct MabuoRootPageLayerModifier: ViewModifier {
+    let tab: AppRootTab
+    let selectedTab: AppRootTab
+    let previousTab: AppRootTab
+    let style: AppRootTransitionStyle
+
+    func body(content: Content) -> some View {
+        GeometryReader { proxy in
+            content
+                .offset(x: horizontalOffset(width: proxy.size.width))
+                .scaleEffect(scale, anchor: .center)
+                .blur(radius: blurRadius)
+                .opacity(opacity)
+        }
+    }
+
+    private var isSelected: Bool {
+        tab == selectedTab
+    }
+
+    private var isPrevious: Bool {
+        tab == previousTab
+    }
+
+    private var selectedIndex: Int {
+        AppRootTab.allCases.firstIndex(of: selectedTab) ?? 0
+    }
+
+    private var previousIndex: Int {
+        AppRootTab.allCases.firstIndex(of: previousTab) ?? selectedIndex
+    }
+
+    private var tabIndex: Int {
+        AppRootTab.allCases.firstIndex(of: tab) ?? 0
+    }
+
+    private var movementDirection: CGFloat {
+        selectedIndex >= previousIndex ? 1 : -1
+    }
+
+    private func horizontalOffset(width: CGFloat) -> CGFloat {
+        guard !isSelected else { return 0 }
+
+        switch style {
+        case .instantSoftCut, .crossDissolve, .depthPush, .liquidBlurSwap:
+            return 0
+        case .containedSlide:
+            if isPrevious {
+                return -movementDirection * width
+            }
+            return tabIndex > selectedIndex ? width : -width
+        case .tabFlow:
+            if isPrevious {
+                return -movementDirection * min(width * 0.10, 36)
+            }
+            return tabIndex > selectedIndex ? min(width * 0.10, 36) : -min(width * 0.10, 36)
+        }
+    }
+
+    private var opacity: Double {
+        guard !isSelected else { return 1 }
 
         switch style {
         case .instantSoftCut:
-            return .identity
-        case .crossDissolve:
-            return .opacity
-        case .containedSlide:
-            return .asymmetric(
-                insertion: .move(edge: insertionEdge),
-                removal: .move(edge: removalEdge)
-            )
-        case .depthPush:
-            return .asymmetric(
-                insertion: .move(edge: insertionEdge).combined(with: .opacity),
-                removal: .scale(scale: 0.94, anchor: .center).combined(with: .opacity)
-            )
-        case .liquidBlurSwap:
-            return .asymmetric(
-                insertion: .modifier(
-                    active: MabuoLiquidBlurModifier(radius: 10, opacity: 0.62),
-                    identity: MabuoLiquidBlurModifier(radius: 0, opacity: 1)
-                ),
-                removal: .modifier(
-                    active: MabuoLiquidBlurModifier(radius: 12, opacity: 0.48),
-                    identity: MabuoLiquidBlurModifier(radius: 0, opacity: 1)
-                )
-            )
-        case .tabFlow:
-            return .asymmetric(
-                insertion: .opacity.combined(with: .scale(scale: 0.98, anchor: .bottom)),
-                removal: .opacity.combined(with: .scale(scale: 1.012, anchor: .bottom))
-            )
+            return 0
+        case .crossDissolve, .containedSlide, .depthPush, .liquidBlurSwap, .tabFlow:
+            return 0
         }
     }
-}
 
-private struct MabuoLiquidBlurModifier: ViewModifier {
-    let radius: CGFloat
-    let opacity: Double
+    private var blurRadius: CGFloat {
+        guard !isSelected else { return 0 }
 
-    func body(content: Content) -> some View {
-        content
-            .blur(radius: radius)
-            .opacity(opacity)
+        switch style {
+        case .liquidBlurSwap:
+            return isPrevious ? 12 : 10
+        case .tabFlow:
+            return isPrevious ? 3 : 5
+        case .instantSoftCut, .crossDissolve, .containedSlide, .depthPush:
+            return 0
+        }
+    }
+
+    private var scale: CGFloat {
+        guard !isSelected else { return 1 }
+
+        switch style {
+        case .depthPush:
+            return isPrevious ? 0.94 : 1.02
+        case .liquidBlurSwap:
+            return isPrevious ? 0.985 : 0.992
+        case .tabFlow:
+            return isPrevious ? 1.012 : 0.98
+        case .instantSoftCut, .crossDissolve, .containedSlide:
+            return 1
+        }
     }
 }
 
