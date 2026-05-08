@@ -129,6 +129,62 @@ enum AppRootRoute: Equatable {
     }
 }
 
+enum AppRootTransitionStyle: String, CaseIterable, Identifiable {
+    case instantSoftCut
+    case crossDissolve
+    case containedSlide
+    case depthPush
+    case liquidBlurSwap
+    case tabFlow
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .instantSoftCut: "Instant Soft Cut"
+        case .crossDissolve: "Cross Dissolve"
+        case .containedSlide: "Contained Slide"
+        case .depthPush: "Depth Push"
+        case .liquidBlurSwap: "Liquid Blur Swap"
+        case .tabFlow: "Tab Flow"
+        }
+    }
+
+    var caption: String {
+        switch self {
+        case .instantSoftCut:
+            "No page motion. Most stable, least flashy."
+        case .crossDissolve:
+            "Calm fade between surfaces."
+        case .containedSlide:
+            "Clean horizontal slide over the fixed aurora shell."
+        case .depthPush:
+            "New page pushes in while the old page recedes."
+        case .liquidBlurSwap:
+            "Short blur/dim swap for a more futuristic feel."
+        case .tabFlow:
+            "Soft page swap that lets the bottom tab glow carry the motion."
+        }
+    }
+
+    var animation: Animation? {
+        switch self {
+        case .instantSoftCut:
+            nil
+        case .crossDissolve:
+            .easeInOut(duration: 0.22)
+        case .containedSlide:
+            .smooth(duration: 0.34, extraBounce: 0)
+        case .depthPush:
+            .smooth(duration: 0.38, extraBounce: 0.02)
+        case .liquidBlurSwap:
+            .easeInOut(duration: 0.28)
+        case .tabFlow:
+            .smooth(duration: 0.30, extraBounce: 0)
+        }
+    }
+}
+
 struct AppRootView: View {
     @State private var selectedTab: AppRootTab = .today
     @State private var previousTab: AppRootTab = .today
@@ -136,6 +192,7 @@ struct AppRootView: View {
     @State private var aopState = AopOverlayState()
     @State private var anchoredAopVisible = false
     @State private var isFocusedModePresented = false
+    @AppStorage("mabuo.transitionStyle") private var transitionStyleRaw = AppRootTransitionStyle.containedSlide.rawValue
 
     var body: some View {
         ZStack {
@@ -166,11 +223,10 @@ struct AppRootView: View {
             }
         }
         .background(AuroraPageBackground())
-        .clipped()
-        .animation(.smooth(duration: 0.34, extraBounce: 0), value: selectedTab)
+        .animation(transitionStyle.animation, value: selectedTab)
         .sheet(item: $activeSheet) { sheet in
-            MabuoPlaceholderSheet(sheet: sheet)
-                .presentationDetents([.medium])
+            MabuoPlaceholderSheet(sheet: sheet, transitionStyle: transitionStyleBinding)
+                .presentationDetents(sheet == .menu ? [.large] : [.medium])
                 .presentationDragIndicator(.visible)
         }
         .onAppear {
@@ -255,16 +311,71 @@ struct AppRootView: View {
     }
 
     private var pageTransition: AnyTransition {
+        pageTransition(for: transitionStyle)
+    }
+
+    private var transitionStyle: AppRootTransitionStyle {
+        AppRootTransitionStyle(rawValue: transitionStyleRaw) ?? .containedSlide
+    }
+
+    private var transitionStyleBinding: Binding<AppRootTransitionStyle> {
+        Binding {
+            transitionStyle
+        } set: { newStyle in
+            transitionStyleRaw = newStyle.rawValue
+        }
+    }
+
+    private func pageTransition(for style: AppRootTransitionStyle) -> AnyTransition {
         let tabs = AppRootTab.allCases
         let selectedIndex = tabs.firstIndex(of: selectedTab) ?? 0
         let previousIndex = tabs.firstIndex(of: previousTab) ?? selectedIndex
         let insertionEdge: Edge = selectedIndex >= previousIndex ? .trailing : .leading
         let removalEdge: Edge = selectedIndex >= previousIndex ? .leading : .trailing
 
-        return .asymmetric(
-            insertion: .move(edge: insertionEdge),
-            removal: .move(edge: removalEdge)
-        )
+        switch style {
+        case .instantSoftCut:
+            return .identity
+        case .crossDissolve:
+            return .opacity
+        case .containedSlide:
+            return .asymmetric(
+                insertion: .move(edge: insertionEdge),
+                removal: .move(edge: removalEdge)
+            )
+        case .depthPush:
+            return .asymmetric(
+                insertion: .move(edge: insertionEdge).combined(with: .opacity),
+                removal: .scale(scale: 0.94, anchor: .center).combined(with: .opacity)
+            )
+        case .liquidBlurSwap:
+            return .asymmetric(
+                insertion: .modifier(
+                    active: MabuoLiquidBlurModifier(radius: 18, opacity: 0.25),
+                    identity: MabuoLiquidBlurModifier(radius: 0, opacity: 1)
+                ),
+                removal: .modifier(
+                    active: MabuoLiquidBlurModifier(radius: 16, opacity: 0.18),
+                    identity: MabuoLiquidBlurModifier(radius: 0, opacity: 1)
+                )
+            )
+        case .tabFlow:
+            return .asymmetric(
+                insertion: .opacity.combined(with: .scale(scale: 0.98, anchor: .bottom)),
+                removal: .opacity.combined(with: .scale(scale: 1.012, anchor: .bottom))
+            )
+        }
+    }
+}
+
+private struct MabuoLiquidBlurModifier: ViewModifier {
+    let radius: CGFloat
+    let opacity: Double
+
+    func body(content: Content) -> some View {
+        content
+            .blur(radius: radius)
+            .opacity(opacity)
     }
 }
 
@@ -295,38 +406,96 @@ private struct MabuoGradientTabBar: View {
 
 private struct MabuoPlaceholderSheet: View {
     let sheet: AppRootSheet
+    @Binding var transitionStyle: AppRootTransitionStyle
 
     var body: some View {
         ZStack {
             AuroraPageBackground()
 
-            VStack(alignment: .leading, spacing: 18) {
-                Image(systemName: sheet.symbolName)
-                    .font(.title2.weight(.bold))
-                    .foregroundStyle(AuroraTheme.primaryText)
-                    .frame(width: 48, height: 48)
-                    .background(
-                        LinearGradient(
-                            colors: [AuroraTheme.violet.opacity(0.84), AuroraTheme.magenta.opacity(0.72)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        in: Circle()
-                    )
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    Image(systemName: sheet.symbolName)
+                        .font(.title2.weight(.bold))
+                        .foregroundStyle(AuroraTheme.primaryText)
+                        .frame(width: 48, height: 48)
+                        .background(
+                            LinearGradient(
+                                colors: [AuroraTheme.violet.opacity(0.84), AuroraTheme.magenta.opacity(0.72)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            in: Circle()
+                        )
 
-                Text(sheet.title)
-                    .font(.title.weight(.black))
-                    .foregroundStyle(AuroraTheme.primaryText)
+                    Text(sheet.title)
+                        .font(.title.weight(.black))
+                        .foregroundStyle(AuroraTheme.primaryText)
 
-                Text(sheet.message)
-                    .font(.body)
-                    .foregroundStyle(AuroraTheme.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
+                    Text(sheet.message)
+                        .font(.body)
+                        .foregroundStyle(AuroraTheme.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
 
-                Spacer()
+                    if sheet == .menu {
+                        MabuoTransitionLabView(selection: $transitionStyle)
+                    }
+                }
+                .padding(24)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
             }
-            .padding(24)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+}
+
+private struct MabuoTransitionLabView: View {
+    @Binding var selection: AppRootTransitionStyle
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Transition Lab")
+                .font(.headline.weight(.black))
+                .foregroundStyle(AuroraTheme.primaryText)
+
+            Text("Pick one, close the menu, then tap between pages to feel it.")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(AuroraTheme.secondaryText)
+
+            ForEach(AppRootTransitionStyle.allCases) { style in
+                Button {
+                    selection = style
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: selection == style ? "checkmark.circle.fill" : "circle")
+                            .font(.headline.weight(.bold))
+                            .foregroundStyle(selection == style ? AuroraTheme.mint : AuroraTheme.secondaryText)
+
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(style.title)
+                                .font(.subheadline.weight(.black))
+                                .foregroundStyle(AuroraTheme.primaryText)
+                            Text(style.caption)
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(AuroraTheme.secondaryText)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+
+                        Spacer(minLength: 8)
+                    }
+                    .padding(12)
+                    .background(.white.opacity(selection == style ? 0.13 : 0.07), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .stroke((selection == style ? AuroraTheme.mint : Color.white).opacity(0.16), lineWidth: 1)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(14)
+        .background(.black.opacity(0.18), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(.white.opacity(0.12), lineWidth: 1)
         }
     }
 }
