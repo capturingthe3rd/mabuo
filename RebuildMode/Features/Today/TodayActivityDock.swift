@@ -7,6 +7,7 @@ struct TodayActivityDock: View {
     let nutritionSummary: DailyNutritionSummary?
     let latestReward: String?
     let onCompleteQuest: (DailyQuest) -> Void
+    let onDockAction: (TodayActivityDockMode) -> Void
 
     @State private var selectedMode: TodayActivityDockMode
     @State private var isExpanded = true
@@ -17,7 +18,8 @@ struct TodayActivityDock: View {
         profile: RebuildProfile,
         nutritionSummary: DailyNutritionSummary?,
         latestReward: String?,
-        onCompleteQuest: @escaping (DailyQuest) -> Void
+        onCompleteQuest: @escaping (DailyQuest) -> Void,
+        onDockAction: @escaping (TodayActivityDockMode) -> Void = { _ in }
     ) {
         self.summary = summary
         self.quests = quests
@@ -25,6 +27,7 @@ struct TodayActivityDock: View {
         self.nutritionSummary = nutritionSummary
         self.latestReward = latestReward
         self.onCompleteQuest = onCompleteQuest
+        self.onDockAction = onDockAction
         _selectedMode = State(initialValue: summary.mode)
     }
 
@@ -98,6 +101,7 @@ struct TodayActivityDock: View {
             VStack(alignment: .leading, spacing: 10) {
                 dockHeader(title: "Proof Queue", caption: summary.reason, value: "\(summary.unfinishedQuestCount) open")
                 TodayQuestStack(quests: quests, onComplete: onCompleteQuest)
+                dockActionButton("Open Habit Check-In", symbolName: "checkmark.seal.fill", mode: .quests)
             }
         case .activity:
             VStack(alignment: .leading, spacing: 10) {
@@ -108,6 +112,7 @@ struct TodayActivityDock: View {
                     dockMetric("Rank", profile.rank, "\(profile.bodyRebuiltPercent)% rebuilt", "shield.lefthalf.filled", AuroraTheme.cyan)
                     dockMetric("Signal", summary.activitySignal, "Latest proof", "sparkles", AuroraTheme.magenta)
                 }
+                dockActionButton("Open Progress Board", symbolName: "chart.line.uptrend.xyaxis", mode: .activity)
             }
         case .health:
             VStack(alignment: .leading, spacing: 10) {
@@ -118,6 +123,7 @@ struct TodayActivityDock: View {
                     dockMetric("Hydration", "2/4", "Water checks", "drop.fill", AuroraTheme.cyan)
                     dockMetric("Reset", "Ready", "Breath + posture", "lungs.fill", AuroraTheme.mint)
                 }
+                dockActionButton("Start Recovery Reset", symbolName: "lungs.fill", mode: .health)
             }
         }
     }
@@ -166,6 +172,24 @@ struct TodayActivityDock: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    private func dockActionButton(_ title: String, symbolName: String, mode: TodayActivityDockMode) -> some View {
+        Button {
+            onDockAction(mode)
+        } label: {
+            Label(title, systemImage: symbolName)
+                .font(.caption.weight(.black))
+                .foregroundStyle(AuroraTheme.primaryText)
+                .frame(maxWidth: .infinity)
+                .frame(height: 38)
+                .background(.white.opacity(0.10), in: Capsule())
+                .overlay {
+                    Capsule()
+                        .stroke(.white.opacity(0.14), lineWidth: 1)
+                }
+        }
+        .buttonStyle(.plain)
     }
 
     private func symbolName(for mode: TodayActivityDockMode) -> String {

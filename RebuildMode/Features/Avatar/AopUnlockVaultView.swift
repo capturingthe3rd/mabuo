@@ -3,6 +3,9 @@ import SwiftUI
 struct AopUnlockVaultView: View {
     @Environment(\.dismiss) private var dismiss
     let profile: RebuildProfile
+    var onOpenCore: (() -> Void)?
+    var onOpenLoadout: (() -> Void)?
+    @State private var isShowingCore = false
     @State private var selectedCategory: AopVaultCategory = .operatorSkills
 
     private var unlocks: [AvatarUnlock] {
@@ -18,13 +21,12 @@ struct AopUnlockVaultView: View {
                     AopLabNavigationBar(
                         leadingTitle: "Loadout Lab",
                         leadingSystemImage: "chevron.left",
-                        onLeading: { dismiss() }
+                        onLeading: openLoadout
                     ) {
-                        NavigationLink {
-                            AopCoreChamberView(profile: profile)
-                        } label: {
+                        Button(action: openCore) {
                             Label("Aop Core", systemImage: "person.crop.square.filled.and.at.rectangle")
                         }
+                        .buttonStyle(.plain)
                     }
 
                     MabuoVisualHeaderSurface(
@@ -59,6 +61,25 @@ struct AopUnlockVaultView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+        .navigationDestination(isPresented: $isShowingCore) {
+            AopCoreChamberView(profile: profile)
+        }
+    }
+
+    private func openCore() {
+        if let onOpenCore {
+            onOpenCore()
+        } else {
+            isShowingCore = true
+        }
+    }
+
+    private func openLoadout() {
+        if let onOpenLoadout {
+            onOpenLoadout()
+        } else {
+            dismiss()
+        }
     }
 
     @ViewBuilder

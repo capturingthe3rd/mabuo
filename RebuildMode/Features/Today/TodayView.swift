@@ -34,6 +34,7 @@ struct TodayView: View {
                 dockSummary: dockSummary,
                 isHeroBooting: isHeroBooting,
                 onQuickAction: handleQuickAction,
+                onCommandIntent: handleCommandIntent,
                 onTopAction: { onRoute(.sheet($0)) },
                 onHeroBootComplete: handleHeroBootComplete,
                 onCompleteQuest: completeQuest
@@ -128,29 +129,15 @@ struct TodayView: View {
     }
 
     private func handleQuickAction(_ action: TodayQuickAction) {
+        handleCommandIntent(.quickAction(action))
+    }
+
+    private func handleCommandIntent(_ intent: TodayCommandIntent) {
+        let response = intent.response
         withAnimation(.snappy) {
-            switch action {
-            case .train:
-                latestReward = "Training is queued. Start with the next clean set."
-                onAopEvent(.nextWorkout)
-                onRoute(AppRootRoute.quickActionRoute(for: action))
-            case .mealScan:
-                latestReward = "Fuel check queued. Photo first, precision second."
-                onAopEvent(.mealReminder)
-                onRoute(AppRootRoute.quickActionRoute(for: action))
-            case .recovery:
-                latestReward = "Recovery check queued. Move clean, then load."
-                onAopEvent(.recoveryQueued)
-                onRoute(AppRootRoute.quickActionRoute(for: action))
-            case .habits:
-                latestReward = "Discipline rep queued. Small proof counts."
-                onAopEvent(.habitQueued)
-                onRoute(AppRootRoute.quickActionRoute(for: action))
-            case .coachCommand:
-                latestReward = "Coach command ready. Tell Mabuo what is true today."
-                onAopEvent(.coachCommandOpened)
-                onRoute(AppRootRoute.quickActionRoute(for: action))
-            }
+            latestReward = response.rewardText
+            onAopEvent(response.aopEvent)
+            onRoute(response.route)
         }
     }
 }

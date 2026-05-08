@@ -86,7 +86,7 @@ struct WorkoutCardView: View {
             }
 
             Button {
-                withAnimation(.snappy) {
+                withAnimation(.smooth(duration: 0.34, extraBounce: 0)) {
                     if let onStartWorkout {
                         onAopEvent(.workoutStarted(title: workout.title.replacingOccurrences(of: "Rebuild", with: "Mabuo")))
                         onStartWorkout()

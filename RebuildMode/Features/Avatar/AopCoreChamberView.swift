@@ -5,6 +5,7 @@ struct AopCoreChamberView: View {
     var recentRewards: [String] = ["Workout proof logged", "Fuel XP banked", "Streak signal held"]
     var onAopAnchorVisibilityChanged: (Bool) -> Void = { _ in }
     @State private var isShowingTrajectoryDetail = false
+    @State private var chamberPath: [AopChamberRoute] = []
 
     private let service = MabuoV2DashboardService()
 
@@ -13,15 +14,13 @@ struct AopCoreChamberView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $chamberPath) {
             ZStack {
                 AuroraPageBackground()
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
-                        NavigationLink {
-                            AopLoadoutLabView(profile: profile)
-                        } label: {
+                        NavigationLink(value: AopChamberRoute.loadoutLab) {
                             AopChamberHero(
                                 profile: profile,
                                 snapshot: snapshot,
@@ -49,11 +48,32 @@ struct AopCoreChamberView: View {
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: AopChamberRoute.self) { route in
+                switch route {
+                case .loadoutLab:
+                    AopLoadoutLabView(
+                        profile: profile,
+                        onOpenCore: { chamberPath = [] },
+                        onOpenVault: { chamberPath = [.loadoutLab, .unlockVault] }
+                    )
+                case .unlockVault:
+                    AopUnlockVaultView(
+                        profile: profile,
+                        onOpenCore: { chamberPath = [] },
+                        onOpenLoadout: { chamberPath = [.loadoutLab] }
+                    )
+                }
+            }
             .fullScreenCover(isPresented: $isShowingTrajectoryDetail) {
                 AopTrajectoryDetailView(profile: profile, rewards: snapshot.recentRewards)
             }
         }
     }
+}
+
+private enum AopChamberRoute: Hashable {
+    case loadoutLab
+    case unlockVault
 }
 
 private struct AopChamberHero: View {
@@ -235,9 +255,9 @@ private struct AopTrajectoryCard: View {
                     .font(.headline.weight(.black))
                     .foregroundStyle(AuroraTheme.primaryText)
                 Spacer()
-                Text("7-signal read")
+                Label("Report", systemImage: "doc.text.magnifyingglass")
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(AuroraTheme.tertiaryText)
+                    .foregroundStyle(isCompact ? AuroraTheme.cyan : AuroraTheme.tertiaryText)
             }
 
             AopTrajectoryLine(points: points)
@@ -284,6 +304,8 @@ private struct AopTrajectoryDetailView: View {
                             trajectoryMetric(title: "Strength", value: "\(profile.strengthXP) XP", symbol: AthleteStat.strength.symbolName)
                             trajectoryMetric(title: "Fuel", value: "\(profile.fuelXP) XP", symbol: AthleteStat.fuel.symbolName)
                         }
+
+                        AopTrajectoryReport(profile: profile, rewards: rewards)
 
                         VStack(alignment: .leading, spacing: 10) {
                             Text("Recent Proof")
@@ -338,6 +360,68 @@ private struct AopTrajectoryDetailView: View {
         .overlay {
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .stroke(.white.opacity(0.11), lineWidth: 1)
+        }
+    }
+}
+
+private struct AopTrajectoryReport: View {
+    let profile: RebuildProfile
+    let rewards: [String]
+
+    private var leadingStat: AthleteStat {
+        let rankedStats: [(AthleteStat, Int)] = [
+            (.strength, profile.strengthXP),
+            (.fuel, profile.fuelXP),
+            (.recovery, profile.recoveryXP),
+            (.discipline, profile.disciplineXP)
+        ]
+
+        return rankedStats.max { $0.1 < $1.1 }?.0 ?? .discipline
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Trajectory Report")
+                .font(.headline.weight(.black))
+                .foregroundStyle(AuroraTheme.primaryText)
+
+            reportRow(
+                title: "Primary driver",
+                value: "\(leadingStat.rawValue.capitalized) is carrying the strongest signal.",
+                symbol: leadingStat.symbolName
+            )
+
+            reportRow(
+                title: "Upgrade pressure",
+                value: "\(profile.bodyRebuiltPercent)% rebuilt keeps Aop moving toward the next chamber state.",
+                symbol: "arrow.up.forward.circle.fill"
+            )
+
+            reportRow(
+                title: "Proof cadence",
+                value: "\(max(rewards.count, 1)) recent signals are feeding the current read.",
+                symbol: "waveform.path.ecg"
+            )
+        }
+        .auroraGlassCard(cornerRadius: 8, opacity: 0.10)
+    }
+
+    private func reportRow(title: String, value: String, symbol: String) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: symbol)
+                .font(.headline.weight(.bold))
+                .foregroundStyle(AuroraTheme.cyan)
+                .frame(width: 24)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.caption.weight(.black))
+                    .foregroundStyle(AuroraTheme.tertiaryText)
+                Text(value)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AuroraTheme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 }

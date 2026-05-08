@@ -50,3 +50,27 @@ final class TodayBootCoordinatorTests: XCTestCase {
         Date(timeIntervalSince1970: seconds)
     }
 }
+
+final class TodayCommandIntentTests: XCTestCase {
+    func testNextTrainingPreviewRoutesToCoachWithPreviewCopy() {
+        let response = TodayCommandIntent.nextTrainingPreview(title: "Rebuild Upper Strength").response
+
+        XCTAssertEqual(response.route, .tab(.coach))
+        XCTAssertEqual(response.aopEvent, .nextWorkout)
+        XCTAssertTrue(response.rewardText.contains("Mabuo Upper Strength"))
+        XCTAssertTrue(response.rewardText.contains("preview"))
+    }
+
+    func testCoachCommandOpensCoachSheetWithReadyCopy() {
+        let response = TodayCommandIntent.quickAction(.coachCommand).response
+
+        XCTAssertEqual(response.route, .sheet(.coachCommand))
+        XCTAssertEqual(response.aopEvent, .coachCommandOpened)
+        XCTAssertTrue(response.rewardText.contains("Coach command ready"))
+    }
+
+    func testDockActivityAndHealthModesHaveActionableRoutes() {
+        XCTAssertEqual(TodayCommandIntent.dockMode(.activity).response.route, .tab(.progress))
+        XCTAssertEqual(TodayCommandIntent.dockMode(.health).response.route, .sheet(.recoveryCheckIn))
+    }
+}

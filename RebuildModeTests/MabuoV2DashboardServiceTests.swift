@@ -188,6 +188,13 @@ final class MabuoV2DashboardServiceTests: XCTestCase {
         XCTAssertTrue(signal.reportCards.allSatisfy { $0.todayAction.isEmpty == false })
     }
 
+    func testPerformanceBoardMetricExplanationsStayDataForward() {
+        XCTAssertTrue(PerformanceBoardMetric.score.explanation.localizedCaseInsensitiveContains("body rebuilt"))
+        XCTAssertTrue(PerformanceBoardMetric.bestSignal.explanation.localizedCaseInsensitiveContains("highest"))
+        XCTAssertTrue(PerformanceBoardMetric.correction.explanation.localizedCaseInsensitiveContains("lowest"))
+        XCTAssertTrue(PerformanceBoardMetric.streak.explanation.localizedCaseInsensitiveContains("daily proof"))
+    }
+
     func testRecompReadinessPrioritizesProteinAndMealCompletion() {
         let service = MabuoV2DashboardService(calendar: calendar)
         let day = calendar.date(from: DateComponents(year: 2026, month: 5, day: 8, hour: 12))!

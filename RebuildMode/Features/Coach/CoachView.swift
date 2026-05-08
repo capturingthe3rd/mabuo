@@ -33,7 +33,7 @@ struct CoachView: View {
                                 adjustmentNote: $adjustmentNote,
                                 onApplyAdjustment: saveAdjustment,
                                 onStartWorkout: {
-                                    withAnimation(.smooth(duration: 0.34, extraBounce: 0)) {
+                                    withAnimation(coachModeAnimation) {
                                         isShowingCockpit = true
                                     }
                                 },
@@ -59,14 +59,14 @@ struct CoachView: View {
                         onAopEvent: onAopEvent,
                         onAopAnchorVisibilityChanged: onAopAnchorVisibilityChanged,
                         onExit: {
-                            withAnimation(.smooth(duration: 0.34, extraBounce: 0)) {
+                            withAnimation(coachModeAnimation) {
                                 isShowingCockpit = false
                             }
                         }
                     ) {
                         try? modelContext.save()
                     }
-                    .transition(.opacity.combined(with: .scale(scale: 0.985)))
+                    .transition(.opacity)
                     .zIndex(10)
                 }
             }
@@ -94,6 +94,10 @@ struct CoachView: View {
 
     private var activeProfile: RebuildProfile {
         profile ?? SampleData.makeProfile()
+    }
+
+    private var coachModeAnimation: Animation {
+        .smooth(duration: 0.34, extraBounce: 0)
     }
 
     private func saveAdjustment() {

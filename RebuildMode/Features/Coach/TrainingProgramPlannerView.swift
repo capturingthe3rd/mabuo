@@ -2,9 +2,8 @@ import SwiftUI
 
 struct TrainingProgramPlannerView: View {
     enum PlannerSection: String, CaseIterable {
-        case weekMap = "This Week"
         case phase = "4-Week Phase"
-        case reasoning = "Reasoning"
+        case reasoning = "Protocol"
     }
 
     let summary: TrainingProgramSummary
@@ -41,13 +40,13 @@ struct TrainingProgramPlannerView: View {
 
             plannerActionBar
 
-            selectedContextSection
-                .transition(.opacity.combined(with: .move(edge: .top)))
-
             if isAdjustmentExpanded {
                 DailyAdjustmentCard(note: $adjustmentNote, onSave: onApplyAdjustment)
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
+
+            plannerContextSections
+                .transition(.opacity.combined(with: .move(edge: .top)))
 
             WorkoutCardView(
                 workout: workout,
@@ -65,25 +64,23 @@ struct TrainingProgramPlannerView: View {
                 title: "Phase",
                 value: summary.weekText,
                 symbolName: "map",
-                isActive: selectedSection == .phase && !isAdjustmentExpanded,
+                isActive: selectedSection == .phase,
                 accent: AuroraTheme.cyan
             ) {
                 withAnimation(.smooth(duration: 0.24, extraBounce: 0)) {
                     selectedSection = .phase
-                    isAdjustmentExpanded = false
                 }
             }
 
             plannerButton(
                 title: "Protocol",
-                value: summary.trainingType,
+                value: summary.todayProtocol,
                 symbolName: "bolt.heart",
-                isActive: selectedSection == .reasoning && !isAdjustmentExpanded,
+                isActive: selectedSection == .reasoning,
                 accent: AuroraTheme.gold
             ) {
                 withAnimation(.smooth(duration: 0.24, extraBounce: 0)) {
                     selectedSection = .reasoning
-                    isAdjustmentExpanded = false
                 }
             }
 
@@ -136,14 +133,18 @@ struct TrainingProgramPlannerView: View {
     }
 
     @ViewBuilder
-    private var selectedContextSection: some View {
+    private var plannerContextSections: some View {
         switch selectedSection {
-        case .weekMap:
-            RebuildWeekMapView(tiles: weekTiles)
         case .phase:
-            TrainingPhaseView(currentWeek: summary.currentWeek, totalWeeks: summary.totalWeeks)
+            VStack(alignment: .leading, spacing: 12) {
+                TrainingPhaseView(currentWeek: summary.currentWeek, totalWeeks: summary.totalWeeks)
+                CoachReasoningCard(reasoning: reasoning)
+            }
         case .reasoning:
-            CoachReasoningCard(reasoning: reasoning)
+            VStack(alignment: .leading, spacing: 12) {
+                CoachReasoningCard(reasoning: reasoning)
+                TrainingPhaseView(currentWeek: summary.currentWeek, totalWeeks: summary.totalWeeks)
+            }
         }
     }
 }

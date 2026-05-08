@@ -9,14 +9,17 @@ struct FuelAnalysisSheet: View {
     let summary: FuelDaySummary
     var onSave: (MealScan) -> Void
     var onRetake: () -> Void
+    var onReview: (MealScan) -> Void
 
     @State private var draftMeal: MealScan?
     @State private var isAdjusting = false
+    @State private var didSave = false
     private let service = MealAnalysisService()
 
     var body: some View {
         ZStack {
             AuroraPageBackground()
+                .ignoresSafeArea()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
@@ -35,6 +38,7 @@ struct FuelAnalysisSheet: View {
                 .padding(.bottom, 34)
             }
         }
+        .background(.ultraThinMaterial)
         .onAppear(perform: refreshDraft)
         .onChange(of: selectedImageData) { _, _ in refreshDraft() }
         .onChange(of: selectedSlot) { _, _ in refreshDraft() }
@@ -161,6 +165,7 @@ struct FuelAnalysisSheet: View {
     private var actionStack: some View {
         VStack(spacing: 10) {
             Button {
+                guard didSave == false else { return }
                 let meal = draftMeal ?? service.analyzeMeal(imageData: selectedImageData, mealSlot: selectedSlot)
                 if isAdjusting {
                     service.applyManualEdit(
@@ -173,6 +178,7 @@ struct FuelAnalysisSheet: View {
                         notes: "Adjusted in Fuel Analysis."
                     )
                 }
+                didSave = true
                 onSave(meal)
                 dismiss()
             } label: {
@@ -182,6 +188,21 @@ struct FuelAnalysisSheet: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
                     .background(AuroraTheme.mint.opacity(0.30), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .disabled(didSave)
+
+            Button {
+                let meal = draftMeal ?? service.analyzeMeal(imageData: selectedImageData, mealSlot: selectedSlot)
+                onReview(meal)
+                dismiss()
+            } label: {
+                Label("Review Analysis", systemImage: "doc.text.magnifyingglass")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(AuroraTheme.primaryText)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 46)
+                    .background(.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             .buttonStyle(.plain)
 
@@ -202,6 +223,7 @@ struct FuelAnalysisSheet: View {
                     selectedItem = nil
                     selectedImageData = nil
                     draftMeal = nil
+                    didSave = false
                     onRetake()
                 } label: {
                     Label("Retake", systemImage: "arrow.counterclockwise")

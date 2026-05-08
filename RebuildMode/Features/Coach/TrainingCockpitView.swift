@@ -282,6 +282,21 @@ private struct CockpitExerciseRow: View {
                         WeightField(weight: $actualWeight)
                         StepperField(title: "Actual RPE", value: $actualRPE, range: 1...10)
                     }
+                    .onChange(of: loggedSets.count) { _, _ in
+                        resetActualInputs()
+                    }
+
+                    if loggedSets.isEmpty == false {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Logged actuals")
+                                .font(.caption2.weight(.black))
+                                .foregroundStyle(AuroraTheme.tertiaryText)
+
+                            ForEach(loggedSets.indices, id: \.self) { index in
+                                LoggedActualSetRow(index: index + 1, loggedSet: loggedSets[index])
+                            }
+                        }
+                    }
 
                     Button {
                         onLogActualSet(actualReps, actualWeight, actualRPE)
@@ -322,6 +337,68 @@ private struct CockpitExerciseRow: View {
         parts.append("RPE \(plannedExercise.targetRPE)")
         parts.append("\(plannedExercise.restSeconds)s rest")
         return parts.joined(separator: " · ")
+    }
+
+    private func resetActualInputs() {
+        actualReps = plannedExercise.targetReps
+        actualWeight = plannedExercise.suggestedWeight
+        actualRPE = plannedExercise.targetRPE
+    }
+}
+
+private struct LoggedActualSetRow: View {
+    let index: Int
+    let loggedSet: LoggedSet
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text("Set \(index)")
+                .font(.caption.weight(.black))
+                .foregroundStyle(AuroraTheme.primaryText)
+                .frame(width: 48, alignment: .leading)
+
+            Text(actualText)
+                .font(.caption)
+                .foregroundStyle(AuroraTheme.secondaryText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.78)
+
+            Spacer(minLength: 0)
+
+            Text(loggedSet.effort.rawValue)
+                .font(.caption2.weight(.black))
+                .foregroundStyle(effortColor)
+                .padding(.horizontal, 7)
+                .frame(height: 22)
+                .background(effortColor.opacity(0.14), in: Capsule())
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 34)
+        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    private var actualText: String {
+        var parts = ["\(loggedSet.actualReps ?? loggedSet.reps) reps"]
+        if let weight = loggedSet.actualWeight ?? loggedSet.weight {
+            parts.append("\(Int(weight)) lb")
+        }
+        if let actualRPE = loggedSet.actualRPE {
+            parts.append("RPE \(actualRPE)")
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private var effortColor: Color {
+        switch loggedSet.effort {
+        case .easy:
+            AuroraTheme.cyan
+        case .good:
+            AuroraTheme.mint
+        case .hard:
+            AuroraTheme.gold
+        case .pain:
+            AuroraTheme.magenta
+        }
     }
 }
 

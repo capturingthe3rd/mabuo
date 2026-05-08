@@ -8,6 +8,7 @@ struct ProgressDashboardView: View {
     @Query(sort: \WorkoutSession.startedAt) private var workouts: [WorkoutSession]
     @State private var profile: RebuildProfile?
     @State private var selectedReport: ComebackReportCardSummary?
+    @State private var selectedMetric: PerformanceBoardMetric?
 
     private let dashboardService = MabuoV2DashboardService()
 
@@ -56,26 +57,23 @@ struct ProgressDashboardView: View {
                     .padding(.bottom, 34)
                 }
                 .background(StatsScrollBounceDisabler())
-                .opacity(selectedReport == nil ? 1 : 0)
-                .allowsHitTesting(selectedReport == nil)
-
-                if let selectedReport {
-                    PerformanceReportDetailSheet(report: selectedReport) {
-                        withAnimation(.smooth(duration: 0.28, extraBounce: 0)) {
-                            self.selectedReport = nil
-                        }
-                    }
-                    .transition(.opacity.combined(with: .scale(scale: 0.985)))
-                    .zIndex(10)
-                }
             }
             .toolbar(.hidden, for: .navigationBar)
-            .onAppear {
-                StatsScrollBounceController.setBounceEnabled(false)
-                profile = PersistenceController.fetchOrCreateProfile(in: modelContext)
+            .fullScreenCover(item: $selectedReport) { report in
+                PerformanceReportDetailSheet(report: report) {
+                    selectedReport = nil
+                }
+                .interactiveDismissDisabled()
             }
-            .onDisappear {
-                StatsScrollBounceController.setBounceEnabled(true)
+            .alert(item: $selectedMetric) { metric in
+                Alert(
+                    title: Text(metric.title),
+                    message: Text(metric.explanation),
+                    dismissButton: .default(Text("Got it"))
+                )
+            }
+            .onAppear {
+                profile = PersistenceController.fetchOrCreateProfile(in: modelContext)
             }
         }
     }
@@ -107,11 +105,19 @@ struct ProgressDashboardView: View {
                     .foregroundStyle(AuroraTheme.mint)
             }
 
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                boardTile(title: "Rebuild Score", value: "\(signalSummary.rebuildScore)%", detail: "Rank \(signalSummary.rank)")
-                boardTile(title: "Momentum", value: "\(signalSummary.currentStreak) days", detail: "Current streak")
-                boardTile(title: "Strongest Lane", value: signalSummary.strongestLane.rawValue, detail: "Best signal")
-                boardTile(title: "Weakest Lane", value: signalSummary.weakestLane.rawValue, detail: "Next correction")
+            VStack(spacing: 10) {
+                HStack(spacing: 10) {
+                    boardTile(metric: .score, value: "\(signalSummary.rebuildScore)%", detail: "Rank \(signalSummary.rank)")
+                    boardTile(metric: .streak, value: "\(signalSummary.currentStreak) days", detail: "Current streak")
+                }
+
+                HStack(spacing: 10) {
+                    boardTile(metric: .bestSignal, value: signalSummary.strongestLane.rawValue, detail: "Best signal")
+                    boardTile(metric: .correction, value: signalSummary.weakestLane.rawValue, detail: "Next correction")
+                }
+            }
+            .transaction { transaction in
+                transaction.animation = nil
             }
 
             VStack(spacing: 10) {
@@ -123,27 +129,47 @@ struct ProgressDashboardView: View {
         .auroraGlassCard(cornerRadius: 24, opacity: 0.10)
     }
 
-    private func boardTile(title: String, value: String, detail: String) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(title)
-                .font(.caption.weight(.black))
-                .foregroundStyle(AuroraTheme.tertiaryText)
-            Text(value)
-                .font(.headline.weight(.black))
-                .foregroundStyle(AuroraTheme.primaryText)
-                .lineLimit(1)
-                .minimumScaleFactor(0.76)
-            Text(detail)
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(AuroraTheme.secondaryText)
+    private func boardTile(metric: PerformanceBoardMetric, value: String, detail: String) -> some View {
+        Button {
+            selectedMetric = metric
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    Text(metric.title)
+                        .font(.caption.weight(.black))
+                        .foregroundStyle(AuroraTheme.tertiaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.76)
+
+                    Spacer(minLength: 0)
+
+                    Image(systemName: "info.circle")
+                        .font(.caption2.weight(.black))
+                        .foregroundStyle(AuroraTheme.secondaryText)
+                }
+
+                Text(value)
+                    .font(.headline.weight(.black))
+                    .foregroundStyle(AuroraTheme.primaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.70)
+
+                Text(detail)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(AuroraTheme.secondaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.78)
+            }
+            .frame(maxWidth: .infinity, minHeight: 78, alignment: .leading)
+            .padding(12)
+            .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(.white.opacity(0.10), lineWidth: 1)
+            }
         }
-        .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
-        .padding(12)
-        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(.white.opacity(0.10), lineWidth: 1)
-        }
+        .buttonStyle(.plain)
+        .accessibilityHint(metric.explanation)
     }
 }
 
@@ -177,14 +203,6 @@ struct StatsScrollBounceDisabler: UIViewRepresentable {
     }
 }
 
-enum StatsScrollBounceController {
-    static func setBounceEnabled(_ isEnabled: Bool) {
-        UIScrollView.appearance().bounces = isEnabled
-        UIScrollView.appearance().alwaysBounceVertical = isEnabled
-        UIScrollView.appearance().alwaysBounceHorizontal = isEnabled
-    }
-}
-
 private struct PerformanceBalanceBar: View {
     let lane: PerformanceLaneSummary
 
@@ -210,6 +228,37 @@ private struct PerformanceBalanceBar: View {
                 }
             }
             .frame(height: 8)
+        }
+    }
+}
+
+enum PerformanceBoardMetric: String, Identifiable {
+    case score
+    case streak
+    case bestSignal
+    case correction
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .score: return "Rebuild Score"
+        case .streak: return "Momentum"
+        case .bestSignal: return "Strongest Lane"
+        case .correction: return "Weakest Lane"
+        }
+    }
+
+    var explanation: String {
+        switch self {
+        case .score:
+            return "Rebuild Score mirrors the current body rebuilt percent, clamped from 0 to 100, with rank shown beside it."
+        case .streak:
+            return "Momentum is the active streak from your profile. It represents consecutive daily proof, not one-off intensity."
+        case .bestSignal:
+            return "Strongest Lane is the highest completed lane in the seven-day proof grid."
+        case .correction:
+            return "Weakest Lane is the lowest priority lane Mabuo wants corrected first, with fuel prioritized when no meal is logged today."
         }
     }
 }

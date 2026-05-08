@@ -5,6 +5,9 @@ struct AopLoadoutLabView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     let profile: RebuildProfile
+    var onOpenCore: (() -> Void)?
+    var onOpenVault: (() -> Void)?
+    @State private var isShowingVault = false
 
     private var loadout: AopLoadoutSelection {
         AopProgressionCatalog.validLoadoutSelection(for: profile)
@@ -23,13 +26,12 @@ struct AopLoadoutLabView: View {
                     AopLabNavigationBar(
                         leadingTitle: "Aop Core",
                         leadingSystemImage: "chevron.left",
-                        onLeading: { dismiss() }
+                        onLeading: openCore
                     ) {
-                        NavigationLink {
-                            AopUnlockVaultView(profile: profile)
-                        } label: {
+                        Button(action: openVault) {
                             Label("Vault", systemImage: "shippingbox.and.arrow.backward.fill")
                         }
+                        .buttonStyle(.plain)
                     }
 
                     MabuoVisualHeaderSurface(
@@ -77,9 +79,7 @@ struct AopLoadoutLabView: View {
 
                     AopActiveSkillList(skills: loadout.operatorSkills)
 
-                    NavigationLink {
-                        AopUnlockVaultView(profile: profile)
-                    } label: {
+                    Button(action: openVault) {
                         Label("Unlock Vault", systemImage: "shippingbox.and.arrow.backward.fill")
                             .font(.headline.weight(.black))
                             .foregroundStyle(AuroraTheme.primaryText)
@@ -99,6 +99,25 @@ struct AopLoadoutLabView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+        .navigationDestination(isPresented: $isShowingVault) {
+            AopUnlockVaultView(profile: profile)
+        }
+    }
+
+    private func openCore() {
+        if let onOpenCore {
+            onOpenCore()
+        } else {
+            dismiss()
+        }
+    }
+
+    private func openVault() {
+        if let onOpenVault {
+            onOpenVault()
+        } else {
+            isShowingVault = true
+        }
     }
 
     private func equip(_ unlock: AvatarUnlock) {

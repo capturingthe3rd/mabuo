@@ -10,6 +10,7 @@ struct TodayCommandDashboardView: View {
     let dockSummary: TodayActivityDockSummary?
     let isHeroBooting: Bool
     let onQuickAction: (TodayQuickAction) -> Void
+    let onCommandIntent: (TodayCommandIntent) -> Void
     let onTopAction: (AppRootSheet) -> Void
     let onHeroBootComplete: () -> Void
     let onCompleteQuest: (DailyQuest) -> Void
@@ -37,14 +38,14 @@ struct TodayCommandDashboardView: View {
                         )
 
                         TodayCommandBar(coachBrief: coachBrief) {
-                            onQuickAction(.coachCommand)
+                            onCommandIntent(.quickAction(.coachCommand))
                         }
 
                         TodayQuickActionChips(onSelect: onQuickAction)
 
                         if let nextWorkout {
                             TodayNextTrainingCard(workout: nextWorkout) {
-                                onQuickAction(.train)
+                                onCommandIntent(.nextTrainingPreview(title: nextWorkout.title))
                             }
                         }
 
@@ -55,7 +56,10 @@ struct TodayCommandDashboardView: View {
                                 profile: profile,
                                 nutritionSummary: nutritionSummary,
                                 latestReward: latestReward,
-                                onCompleteQuest: onCompleteQuest
+                                onCompleteQuest: onCompleteQuest,
+                                onDockAction: { mode in
+                                    onCommandIntent(.dockMode(mode))
+                                }
                             )
                         }
                     }
@@ -110,6 +114,95 @@ enum TodayQuickAction: String, CaseIterable, Identifiable {
         case .habits: "checkmark.seal.fill"
         case .coachCommand: "sparkles"
         }
+    }
+}
+
+struct TodayCommandResponse: Equatable {
+    let rewardText: String
+    let aopEvent: AopOverlayEvent
+    let route: AppRootRoute
+}
+
+enum TodayCommandIntent: Equatable {
+    case quickAction(TodayQuickAction)
+    case nextTrainingPreview(title: String)
+    case dockMode(TodayActivityDockMode)
+
+    var response: TodayCommandResponse {
+        switch self {
+        case let .quickAction(action):
+            return response(for: action)
+        case let .nextTrainingPreview(title):
+            return TodayCommandResponse(
+                rewardText: "Opening \(todayDisplayTitle(for: title)) preview. Scan the blocks, then start clean.",
+                aopEvent: .nextWorkout,
+                route: .tab(.coach)
+            )
+        case let .dockMode(mode):
+            return response(for: mode)
+        }
+    }
+
+    private func response(for action: TodayQuickAction) -> TodayCommandResponse {
+        switch action {
+        case .train:
+            return TodayCommandResponse(
+                rewardText: "Training is queued. Start with the next clean set.",
+                aopEvent: .nextWorkout,
+                route: AppRootRoute.quickActionRoute(for: action)
+            )
+        case .mealScan:
+            return TodayCommandResponse(
+                rewardText: "Fuel check queued. Photo first, precision second.",
+                aopEvent: .mealReminder,
+                route: AppRootRoute.quickActionRoute(for: action)
+            )
+        case .recovery:
+            return TodayCommandResponse(
+                rewardText: "Recovery check queued. Move clean, then load.",
+                aopEvent: .recoveryQueued,
+                route: AppRootRoute.quickActionRoute(for: action)
+            )
+        case .habits:
+            return TodayCommandResponse(
+                rewardText: "Discipline rep queued. Small proof counts.",
+                aopEvent: .habitQueued,
+                route: AppRootRoute.quickActionRoute(for: action)
+            )
+        case .coachCommand:
+            return TodayCommandResponse(
+                rewardText: "Coach command ready. Tell Mabuo what is true today.",
+                aopEvent: .coachCommandOpened,
+                route: AppRootRoute.quickActionRoute(for: action)
+            )
+        }
+    }
+
+    private func response(for mode: TodayActivityDockMode) -> TodayCommandResponse {
+        switch mode {
+        case .quests:
+            return TodayCommandResponse(
+                rewardText: "Proof queue ready. Choose the smallest honest rep.",
+                aopEvent: .habitQueued,
+                route: .sheet(.habitCheckIn)
+            )
+        case .activity:
+            return TodayCommandResponse(
+                rewardText: "Opening progress board. Keep the signal visible.",
+                aopEvent: .coachBriefReady,
+                route: .tab(.progress)
+            )
+        case .health:
+            return TodayCommandResponse(
+                rewardText: "Recovery reset ready. Downshift before more load.",
+                aopEvent: .recoveryQueued,
+                route: .sheet(.recoveryCheckIn)
+            )
+        }
+    }
+
+    private func todayDisplayTitle(for title: String) -> String {
+        title.replacingOccurrences(of: "Rebuild", with: "Mabuo")
     }
 }
 

@@ -11,7 +11,6 @@ struct MealScanView: View {
     @State private var isAnalyzing = false
     @State private var profile: RebuildProfile?
     @State private var editingMeal: MealScan?
-    @State private var selectedLane: FuelLane = .todayFuel
     @State private var selectedSlot: MealSlot = .snack
     @State private var isShowingFuelAnalysis = false
     var onAopEvent: (AopOverlayEvent) -> Void = { _ in }
@@ -37,7 +36,6 @@ struct MealScanView: View {
 
                         FuelDashboardView(
                             summary: fuelSummary,
-                            selectedLane: $selectedLane,
                             onScanMeal: openFuelAnalysis,
                             onEditMeal: { editingMeal = $0 }
                         )
@@ -74,6 +72,10 @@ struct MealScanView: View {
                 onRetake: {
                     result = nil
                     onAopEvent(.mealPhotoSelected)
+                },
+                onReview: { scan in
+                    result = scan
+                    onAopEvent(.mealPhotoAnalyzing)
                 }
             )
         }
@@ -105,7 +107,6 @@ struct MealScanView: View {
         result = scan
         isAnalyzing = false
         onAopEvent(.mealAwarded(xp: delta.awardedXP, rank: scan.rank))
-        selectedLane = .todayFuel
     }
 
     private var activeProfile: RebuildProfile {
@@ -214,35 +215,6 @@ private struct MealEditorSheet: View {
             }
             .padding(24)
         }
-    }
-}
-
-private struct MealAopOperatorCard: View {
-    let profile: RebuildProfile
-    let onAopAnchorVisibilityChanged: (Bool) -> Void
-
-    var body: some View {
-        HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Aop checks the plate")
-                    .font(.headline.weight(.bold))
-                    .foregroundStyle(AuroraTheme.primaryText)
-                Text("Snap first. Mabuo turns the meal into useful fuel feedback and Fuel XP.")
-                    .font(.caption)
-                    .foregroundStyle(AuroraTheme.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer()
-
-            AopSpritePod(
-                pose: .mealCheckin,
-                label: "Fuel",
-                size: 58,
-                onVisibilityChanged: onAopAnchorVisibilityChanged
-            )
-        }
-        .auroraGlassCard(cornerRadius: 24, opacity: 0.10)
     }
 }
 

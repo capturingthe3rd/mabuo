@@ -1,37 +1,27 @@
 import SwiftUI
 
-enum FuelLane: String, CaseIterable, Identifiable {
-    case todayFuel = "Today Fuel"
-    case mealTimeline = "Meal Timeline"
-    case fuelStrategy = "Fuel Strategy"
-
-    var id: String { rawValue }
-}
-
 struct FuelDashboardView: View {
     let summary: FuelDaySummary
-    @Binding var selectedLane: FuelLane
     var onScanMeal: () -> Void
     var onEditMeal: (MealScan) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            MabuoGlassSegmentedControl(
-                options: FuelLane.allCases,
-                selection: $selectedLane,
-                title: \.rawValue
-            )
-
-            hero
-
-            laneContent
+            dailyFuelDashboard
+            todayFuelLane
+            MealTimelineView(summary: summary, onEditMeal: onEditMeal)
+            fuelStrategyLane
         }
     }
 
-    private var hero: some View {
+    private var dailyFuelDashboard: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top, spacing: 14) {
                 VStack(alignment: .leading, spacing: 8) {
+                    Text("Daily Fuel Dashboard")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(AuroraTheme.tertiaryText)
+                        .textCase(.uppercase)
                     Text("\(summary.protein)g / \(summary.target.protein)g protein")
                         .font(.title2.weight(.black))
                         .foregroundStyle(AuroraTheme.primaryText)
@@ -80,18 +70,6 @@ struct FuelDashboardView: View {
             .buttonStyle(.plain)
         }
         .auroraGlassCard(cornerRadius: 24, opacity: 0.12)
-    }
-
-    @ViewBuilder
-    private var laneContent: some View {
-        switch selectedLane {
-        case .todayFuel:
-            todayFuelLane
-        case .mealTimeline:
-            MealTimelineView(summary: summary, onEditMeal: onEditMeal)
-        case .fuelStrategy:
-            fuelStrategyLane
-        }
     }
 
     private var todayFuelLane: some View {
