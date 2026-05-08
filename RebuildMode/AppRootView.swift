@@ -161,7 +161,7 @@ enum AppRootTransitionStyle: String, CaseIterable, Identifiable {
         case .depthPush:
             "New page pushes in while the old page recedes."
         case .liquidBlurSwap:
-            "Short blur/dim swap for a more futuristic feel."
+            "Smooth blur/dim swap for a more futuristic feel."
         case .tabFlow:
             "Soft page swap that lets the bottom tab glow carry the motion."
         }
@@ -178,7 +178,7 @@ enum AppRootTransitionStyle: String, CaseIterable, Identifiable {
         case .depthPush:
             .smooth(duration: 0.38, extraBounce: 0.02)
         case .liquidBlurSwap:
-            .easeInOut(duration: 0.28)
+            .smooth(duration: 0.46, extraBounce: 0)
         case .tabFlow:
             .smooth(duration: 0.30, extraBounce: 0)
         }
@@ -351,11 +351,11 @@ struct AppRootView: View {
         case .liquidBlurSwap:
             return .asymmetric(
                 insertion: .modifier(
-                    active: MabuoLiquidBlurModifier(radius: 18, opacity: 0.25),
+                    active: MabuoLiquidBlurModifier(radius: 10, opacity: 0.62),
                     identity: MabuoLiquidBlurModifier(radius: 0, opacity: 1)
                 ),
                 removal: .modifier(
-                    active: MabuoLiquidBlurModifier(radius: 16, opacity: 0.18),
+                    active: MabuoLiquidBlurModifier(radius: 12, opacity: 0.48),
                     identity: MabuoLiquidBlurModifier(radius: 0, opacity: 1)
                 )
             )
