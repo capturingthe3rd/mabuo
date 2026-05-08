@@ -160,6 +160,9 @@ final class WorkoutSession {
     var plannedData: Data
     var loggedSetData: Data
     var hasAwardedWorkoutXP: Bool
+    var sessionStartedAt: Date?
+    var accumulatedSessionSeconds: Int
+    var sessionTimerIsRunning: Bool
 
     init(
         id: UUID = UUID(),
@@ -173,7 +176,10 @@ final class WorkoutSession {
         adjustmentSummary: String = "",
         plannedExercises: [PlannedExercise],
         loggedSets: [UUID: [LoggedSet]] = [:],
-        hasAwardedWorkoutXP: Bool = false
+        hasAwardedWorkoutXP: Bool = false,
+        sessionStartedAt: Date? = nil,
+        accumulatedSessionSeconds: Int = 0,
+        sessionTimerIsRunning: Bool = false
     ) {
         self.id = id
         self.title = title
@@ -187,6 +193,9 @@ final class WorkoutSession {
         self.plannedData = (try? JSONEncoder().encode(plannedExercises)) ?? Data()
         self.loggedSetData = (try? JSONEncoder().encode(loggedSets)) ?? Data()
         self.hasAwardedWorkoutXP = hasAwardedWorkoutXP
+        self.sessionStartedAt = sessionStartedAt
+        self.accumulatedSessionSeconds = max(0, accumulatedSessionSeconds)
+        self.sessionTimerIsRunning = sessionTimerIsRunning
     }
 
     var plannedExercises: [PlannedExercise] {
@@ -223,7 +232,34 @@ final class WorkoutSession {
     }
 
     func markComplete(at date: Date = .now) {
+        stopSessionTimer(at: date)
         completedAt = date
+    }
+
+    func startSessionTimer(at date: Date = .now) {
+        guard sessionTimerIsRunning == false else { return }
+        sessionStartedAt = date
+        sessionTimerIsRunning = true
+    }
+
+    func stopSessionTimer(at date: Date = .now) {
+        accumulatedSessionSeconds = elapsedSessionSeconds(at: date)
+        sessionStartedAt = nil
+        sessionTimerIsRunning = false
+    }
+
+    func resetSessionTimer() {
+        sessionStartedAt = nil
+        accumulatedSessionSeconds = 0
+        sessionTimerIsRunning = false
+    }
+
+    func elapsedSessionSeconds(at date: Date = .now) -> Int {
+        guard sessionTimerIsRunning, let sessionStartedAt else {
+            return max(0, accumulatedSessionSeconds)
+        }
+
+        return max(0, accumulatedSessionSeconds + Int(date.timeIntervalSince(sessionStartedAt)))
     }
 
     private func plannedSetTarget(for plannedExercise: PlannedExercise) -> Int {
@@ -361,4 +397,14 @@ struct WorkoutTimerState: Codable, Equatable {
         remainingSeconds = 0
         phaseBeforePause = nil
     }
+}
+
+protocol WorkoutTimerNotificationScheduling {
+    func scheduleTimerFinishedNotification(title: String, body: String, secondsFromNow: Int)
+    func cancelTimerNotifications()
+}
+
+struct NoopWorkoutTimerNotificationScheduler: WorkoutTimerNotificationScheduling {
+    func scheduleTimerFinishedNotification(title: String, body: String, secondsFromNow: Int) {}
+    func cancelTimerNotifications() {}
 }

@@ -12,8 +12,8 @@ enum AppRootTab: Hashable {
     var title: String {
         switch self {
         case .today: "Today"
-        case .coach: "Coach"
-        case .meal: "Meal"
+        case .coach: "Train"
+        case .meal: "Nutrition"
         case .avatar: "Aop"
         case .progress: "Stats"
         }
@@ -71,7 +71,7 @@ enum AppRootSheet: String, CaseIterable, Identifiable, Equatable {
 
     var title: String {
         switch self {
-        case .menu: "Mabuo Menu"
+        case .menu: "Mabuo System"
         case .versionStatus: "Mabuo 0.1 MVP"
         case .notifications: "Signal Center"
         case .coachCommand: "Coach Command"
@@ -94,7 +94,7 @@ enum AppRootSheet: String, CaseIterable, Identifiable, Equatable {
     var message: String {
         switch self {
         case .menu:
-            "Future home for profile, program settings, Apple Health, Apple Music, and Mabuo system controls."
+            "System controls for the athlete OS: settings, Apple Health, Apple Music, notifications, build status, and future integrations."
         case .versionStatus:
             "Local-first simulator MVP. CloudKit, real AI, HealthKit, MusicKit, videos, and Rebuild Circles are staged for later lanes."
         case .notifications:
@@ -117,7 +117,7 @@ enum AppRootSheet: String, CaseIterable, Identifiable, Equatable {
         case .notifications:
             "Open Today Command"
         case .coachCommand:
-            "Open Coach"
+            "Open Train"
         case .recoveryCheckIn:
             "Open Proof Queue"
         case .habitCheckIn:
@@ -554,6 +554,12 @@ private struct MabuoPlaceholderSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
 
                     if sheet == .menu {
+                        MabuoSystemPanelView(onRoute: { route in
+                            dismiss()
+                            DispatchQueue.main.async {
+                                onRoute(route)
+                            }
+                        })
                         MabuoTransitionLabView(selection: $transitionStyle)
                     }
 
@@ -595,6 +601,115 @@ private extension AppRootRoute {
             tab.symbolName
         case let .sheet(sheet):
             sheet.symbolName
+        }
+    }
+}
+
+private struct MabuoSystemPanelView: View {
+    let onRoute: (AppRootRoute) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("System Panel")
+                .font(.headline.weight(.black))
+                .foregroundStyle(AuroraTheme.primaryText)
+
+            Text("Quick system controls for the Mabuo athlete OS. These are MVP-ready surfaces for integrations we will deepen later.")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(AuroraTheme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+
+            systemRow(
+                title: "Settings",
+                detail: "Profile, program, units, and notification preferences.",
+                symbolName: "gearshape.fill",
+                accent: AuroraTheme.violet
+            )
+
+            systemRow(
+                title: "Apple Health",
+                detail: "Planned bridge for readiness, sleep, steps, and heart metrics.",
+                symbolName: "heart.text.square.fill",
+                accent: AuroraTheme.mint
+            )
+
+            systemRow(
+                title: "Apple Music",
+                detail: "Planned training music controls inside the workout cockpit.",
+                symbolName: "music.note.list",
+                accent: AuroraTheme.magenta
+            )
+
+            Button {
+                onRoute(.sheet(.notifications))
+            } label: {
+                systemRowContent(
+                    title: "Notifications",
+                    detail: "Training, nutrition, recovery, and proof reminders.",
+                    symbolName: "bell.fill",
+                    accent: AuroraTheme.gold,
+                    trailing: "Open"
+                )
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                onRoute(.sheet(.versionStatus))
+            } label: {
+                systemRowContent(
+                    title: "Version Status",
+                    detail: "Mabuo 0.1 MVP, local-first simulator build.",
+                    symbolName: "shippingbox.fill",
+                    accent: AuroraTheme.cyan,
+                    trailing: "View"
+                )
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(14)
+        .background(.black.opacity(0.18), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(.white.opacity(0.12), lineWidth: 1)
+        }
+    }
+
+    private func systemRow(title: String, detail: String, symbolName: String, accent: Color) -> some View {
+        systemRowContent(title: title, detail: detail, symbolName: symbolName, accent: accent, trailing: "Soon")
+    }
+
+    private func systemRowContent(title: String, detail: String, symbolName: String, accent: Color, trailing: String) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            Image(systemName: symbolName)
+                .font(.headline.weight(.bold))
+                .foregroundStyle(accent)
+                .frame(width: 34, height: 34)
+                .background(accent.opacity(0.13), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.subheadline.weight(.black))
+                    .foregroundStyle(AuroraTheme.primaryText)
+                Text(detail)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(AuroraTheme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: 8)
+
+            Text(trailing)
+                .font(.caption2.weight(.black))
+                .foregroundStyle(AuroraTheme.tertiaryText)
+                .padding(.horizontal, 8)
+                .frame(height: 24)
+                .background(.white.opacity(0.08), in: Capsule())
+        }
+        .padding(10)
+        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(.white.opacity(0.09), lineWidth: 1)
         }
     }
 }

@@ -6,6 +6,7 @@ struct FuelAnalysisSheet: View {
     @Binding var selectedItem: PhotosPickerItem?
     @Binding var selectedImageData: Data?
     @Binding var selectedSlot: MealSlot
+    let entryMode: MealAnalysisEntryMode
     let summary: FuelDaySummary
     var onSave: (MealScan) -> Void
     var onRetake: () -> Void
@@ -52,7 +53,7 @@ struct FuelAnalysisSheet: View {
     private var header: some View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Fuel Analysis")
+                Text("Nutrition Analysis")
                     .font(.title.weight(.black))
                     .foregroundStyle(AuroraTheme.primaryText)
                 Text("Next meal target: \(summary.nextMealProteinTarget)g protein.")
@@ -90,8 +91,12 @@ struct FuelAnalysisSheet: View {
                     VStack(spacing: 10) {
                         Image(systemName: "camera.macro")
                             .font(.system(size: 44, weight: .semibold))
-                        Text("No meal photo selected")
+                        Text(emptyPhotoTitle)
                             .font(.headline.weight(.bold))
+                        Text(emptyPhotoCopy)
+                            .font(.caption)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 24)
                     }
                     .foregroundStyle(AuroraTheme.secondaryText)
                     .frame(maxWidth: .infinity)
@@ -240,6 +245,24 @@ struct FuelAnalysisSheet: View {
 
     private func refreshDraft() {
         draftMeal = service.analyzeMeal(imageData: selectedImageData, mealSlot: selectedSlot)
+    }
+
+    private var emptyPhotoTitle: String {
+        switch entryMode {
+        case .photoUpload:
+            return "No meal photo selected"
+        case .cameraPlaceholder:
+            return "Camera coming soon"
+        }
+    }
+
+    private var emptyPhotoCopy: String {
+        switch entryMode {
+        case .photoUpload:
+            return "Upload a meal photo to make this estimate photo-backed."
+        case .cameraPlaceholder:
+            return "For now, this opens a nutrition estimate without a photo."
+        }
     }
 
     private func readoutTile(title: String, value: String) -> some View {

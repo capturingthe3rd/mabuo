@@ -286,6 +286,16 @@ struct CoachService {
         completeWorkoutIfNeeded(workout, at: date)
     }
 
+    func addExtraSet(for plannedExercise: PlannedExercise, in workout: WorkoutSession) {
+        var plannedExercises = workout.plannedExercises
+        guard let index = plannedExercises.firstIndex(where: { $0.id == plannedExercise.id }) else {
+            return
+        }
+
+        plannedExercises[index].targetSets += 1
+        workout.plannedExercises = plannedExercises
+    }
+
     func logNextSet(
         for plannedExercise: PlannedExercise,
         in workout: WorkoutSession,

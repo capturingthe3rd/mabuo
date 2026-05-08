@@ -1,8 +1,14 @@
 import SwiftUI
 
 struct TrainingPhaseView: View {
+    enum PresentationStyle {
+        case card
+        case embedded
+    }
+
     let currentWeek: Int
     let totalWeeks: Int
+    var presentationStyle: PresentationStyle = .card
 
     private let weeks = [
         ("Week 1", "Baseline and movement quality"),
@@ -12,6 +18,11 @@ struct TrainingPhaseView: View {
     ]
 
     var body: some View {
+        content
+            .applyTrainingPhasePresentation(presentationStyle)
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 14) {
             Label("Foundation Rebuild", systemImage: "point.3.connected.trianglepath.dotted")
                 .font(.headline)
@@ -58,7 +69,6 @@ struct TrainingPhaseView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .auroraGlassCard(cornerRadius: 24, opacity: 0.11)
     }
 
     private func statusColor(for week: Int) -> Color {
@@ -69,6 +79,18 @@ struct TrainingPhaseView: View {
             return AuroraTheme.cyan
         }
         return AuroraTheme.violet
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func applyTrainingPhasePresentation(_ style: TrainingPhaseView.PresentationStyle) -> some View {
+        switch style {
+        case .card:
+            self.auroraGlassCard(cornerRadius: 24, opacity: 0.11)
+        case .embedded:
+            self
+        }
     }
 }
 

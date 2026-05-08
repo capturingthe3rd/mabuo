@@ -30,13 +30,6 @@ struct TodayCommandDashboardView: View {
                     TodayTopControlBar(onAction: onTopAction)
 
                     if let profile {
-                        TodayHeroStatusView(
-                            profile: profile,
-                            nextProtocol: nextProtocolText,
-                            isBooting: isHeroBooting,
-                            onBootComplete: onHeroBootComplete
-                        )
-
                         TodayCommandBar(coachBrief: coachBrief) {
                             onCommandIntent(.quickAction(.coachCommand))
                         }
@@ -77,13 +70,20 @@ struct TodayCommandDashboardView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
                 .padding(.bottom, 260)
+                .onAppear {
+                    completeBootIfNeeded()
+                }
+                .onChange(of: isHeroBooting) { _, _ in
+                    completeBootIfNeeded()
+                }
             }
 
         }
     }
 
-    private var nextProtocolText: String {
-        nextWorkout?.title.replacingOccurrences(of: "Rebuild", with: "Mabuo") ?? "Upper Strength + Zone 2"
+    private func completeBootIfNeeded() {
+        guard isHeroBooting else { return }
+        onHeroBootComplete()
     }
 }
 
@@ -214,13 +214,20 @@ private struct TodayTopControlBar: View {
             Button {
                 onAction(.menu)
             } label: {
-                Image(systemName: "line.3.horizontal")
-                    .font(.headline.weight(.semibold))
+                Label("Menu", systemImage: "line.3.horizontal")
+                    .font(.caption.weight(.black))
                     .foregroundStyle(AuroraTheme.primaryText)
-                    .frame(width: 38, height: 38)
-                    .background(.white.opacity(0.08), in: Circle())
+                    .labelStyle(.titleAndIcon)
+                    .padding(.horizontal, 12)
+                    .frame(height: 38)
+                    .background(.white.opacity(0.14), in: Capsule())
+                    .overlay {
+                        Capsule()
+                            .stroke(AuroraTheme.cyan.opacity(0.28), lineWidth: 1)
+                    }
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Open menu")
 
             Button {
                 onAction(.versionStatus)
@@ -246,6 +253,7 @@ private struct TodayTopControlBar: View {
                 }
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Open version status")
 
             Button {
                 onAction(.notifications)
@@ -257,6 +265,7 @@ private struct TodayTopControlBar: View {
                     .background(.white.opacity(0.08), in: Circle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Open notifications")
 
             Button {
                 onAction(.menu)
@@ -268,6 +277,7 @@ private struct TodayTopControlBar: View {
                     .background(.white.opacity(0.08), in: Circle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Open settings")
         }
         .frame(maxWidth: .infinity)
         .padding(5)
@@ -286,39 +296,37 @@ private struct TodayCommandBar: View {
 
     var body: some View {
         Button(action: onCommand) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 10) {
-                    Image(systemName: "sparkles")
-                        .foregroundStyle(AuroraTheme.cyan)
+            HStack(spacing: 10) {
+                Image(systemName: "sparkles")
+                    .foregroundStyle(AuroraTheme.cyan)
 
-                    Text(coachBrief?.headline ?? "Ask coach or log a win")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Coach Command")
+                        .font(.caption2.weight(.black))
+                        .textCase(.uppercase)
+                        .foregroundStyle(AuroraTheme.tertiaryText)
+                    Text(coachBrief?.headline ?? "Ask Mabuo or log what is true now")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AuroraTheme.primaryText)
                         .lineLimit(1)
-
-                    Spacer()
-
-                    Image(systemName: "plus")
-                        .font(.caption.weight(.black))
-                        .foregroundStyle(AuroraTheme.primaryText)
-                        .frame(width: 28, height: 28)
-                        .background(.white.opacity(0.16), in: Circle())
                 }
 
-                if let coachBrief {
-                    Text(coachBrief.message)
-                        .font(.caption)
-                        .foregroundStyle(AuroraTheme.secondaryText)
-                        .lineLimit(2)
-                }
+                Spacer()
+
+                Image(systemName: "plus")
+                    .font(.caption.weight(.black))
+                    .foregroundStyle(AuroraTheme.primaryText)
+                    .frame(width: 28, height: 28)
+                    .background(.white.opacity(0.16), in: Circle())
             }
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
+            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
         .buttonStyle(.plain)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .stroke(.white.opacity(0.14), lineWidth: 1)
         }
     }
@@ -400,9 +408,18 @@ private struct TodayNextTrainingCard: View {
                     }
                 }
             }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .background(.white.opacity(0.13), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .stroke(.white.opacity(0.16), lineWidth: 1)
+            }
+            .shadow(color: .black.opacity(0.26), radius: 28, y: 16)
         }
-        .buttonStyle(.plain)
-        .auroraGlassCard(cornerRadius: 24, opacity: 0.13)
+        .buttonStyle(TodayTrainingCardButtonStyle())
+        .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .background {
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .fill(
@@ -413,6 +430,15 @@ private struct TodayNextTrainingCard: View {
                     )
                 )
         }
+    }
+}
+
+private struct TodayTrainingCardButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.985 : 1)
+            .opacity(configuration.isPressed ? 0.82 : 1)
+            .animation(.snappy(duration: 0.16), value: configuration.isPressed)
     }
 }
 

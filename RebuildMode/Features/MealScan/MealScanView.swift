@@ -12,6 +12,8 @@ struct MealScanView: View {
     @State private var profile: RebuildProfile?
     @State private var editingMeal: MealScan?
     @State private var selectedSlot: MealSlot = .snack
+    @State private var analysisEntryMode: MealAnalysisEntryMode = .photoUpload
+    @State private var isShowingScanChoices = false
     @State private var isShowingFuelAnalysis = false
     var onAopEvent: (AopOverlayEvent) -> Void = { _ in }
     var onAopAnchorVisibilityChanged: (Bool) -> Void = { _ in }
@@ -27,9 +29,9 @@ struct MealScanView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
                         AuroraPageHeader(
-                            eyebrow: "Fuel OS",
-                            title: "Daily Fuel Dashboard",
-                            subtitle: "Protein first, recomp readiness second, every meal slot handled without shame.",
+                            eyebrow: "Nutrition",
+                            title: "Nutrition",
+                            subtitle: "Protein first, readiness second, every meal slot handled without shame.",
                             symbolName: "bolt.heart.fill"
                         )
                         .padding(.top, 6)
@@ -62,11 +64,20 @@ struct MealScanView: View {
             .presentationDetents([.medium])
             .presentationDragIndicator(.visible)
         }
+        .sheet(isPresented: $isShowingScanChoices) {
+            ScanMealChoiceSheet(
+                selectedItem: $selectedItem,
+                onTakePhoto: openCameraPlaceholderAnalysis
+            )
+            .presentationDetents([.height(260)])
+            .presentationDragIndicator(.visible)
+        }
         .fullScreenCover(isPresented: $isShowingFuelAnalysis) {
             FuelAnalysisSheet(
                 selectedItem: $selectedItem,
                 selectedImageData: $selectedImageData,
                 selectedSlot: $selectedSlot,
+                entryMode: analysisEntryMode,
                 summary: fuelSummary,
                 onSave: saveFuelLog,
                 onRetake: {
@@ -86,6 +97,9 @@ struct MealScanView: View {
             Task {
                 selectedImageData = try? await newItem?.loadTransferable(type: Data.self)
                 if selectedImageData != nil {
+                    analysisEntryMode = .photoUpload
+                    isShowingScanChoices = false
+                    isShowingFuelAnalysis = true
                     onAopEvent(.mealPhotoSelected)
                 }
             }
@@ -93,6 +107,17 @@ struct MealScanView: View {
     }
 
     private func openFuelAnalysis() {
+        selectedItem = nil
+        selectedImageData = nil
+        analysisEntryMode = .photoUpload
+        isShowingScanChoices = true
+    }
+
+    private func openCameraPlaceholderAnalysis() {
+        selectedItem = nil
+        selectedImageData = nil
+        analysisEntryMode = .cameraPlaceholder
+        isShowingScanChoices = false
         onAopEvent(.mealPhotoAnalyzing)
         isShowingFuelAnalysis = true
     }
@@ -115,6 +140,58 @@ struct MealScanView: View {
 
     private var fuelSummary: FuelDaySummary {
         service.fuelSummary(for: meals, target: .defaultRecomp)
+    }
+}
+
+enum MealAnalysisEntryMode {
+    case photoUpload
+    case cameraPlaceholder
+}
+
+private struct ScanMealChoiceSheet: View {
+    @Binding var selectedItem: PhotosPickerItem?
+    var onTakePhoto: () -> Void
+
+    var body: some View {
+        ZStack {
+            AuroraPageBackground()
+
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Scan Meal")
+                    .font(.title2.weight(.black))
+                    .foregroundStyle(AuroraTheme.primaryText)
+
+                Text("Choose how you want to add this meal.")
+                    .font(.subheadline)
+                    .foregroundStyle(AuroraTheme.secondaryText)
+
+                VStack(spacing: 10) {
+                    Button(action: onTakePhoto) {
+                        choiceLabel(title: "Take Photo", symbolName: "camera.fill")
+                    }
+                    .buttonStyle(.plain)
+
+                    PhotosPicker(selection: $selectedItem, matching: .images) {
+                        choiceLabel(title: "Upload Meal Photo", symbolName: "photo.on.rectangle")
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(22)
+        }
+    }
+
+    private func choiceLabel(title: String, symbolName: String) -> some View {
+        Label(title, systemImage: symbolName)
+            .font(.headline.weight(.bold))
+            .foregroundStyle(AuroraTheme.primaryText)
+            .frame(maxWidth: .infinity)
+            .frame(height: 52)
+            .background(.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(.white.opacity(0.12), lineWidth: 1)
+            }
     }
 }
 

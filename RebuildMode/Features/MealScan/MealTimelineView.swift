@@ -6,15 +6,10 @@ struct MealTimelineView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Meal Timeline")
-                .font(.headline.weight(.bold))
-                .foregroundStyle(AuroraTheme.primaryText)
-
             ForEach(summary.mealSlots) { slot in
                 timelineRow(slot: slot, meal: summary.mealsBySlot[slot])
             }
         }
-        .auroraGlassCard(cornerRadius: 22, opacity: 0.10)
     }
 
     private func timelineRow(slot: MealSlot, meal: MealScan?) -> some View {

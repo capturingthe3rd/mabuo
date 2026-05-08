@@ -2,8 +2,9 @@ import SwiftUI
 
 struct TrainingProgramPlannerView: View {
     enum PlannerSection: String, CaseIterable {
-        case phase = "4-Week Phase"
-        case reasoning = "Protocol"
+        case phase = "Phase"
+        case protocolPanel = "Protocol"
+        case daily = "Daily"
     }
 
     let summary: TrainingProgramSummary
@@ -19,7 +20,6 @@ struct TrainingProgramPlannerView: View {
     var onAopAnchorVisibilityChanged: (Bool) -> Void
 
     @State private var selectedSection: PlannerSection = .phase
-    @State private var isAdjustmentExpanded = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -36,17 +36,7 @@ struct TrainingProgramPlannerView: View {
                     .background(.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
 
-            RebuildWeekMapView(tiles: weekTiles)
-
-            plannerActionBar
-
-            if isAdjustmentExpanded {
-                DailyAdjustmentCard(note: $adjustmentNote, onSave: onApplyAdjustment)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-
-            plannerContextSections
-                .transition(.opacity.combined(with: .move(edge: .top)))
+            plannerModule
 
             WorkoutCardView(
                 workout: workout,
@@ -56,6 +46,19 @@ struct TrainingProgramPlannerView: View {
                 onStartWorkout: onStartWorkout
             )
         }
+    }
+
+    private var plannerModule: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            RebuildWeekMapView(tiles: weekTiles, presentationStyle: .embedded)
+
+            plannerActionBar
+
+            activePlannerPanel
+                .id(selectedSection)
+                .transition(.opacity.combined(with: .move(edge: .top)))
+        }
+        .auroraGlassCard(cornerRadius: 24, opacity: 0.11)
     }
 
     private var plannerActionBar: some View {
@@ -76,11 +79,11 @@ struct TrainingProgramPlannerView: View {
                 title: "Protocol",
                 value: summary.todayProtocol,
                 symbolName: "bolt.heart",
-                isActive: selectedSection == .reasoning,
+                isActive: selectedSection == .protocolPanel,
                 accent: AuroraTheme.gold
             ) {
                 withAnimation(.smooth(duration: 0.24, extraBounce: 0)) {
-                    selectedSection = .reasoning
+                    selectedSection = .protocolPanel
                 }
             }
 
@@ -88,11 +91,11 @@ struct TrainingProgramPlannerView: View {
                 title: "Daily",
                 value: "Adjust",
                 symbolName: "slider.horizontal.3",
-                isActive: isAdjustmentExpanded,
+                isActive: selectedSection == .daily,
                 accent: AuroraTheme.violet
             ) {
                 withAnimation(.smooth(duration: 0.24, extraBounce: 0)) {
-                    isAdjustmentExpanded.toggle()
+                    selectedSection = .daily
                 }
             }
         }
@@ -133,27 +136,42 @@ struct TrainingProgramPlannerView: View {
     }
 
     @ViewBuilder
-    private var plannerContextSections: some View {
+    private var activePlannerPanel: some View {
         switch selectedSection {
         case .phase:
-            VStack(alignment: .leading, spacing: 12) {
-                TrainingPhaseView(currentWeek: summary.currentWeek, totalWeeks: summary.totalWeeks)
-                CoachReasoningCard(reasoning: reasoning)
-            }
-        case .reasoning:
-            VStack(alignment: .leading, spacing: 12) {
-                CoachReasoningCard(reasoning: reasoning)
-                TrainingPhaseView(currentWeek: summary.currentWeek, totalWeeks: summary.totalWeeks)
-            }
+            TrainingPhaseView(
+                currentWeek: summary.currentWeek,
+                totalWeeks: summary.totalWeeks,
+                presentationStyle: .embedded
+            )
+        case .protocolPanel:
+            CoachReasoningCard(reasoning: reasoning, presentationStyle: .embedded)
+        case .daily:
+            DailyAdjustmentCard(
+                note: $adjustmentNote,
+                onSave: onApplyAdjustment,
+                presentationStyle: .embedded
+            )
         }
     }
 }
 
 struct DailyAdjustmentCard: View {
+    enum PresentationStyle {
+        case card
+        case embedded
+    }
+
     @Binding var note: String
     let onSave: () -> Void
+    var presentationStyle: PresentationStyle = .card
 
     var body: some View {
+        content
+            .applyDailyAdjustmentPresentation(presentationStyle)
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("Daily adjustment", systemImage: "slider.horizontal.3")
                 .font(.headline)
@@ -176,14 +194,25 @@ struct DailyAdjustmentCard: View {
             }
             .buttonStyle(.plain)
         }
-        .auroraGlassCard(cornerRadius: 24, opacity: 0.11)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
 private struct CoachReasoningCard: View {
+    enum PresentationStyle {
+        case card
+        case embedded
+    }
+
     let reasoning: String
+    var presentationStyle: PresentationStyle = .card
 
     var body: some View {
+        content
+            .applyCoachReasoningPresentation(presentationStyle)
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("Coach Reasoning", systemImage: "brain.head.profile")
                 .font(.headline)
@@ -195,7 +224,28 @@ private struct CoachReasoningCard: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .auroraGlassCard(cornerRadius: 24, opacity: 0.11)
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func applyDailyAdjustmentPresentation(_ style: DailyAdjustmentCard.PresentationStyle) -> some View {
+        switch style {
+        case .card:
+            self.auroraGlassCard(cornerRadius: 24, opacity: 0.11)
+        case .embedded:
+            self
+        }
+    }
+
+    @ViewBuilder
+    func applyCoachReasoningPresentation(_ style: CoachReasoningCard.PresentationStyle) -> some View {
+        switch style {
+        case .card:
+            self.auroraGlassCard(cornerRadius: 24, opacity: 0.11)
+        case .embedded:
+            self
+        }
     }
 }
 

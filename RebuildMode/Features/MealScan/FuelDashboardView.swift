@@ -4,13 +4,43 @@ struct FuelDashboardView: View {
     let summary: FuelDaySummary
     var onScanMeal: () -> Void
     var onEditMeal: (MealScan) -> Void
+    @State private var openPanel: NutritionPanel = .todayFuel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             dailyFuelDashboard
-            todayFuelLane
-            MealTimelineView(summary: summary, onEditMeal: onEditMeal)
-            fuelStrategyLane
+            dropdownPanels
+        }
+    }
+
+    private var dropdownPanels: some View {
+        VStack(spacing: 10) {
+            NutritionDropdownPanel(
+                title: "Today Fuel",
+                symbolName: "chart.pie.fill",
+                isOpen: openPanel == .todayFuel,
+                onTap: { toggle(.todayFuel) }
+            ) {
+                todayFuelLane
+            }
+
+            NutritionDropdownPanel(
+                title: "Meal Timeline",
+                symbolName: "list.bullet.clipboard.fill",
+                isOpen: openPanel == .mealTimeline,
+                onTap: { toggle(.mealTimeline) }
+            ) {
+                MealTimelineView(summary: summary, onEditMeal: onEditMeal)
+            }
+
+            NutritionDropdownPanel(
+                title: "Fuel Strategy",
+                symbolName: "scope",
+                isOpen: openPanel == .fuelStrategy,
+                onTap: { toggle(.fuelStrategy) }
+            ) {
+                fuelStrategyLane
+            }
         }
     }
 
@@ -74,29 +104,25 @@ struct FuelDashboardView: View {
 
     private var todayFuelLane: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Today Fuel")
-                .font(.headline.weight(.bold))
-                .foregroundStyle(AuroraTheme.primaryText)
-
             fuelSignalRow(title: "Protein", text: "\(summary.protein)g hit, \(summary.remainingProtein)g remaining")
             fuelSignalRow(title: "Recomp Readiness", text: "\(summary.readiness.score)% · \(summary.readiness.title)")
             fuelSignalRow(title: "Meal discipline", text: "\(summary.loggedMealCount) logged · \(summary.missingSlotText)")
         }
-        .auroraGlassCard(cornerRadius: 22, opacity: 0.10)
     }
 
     private var fuelStrategyLane: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Fuel Strategy")
-                .font(.headline.weight(.bold))
-                .foregroundStyle(AuroraTheme.primaryText)
-
             fuelSignalRow(title: "Working", text: summary.protein > 0 ? "Protein signal is active." : "No fuel logged yet. Start with the first protein anchor.")
             fuelSignalRow(title: "Missing", text: summary.missingSlotText)
             fuelSignalRow(title: "Recomp", text: summary.readiness.nextMove)
             fuelSignalRow(title: "Next meal", text: summary.nextBestMove)
         }
-        .auroraGlassCard(cornerRadius: 22, opacity: 0.10)
+    }
+
+    private func toggle(_ panel: NutritionPanel) {
+        withAnimation(.spring(response: 0.28, dampingFraction: 0.86)) {
+            openPanel = panel
+        }
     }
 
     private var readinessBadge: some View {
@@ -141,5 +167,51 @@ struct FuelDashboardView: View {
                 .foregroundStyle(AuroraTheme.primaryText)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+}
+
+private enum NutritionPanel {
+    case todayFuel
+    case mealTimeline
+    case fuelStrategy
+}
+
+private struct NutritionDropdownPanel<Content: View>: View {
+    let title: String
+    let symbolName: String
+    let isOpen: Bool
+    var onTap: () -> Void
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: isOpen ? 12 : 0) {
+            Button(action: onTap) {
+                HStack(spacing: 10) {
+                    Image(systemName: symbolName)
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(AuroraTheme.mint)
+                        .frame(width: 24)
+
+                    Text(title)
+                        .font(.headline.weight(.bold))
+                        .foregroundStyle(AuroraTheme.primaryText)
+
+                    Spacer()
+
+                    Image(systemName: "chevron.down")
+                        .font(.caption.weight(.black))
+                        .foregroundStyle(AuroraTheme.secondaryText)
+                        .rotationEffect(.degrees(isOpen ? 180 : 0))
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            if isOpen {
+                content()
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .auroraGlassCard(cornerRadius: 22, opacity: 0.10)
     }
 }

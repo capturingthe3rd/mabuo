@@ -1,9 +1,20 @@
 import SwiftUI
 
 struct RebuildWeekMapView: View {
+    enum PresentationStyle {
+        case card
+        case embedded
+    }
+
     let tiles: [TrainingDayTile]
+    var presentationStyle: PresentationStyle = .card
 
     var body: some View {
+        content
+            .applyWeekMapPresentation(presentationStyle)
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 14) {
             Label("Rebuild Week Map", systemImage: "square.grid.3x3")
                 .font(.headline)
@@ -21,7 +32,18 @@ struct RebuildWeekMapView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .auroraGlassCard(cornerRadius: 24, opacity: 0.11)
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func applyWeekMapPresentation(_ style: RebuildWeekMapView.PresentationStyle) -> some View {
+        switch style {
+        case .card:
+            self.auroraGlassCard(cornerRadius: 24, opacity: 0.11)
+        case .embedded:
+            self
+        }
     }
 }
 

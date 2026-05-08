@@ -12,10 +12,13 @@ struct TrainingCockpitView: View {
     var onAopAnchorVisibilityChanged: (Bool) -> Void
     var onExit: () -> Void = {}
     var onWorkoutChanged: () -> Void
+    var sessionElapsedSecondsProvider: (() -> Int?)? = nil
+    var timerNotificationScheduler: any WorkoutTimerNotificationScheduling = NoopWorkoutTimerNotificationScheduler()
 
     @State private var expandedExerciseID: UUID?
     @State private var timer = WorkoutTimerState(phase: .idle, remainingSeconds: 0, workSeconds: 180)
     @State private var isPaused = false
+    @State private var localSessionElapsedSeconds = 0
     private let rewardEngine = RewardEngine()
 
     var body: some View {
@@ -25,12 +28,21 @@ struct TrainingCockpitView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     cockpitHeader
+                    aopOperatorDock
                     timerPanel
 
                     VStack(alignment: .leading, spacing: 10) {
-                        Label("Workout Sheet", systemImage: "list.bullet.clipboard")
-                            .font(.headline)
-                            .foregroundStyle(AuroraTheme.primaryText)
+                        HStack(alignment: .firstTextBaseline) {
+                            Label("Workout Sheet", systemImage: "list.bullet.clipboard")
+                                .font(.headline)
+                                .foregroundStyle(AuroraTheme.primaryText)
+
+                            Spacer()
+
+                            Text("\(remainingSetTotal) sets left")
+                                .font(.caption.weight(.black))
+                                .foregroundStyle(remainingSetTotal == 0 ? AuroraTheme.mint : AuroraTheme.cyan)
+                        }
 
                         ForEach(workout.plannedExercises) { plannedExercise in
                             CockpitExerciseRow(
@@ -51,6 +63,11 @@ struct TrainingCockpitView: View {
                                         actualRPE: rpe
                                     )
                                     timer.startRest(seconds: plannedExercise.restSeconds)
+                                    scheduleTimerFinishedNotification(seconds: plannedExercise.restSeconds, phase: "Rest")
+                                    persistChange()
+                                },
+                                onAddSet: {
+                                    coachService.addExtraSet(for: plannedExercise, in: workout)
                                     persistChange()
                                 }
                             )
@@ -67,46 +84,107 @@ struct TrainingCockpitView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
+            if workout.completedAt == nil {
+                workout.startSessionTimer()
+                persistChange()
+            }
+            localSessionElapsedSeconds = workout.elapsedSessionSeconds()
             onAopAnchorVisibilityChanged(true)
             onAopEvent(.workoutStarted(title: workout.title))
         }
         .onDisappear {
+            persistChange()
             onAopAnchorVisibilityChanged(false)
         }
         .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in
             timer.tick()
+            localSessionElapsedSeconds = workout.elapsedSessionSeconds()
         }
     }
 
     private var cockpitHeader: some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 7) {
-                Text("Locked-In Athlete Mode")
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top, spacing: 14) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Training Lock-In")
+                        .font(.caption.weight(.black))
+                        .textCase(.uppercase)
+                        .foregroundStyle(AuroraTheme.cyan)
+
+                    Text(workout.title)
+                        .font(.title2.weight(.black))
+                        .foregroundStyle(AuroraTheme.primaryText)
+                        .lineLimit(2)
+
+                    Text(lockInStatusText)
+                        .font(.subheadline)
+                        .foregroundStyle(AuroraTheme.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: 0)
+
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text(sessionClockText)
+                        .font(.system(size: 30, weight: .black, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(AuroraTheme.primaryText)
+                    Text("Total Session")
+                        .font(.caption2.weight(.black))
+                        .foregroundStyle(AuroraTheme.tertiaryText)
+                }
+            }
+
+            ProgressView(value: workout.completionRatio)
+                .tint(AuroraTheme.mint)
+
+            HStack(spacing: 8) {
+                lockInMetric(title: "Sets", value: "\(workout.completedSetTotal)/\(workout.targetSetTotal)", accent: AuroraTheme.mint)
+                lockInMetric(title: "Next Rest", value: "\(suggestedRestSeconds)s", accent: AuroraTheme.cyan)
+                lockInMetric(title: "Tempo", value: timer.phaseLabel, accent: AuroraTheme.gold)
+            }
+        }
+        .auroraGlassCard(cornerRadius: 24, opacity: 0.13)
+    }
+
+    private var aopOperatorDock: some View {
+        HStack(spacing: 12) {
+            AopSpritePod(
+                pose: isPaused ? .coach : .strengthTraining,
+                label: "Aop",
+                size: 58,
+                onVisibilityChanged: onAopAnchorVisibilityChanged
+            )
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Edge Operator")
                     .font(.caption.weight(.black))
                     .textCase(.uppercase)
-                    .foregroundStyle(AuroraTheme.cyan)
+                    .foregroundStyle(AuroraTheme.tertiaryText)
 
-                Text(workout.title)
-                    .font(.title2.weight(.black))
+                Text(operatorSignalText)
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AuroraTheme.primaryText)
                     .lineLimit(2)
-
-                Text("\(workout.completedSetTotal)/\(workout.targetSetTotal) sets · suggested plan stays visible while actual work is logged")
-                    .font(.subheadline)
-                    .foregroundStyle(AuroraTheme.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer(minLength: 0)
 
-            AopSpritePod(
-                pose: isPaused ? .coach : .strengthTraining,
-                label: "Aop",
-                size: 62,
-                onVisibilityChanged: onAopAnchorVisibilityChanged
-            )
+            Image(systemName: "scope")
+                .font(.title3.weight(.bold))
+                .foregroundStyle(AuroraTheme.cyan)
+                .frame(width: 40, height: 40)
+                .background(AuroraTheme.cyan.opacity(0.16), in: Circle())
         }
-        .auroraGlassCard(cornerRadius: 24, opacity: 0.12)
+        .padding(12)
+        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(alignment: .trailing) {
+            Capsule()
+                .fill(AuroraTheme.mint.opacity(0.72))
+                .frame(width: 4)
+                .padding(.vertical, 14)
+        }
     }
 
     private var timerPanel: some View {
@@ -125,23 +203,28 @@ struct TrainingCockpitView: View {
             timerButton(systemName: timer.isRunning ? "pause.fill" : "play.fill", label: "Pause") {
                 if timer.isRunning {
                     timer.pause()
+                    timerNotificationScheduler.cancelTimerNotifications()
                     isPaused = true
                 } else if timer.phase == .paused {
                     timer.resume()
                     isPaused = false
+                    scheduleTimerFinishedNotification(seconds: timer.remainingSeconds, phase: timer.phaseLabel)
                 } else {
                     timer.startWork(seconds: 180)
                     isPaused = false
+                    scheduleTimerFinishedNotification(seconds: 180, phase: "Work")
                 }
             }
 
             timerButton(systemName: "timer", label: "Rest") {
                 timer.startRest(seconds: suggestedRestSeconds)
                 isPaused = false
+                scheduleTimerFinishedNotification(seconds: suggestedRestSeconds, phase: "Rest")
             }
 
             timerButton(systemName: "arrow.counterclockwise", label: "Reset") {
                 timer.reset()
+                timerNotificationScheduler.cancelTimerNotifications()
                 isPaused = false
             }
         }
@@ -152,6 +235,7 @@ struct TrainingCockpitView: View {
         HStack(spacing: 10) {
             Button {
                 timer.pause()
+                timerNotificationScheduler.cancelTimerNotifications()
                 isPaused = true
             } label: {
                 Label("Pause", systemImage: "pause.fill")
@@ -163,6 +247,7 @@ struct TrainingCockpitView: View {
                 if workout.completedAt == nil {
                     workout.markComplete()
                 }
+                timerNotificationScheduler.cancelTimerNotifications()
                 let delta = rewardEngine.awardWorkout(workout, to: profile)
                 persistChange()
                 onAopEvent(.workoutCompleted(title: workout.title, xp: delta.awardedXP))
@@ -194,6 +279,65 @@ struct TrainingCockpitView: View {
         return exercise.restSeconds
     }
 
+    private var displayedSessionElapsedSeconds: Int {
+        sessionElapsedSecondsProvider?() ?? localSessionElapsedSeconds
+    }
+
+    private var sessionClockText: String {
+        clockText(for: displayedSessionElapsedSeconds)
+    }
+
+    private var remainingSetTotal: Int {
+        max(0, workout.targetSetTotal - workout.completedSetTotal)
+    }
+
+    private var lockInStatusText: String {
+        if workout.isComplete {
+            return "Session complete. Actual set history is banked and ready for review."
+        }
+        if workout.completedSetTotal == 0 {
+            return "Plan is live. Add the first actual set when the work is done."
+        }
+        return "\(remainingSetTotal) sets remain. Suggested work stays visible while actual performance drives the log."
+    }
+
+    private var operatorSignalText: String {
+        if isPaused {
+            return "Aop is holding the edge while the session is paused."
+        }
+        if timer.phase == .rest {
+            return "Rest clock active. Next set stays queued."
+        }
+        return "Watching suggested versus actual sets from the cockpit edge."
+    }
+
+    private func lockInMetric(title: String, value: String, accent: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.caption2.weight(.black))
+                .foregroundStyle(AuroraTheme.tertiaryText)
+            Text(value)
+                .font(.caption.weight(.black))
+                .lineLimit(1)
+                .minimumScaleFactor(0.68)
+                .foregroundStyle(AuroraTheme.primaryText)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .background(accent.opacity(0.13), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    private func clockText(for seconds: Int) -> String {
+        let safeSeconds = max(0, seconds)
+        let hours = safeSeconds / 3600
+        let minutes = (safeSeconds % 3600) / 60
+        let seconds = safeSeconds % 60
+        if hours > 0 {
+            return String(format: "%d:%02d:%02d", hours, minutes, seconds)
+        }
+        return String(format: "%02d:%02d", minutes, seconds)
+    }
+
     private func timerButton(systemName: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemName)
@@ -210,7 +354,19 @@ struct TrainingCockpitView: View {
         onWorkoutChanged()
     }
 
+    private func scheduleTimerFinishedNotification(seconds: Int, phase: String) {
+        guard seconds > 0 else { return }
+        timerNotificationScheduler.scheduleTimerFinishedNotification(
+            title: "\(phase) timer complete",
+            body: "Mabuo is ready for your next move.",
+            secondsFromNow: seconds
+        )
+    }
+
     private func closeCockpit() {
+        workout.stopSessionTimer()
+        timerNotificationScheduler.cancelTimerNotifications()
+        persistChange()
         onExit()
         dismiss()
     }
@@ -222,6 +378,7 @@ private struct CockpitExerciseRow: View {
     let isExpanded: Bool
     let onToggle: () -> Void
     let onLogActualSet: (Int, Double?, Int?) -> Void
+    let onAddSet: () -> Void
 
     @State private var actualReps: Int
     @State private var actualWeight: Double?
@@ -232,13 +389,15 @@ private struct CockpitExerciseRow: View {
         loggedSets: [LoggedSet],
         isExpanded: Bool,
         onToggle: @escaping () -> Void,
-        onLogActualSet: @escaping (Int, Double?, Int?) -> Void
+        onLogActualSet: @escaping (Int, Double?, Int?) -> Void,
+        onAddSet: @escaping () -> Void
     ) {
         self.plannedExercise = plannedExercise
         self.loggedSets = loggedSets
         self.isExpanded = isExpanded
         self.onToggle = onToggle
         self.onLogActualSet = onLogActualSet
+        self.onAddSet = onAddSet
         _actualReps = State(initialValue: plannedExercise.targetReps)
         _actualWeight = State(initialValue: plannedExercise.suggestedWeight)
         _actualRPE = State(initialValue: plannedExercise.targetRPE)
@@ -255,6 +414,13 @@ private struct CockpitExerciseRow: View {
                         Text(prescriptionText)
                             .font(.caption)
                             .foregroundStyle(AuroraTheme.secondaryText)
+                        if let latestActualText {
+                            Text(latestActualText)
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(AuroraTheme.mint)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.78)
+                        }
                     }
 
                     Spacer()
@@ -269,6 +435,18 @@ private struct CockpitExerciseRow: View {
                 }
             }
             .buttonStyle(.plain)
+
+            if isExpanded == false {
+                Button(action: onToggle) {
+                    Label(nextSetButtonTitle, systemImage: "plus.circle.fill")
+                        .font(.caption.weight(.black))
+                        .foregroundStyle(AuroraTheme.primaryText)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 38)
+                        .background(AuroraTheme.cyan.opacity(0.18), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                }
+                .buttonStyle(.plain)
+            }
 
             if isExpanded {
                 VStack(alignment: .leading, spacing: 12) {
@@ -288,7 +466,7 @@ private struct CockpitExerciseRow: View {
 
                     if loggedSets.isEmpty == false {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Logged actuals")
+                            Text("Actual history")
                                 .font(.caption2.weight(.black))
                                 .foregroundStyle(AuroraTheme.tertiaryText)
 
@@ -296,12 +474,22 @@ private struct CockpitExerciseRow: View {
                                 LoggedActualSetRow(index: index + 1, loggedSet: loggedSets[index])
                             }
                         }
+                    } else {
+                        Label("No actual sets logged yet", systemImage: "clock.badge")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(AuroraTheme.tertiaryText)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, 4)
                     }
 
                     Button {
-                        onLogActualSet(actualReps, actualWeight, actualRPE)
+                        if completedCount >= plannedExercise.targetSets {
+                            onAddSet()
+                        } else {
+                            onLogActualSet(actualReps, actualWeight, actualRPE)
+                        }
                     } label: {
-                        Label("Log Actual Set", systemImage: "checkmark.circle.fill")
+                        Label(nextSetButtonTitle, systemImage: "plus.circle.fill")
                             .font(.caption.weight(.black))
                             .foregroundStyle(AuroraTheme.primaryText)
                             .frame(maxWidth: .infinity)
@@ -309,8 +497,6 @@ private struct CockpitExerciseRow: View {
                             .background(AuroraTheme.mint.opacity(0.25), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                     .buttonStyle(.plain)
-                    .disabled(completedCount >= plannedExercise.targetSets)
-                    .opacity(completedCount >= plannedExercise.targetSets ? 0.5 : 1)
                 }
                 .padding(12)
                 .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -327,6 +513,25 @@ private struct CockpitExerciseRow: View {
 
     private var completedCount: Int {
         min(plannedExercise.targetSets, loggedSets.filter(\.isComplete).count)
+    }
+
+    private var nextSetButtonTitle: String {
+        if completedCount >= plannedExercise.targetSets {
+            return "Add Extra Set"
+        }
+        return "Add Set \(completedCount + 1)"
+    }
+
+    private var latestActualText: String? {
+        guard let latestSet = loggedSets.last else { return nil }
+        var parts = ["Last \(latestSet.actualReps ?? latestSet.reps) reps"]
+        if let weight = latestSet.actualWeight ?? latestSet.weight {
+            parts.append("\(Int(weight)) lb")
+        }
+        if let actualRPE = latestSet.actualRPE {
+            parts.append("RPE \(actualRPE)")
+        }
+        return parts.joined(separator: " · ")
     }
 
     private var prescriptionText: String {

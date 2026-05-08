@@ -14,6 +14,11 @@ final class RebuildModeTests: XCTestCase {
         XCTAssertEqual(AppRootRoute.quickActionRoute(for: .coachCommand), .sheet(.coachCommand))
     }
 
+    func testVisibleTabTitlesUseMabuoProductLanguage() {
+        XCTAssertEqual(AppRootTab.coach.title, "Train")
+        XCTAssertEqual(AppRootTab.meal.title, "Nutrition")
+    }
+
     func testPlaceholderSheetsHaveUsefulCopy() {
         for sheet in AppRootSheet.allCases {
             XCTAssertFalse(sheet.title.isEmpty)

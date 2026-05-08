@@ -328,4 +328,38 @@ final class CoachServiceTests: XCTestCase {
         XCTAssertEqual(timer.phase, .idle)
         XCTAssertEqual(timer.remainingSeconds, 0)
     }
+
+    func testWorkoutSessionTimerCalculatesElapsedTimeAfterBackgroundResume() {
+        let workout = WorkoutSession(title: "Timed Session", plannedExercises: [])
+        let start = Date(timeIntervalSince1970: 100)
+
+        workout.startSessionTimer(at: start)
+
+        XCTAssertEqual(workout.elapsedSessionSeconds(at: Date(timeIntervalSince1970: 220)), 120)
+
+        workout.stopSessionTimer(at: Date(timeIntervalSince1970: 250))
+
+        XCTAssertEqual(workout.elapsedSessionSeconds(at: Date(timeIntervalSince1970: 500)), 150)
+
+        workout.startSessionTimer(at: Date(timeIntervalSince1970: 600))
+
+        XCTAssertEqual(workout.elapsedSessionSeconds(at: Date(timeIntervalSince1970: 660)), 210)
+    }
+
+    func testAddingExtraSetExpandsTargetWithoutAwardingWorkoutEarly() {
+        let service = CoachService(exercises: SampleData.exercises)
+        let planned = PlannedExercise(
+            exercise: makeExercise(),
+            targetSets: 1,
+            targetReps: 8
+        )
+        let workout = WorkoutSession(title: "Extra Set", plannedExercises: [planned])
+
+        service.addExtraSet(for: planned, in: workout)
+        service.logActualSet(for: planned, in: workout, actualReps: 8, actualWeight: 100, actualRPE: 7)
+
+        XCTAssertEqual(workout.targetSetTotal, 2)
+        XCTAssertEqual(workout.completedSetTotal, 1)
+        XCTAssertFalse(workout.isComplete)
+    }
 }
