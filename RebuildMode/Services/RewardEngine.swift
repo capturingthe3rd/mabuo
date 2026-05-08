@@ -37,8 +37,10 @@ struct RewardEngine {
     @discardableResult
     func awardWorkout(_ workout: WorkoutSession, to profile: RebuildProfile) -> RewardDelta {
         let before = snapshot(profile)
+        guard workout.hasAwardedWorkoutXP == false else { return delta(from: before, to: profile, awardedXP: 0) }
         let completedSets = workout.loggedSets.values.flatMap { $0 }.filter(\.isComplete).count
         let strengthAward = 20 + completedSets * 3
+        workout.hasAwardedWorkoutXP = true
         profile.addXP(strengthAward, to: .strength)
         profile.addXP(15, to: .discipline)
         profile.addBodyRebuildProgress(2)

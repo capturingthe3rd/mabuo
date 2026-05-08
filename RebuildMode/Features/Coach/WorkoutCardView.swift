@@ -91,12 +91,14 @@ struct WorkoutCardView: View {
                         onAopEvent(.workoutStarted(title: workout.title.replacingOccurrences(of: "Rebuild", with: "Mabuo")))
                         onStartWorkout()
                     } else {
-                        workout.markComplete()
+                        if workout.completedAt == nil {
+                            workout.markComplete()
+                        }
                         if let profile {
                             rewardEngine.awardWorkout(workout, to: profile)
                         }
                         let strengthXP = 20 + workout.loggedSets.values.flatMap { $0 }.filter(\.isComplete).count * 3
-                        rewardMessage = "+Strength XP · Discipline combo moved"
+                        rewardMessage = workout.hasAwardedWorkoutXP ? "+Strength XP · Discipline combo moved" : "Workout already banked"
                         onAopEvent(.workoutCompleted(title: workout.title.replacingOccurrences(of: "Rebuild", with: "Mabuo"), xp: strengthXP))
                         onWorkoutChanged()
                     }
@@ -117,8 +119,8 @@ struct WorkoutCardView: View {
                     )
             }
             .buttonStyle(.plain)
-            .disabled(onStartWorkout == nil && isComplete)
-            .opacity(onStartWorkout == nil && isComplete ? 0.58 : 1)
+            .disabled(onStartWorkout == nil && workout.hasAwardedWorkoutXP)
+            .opacity(onStartWorkout == nil && workout.hasAwardedWorkoutXP ? 0.58 : 1)
 
             if let rewardMessage {
                 Label(rewardMessage, systemImage: "sparkles")
@@ -138,7 +140,10 @@ struct WorkoutCardView: View {
         if onStartWorkout != nil {
             return "Start Workout"
         }
-        return isComplete ? "Workout Logged" : "Finish Workout"
+        if workout.hasAwardedWorkoutXP {
+            return "Workout Logged"
+        }
+        return isComplete ? "Claim Workout XP" : "Finish Workout"
     }
 
     private var protocolSummary: String {

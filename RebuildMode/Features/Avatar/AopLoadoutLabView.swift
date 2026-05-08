@@ -1,7 +1,9 @@
 import SwiftUI
+import SwiftData
 
 struct AopLoadoutLabView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
     let profile: RebuildProfile
 
     private var loadout: AopLoadoutSelection {
@@ -48,25 +50,29 @@ struct AopLoadoutLabView: View {
                     AopLoadoutOptionSection(
                         title: "Gear / Accessories",
                         options: unlocks.filter { $0.type == .gear || $0.type == .accessory },
-                        currentID: loadout.gear.id
+                        currentID: loadout.gear.id,
+                        onSelect: equip
                     )
 
                     AopLoadoutOptionSection(
                         title: "Aura Effects",
                         options: unlocks.filter { $0.type == .aura },
-                        currentID: loadout.aura.id
+                        currentID: loadout.aura.id,
+                        onSelect: equip
                     )
 
                     AopLoadoutOptionSection(
                         title: "Titles",
                         options: unlocks.filter { $0.type == .title },
-                        currentID: loadout.title.id
+                        currentID: loadout.title.id,
+                        onSelect: equip
                     )
 
                     AopLoadoutOptionSection(
                         title: "Chamber Style",
                         options: unlocks.filter { $0.type == .chamber },
-                        currentID: loadout.chamber.id
+                        currentID: loadout.chamber.id,
+                        onSelect: equip
                     )
 
                     AopActiveSkillList(skills: loadout.operatorSkills)
@@ -93,6 +99,23 @@ struct AopLoadoutLabView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private func equip(_ unlock: AvatarUnlock) {
+        guard unlock.isUnlocked else { return }
+
+        switch unlock.type {
+        case .gear, .accessory:
+            profile.selectedAccessoryID = unlock.id
+        case .aura:
+            profile.selectedAuraID = unlock.id
+        case .title:
+            profile.selectedTitleID = unlock.id
+        case .chamber, .animation, .pose, .operatorSkill:
+            break
+        }
+
+        try? modelContext.save()
     }
 }
 
@@ -136,6 +159,7 @@ private struct AopLoadoutOptionSection: View {
     let title: String
     let options: [AvatarUnlock]
     let currentID: String
+    let onSelect: (AvatarUnlock) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -144,13 +168,28 @@ private struct AopLoadoutOptionSection: View {
                 .foregroundStyle(AuroraTheme.primaryText)
 
             ForEach(options) { option in
-                AvatarUnlockRow(
-                    unlock: option,
-                    currentXP: option.isUnlocked ? option.requiredXP : 0,
-                    isEquipped: option.id == currentID
-                )
+                Button {
+                    onSelect(option)
+                } label: {
+                    AvatarUnlockRow(
+                        unlock: option,
+                        currentXP: option.isUnlocked ? option.requiredXP : 0,
+                        isEquipped: option.id == currentID
+                    )
+                }
+                .buttonStyle(.plain)
+                .disabled(!option.isUnlocked || option.id == currentID || !isEquippable(option))
                 .opacity(option.isUnlocked ? 1 : 0.58)
             }
+        }
+    }
+
+    private func isEquippable(_ option: AvatarUnlock) -> Bool {
+        switch option.type {
+        case .gear, .accessory, .aura, .title:
+            true
+        case .chamber, .animation, .pose, .operatorSkill:
+            false
         }
     }
 }

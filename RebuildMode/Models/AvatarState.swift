@@ -245,7 +245,7 @@ enum AopProgressionCatalog {
     static func validLoadoutSelection(for profile: RebuildProfile) -> AopLoadoutSelection {
         let unlockedByID = Dictionary(uniqueKeysWithValues: unlocks(for: profile).map { ($0.id, $0) })
         return AopLoadoutSelection(
-            gear: validUnlock(id: profile.selectedAccessoryID, fallbackID: "base-kit", type: .gear, unlockedByID: unlockedByID),
+            gear: validUnlock(id: profile.selectedAccessoryID, fallbackID: "base-kit", types: [.gear, .accessory], unlockedByID: unlockedByID),
             aura: validUnlock(id: profile.selectedAuraID, fallbackID: "base-aura", type: .aura, unlockedByID: unlockedByID),
             title: validUnlock(id: profile.selectedTitleID, fallbackID: "comeback-operator", type: .title, unlockedByID: unlockedByID),
             behaviorStyle: firstUnlockedOperatorSkill(for: profile)?.name ?? "Quiet Edge Companion",
@@ -253,6 +253,15 @@ enum AopProgressionCatalog {
             chamber: validUnlock(id: "aurora-chamber", fallbackID: "base-chamber", type: .chamber, unlockedByID: unlockedByID),
             operatorSkills: operatorSkills(for: profile).filter(\.isUnlocked)
         )
+    }
+
+    private static func validUnlock(
+        id: String,
+        fallbackID: String,
+        type: AvatarUnlock.UnlockType,
+        unlockedByID: [String: AvatarUnlock]
+    ) -> AvatarUnlock {
+        validUnlock(id: id, fallbackID: fallbackID, types: [type], unlockedByID: unlockedByID)
     }
 
     static func animations(for profile: RebuildProfile) -> [AopAnimationDefinition] {
@@ -276,14 +285,10 @@ enum AopProgressionCatalog {
     private static func validUnlock(
         id: String,
         fallbackID: String,
-        type: AvatarUnlock.UnlockType,
+        types: Set<AvatarUnlock.UnlockType>,
         unlockedByID: [String: AvatarUnlock]
     ) -> AvatarUnlock {
-        if let requested = unlockedByID[id], requested.type == type, requested.isUnlocked {
-            return requested
-        }
-
-        if type == .chamber, let requested = unlockedByID[id], requested.type == type, requested.isUnlocked {
+        if let requested = unlockedByID[id], types.contains(requested.type), requested.isUnlocked {
             return requested
         }
 

@@ -159,6 +159,7 @@ final class WorkoutSession {
     var adjustmentSummary: String
     var plannedData: Data
     var loggedSetData: Data
+    var hasAwardedWorkoutXP: Bool
 
     init(
         id: UUID = UUID(),
@@ -171,7 +172,8 @@ final class WorkoutSession {
         sourceProgramDayID: UUID? = nil,
         adjustmentSummary: String = "",
         plannedExercises: [PlannedExercise],
-        loggedSets: [UUID: [LoggedSet]] = [:]
+        loggedSets: [UUID: [LoggedSet]] = [:],
+        hasAwardedWorkoutXP: Bool = false
     ) {
         self.id = id
         self.title = title
@@ -184,6 +186,7 @@ final class WorkoutSession {
         self.adjustmentSummary = adjustmentSummary
         self.plannedData = (try? JSONEncoder().encode(plannedExercises)) ?? Data()
         self.loggedSetData = (try? JSONEncoder().encode(loggedSets)) ?? Data()
+        self.hasAwardedWorkoutXP = hasAwardedWorkoutXP
     }
 
     var plannedExercises: [PlannedExercise] {

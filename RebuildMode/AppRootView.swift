@@ -107,6 +107,38 @@ enum AppRootSheet: String, CaseIterable, Identifiable, Equatable {
             "Daily proof stack for water, eating consistency, posture/breathing, craft, and showing up when motivation is low."
         }
     }
+
+    var primaryActionTitle: String {
+        switch self {
+        case .menu:
+            ""
+        case .versionStatus:
+            "Open Progress Board"
+        case .notifications:
+            "Open Today Command"
+        case .coachCommand:
+            "Open Coach"
+        case .recoveryCheckIn:
+            "Open Proof Queue"
+        case .habitCheckIn:
+            "Open Proof Queue"
+        }
+    }
+
+    var primaryRoute: AppRootRoute? {
+        switch self {
+        case .menu:
+            nil
+        case .versionStatus:
+            .tab(.progress)
+        case .notifications:
+            .tab(.today)
+        case .coachCommand:
+            .tab(.coach)
+        case .recoveryCheckIn, .habitCheckIn:
+            .tab(.today)
+        }
+    }
 }
 
 enum AppRootRoute: Equatable {
@@ -222,7 +254,11 @@ struct AppRootView: View {
         .background(AuroraPageBackground())
         .animation(transitionStyle.animation, value: selectedTab)
         .sheet(item: $activeSheet) { sheet in
-            MabuoPlaceholderSheet(sheet: sheet, transitionStyle: transitionStyleBinding)
+            MabuoPlaceholderSheet(
+                sheet: sheet,
+                transitionStyle: transitionStyleBinding,
+                onRoute: handleRoute
+            )
                 .presentationDetents(sheet == .menu ? [.large] : [.medium])
                 .presentationDragIndicator(.visible)
         }
@@ -484,8 +520,10 @@ private struct MabuoGradientTabBar: View {
 }
 
 private struct MabuoPlaceholderSheet: View {
+    @Environment(\.dismiss) private var dismiss
     let sheet: AppRootSheet
     @Binding var transitionStyle: AppRootTransitionStyle
+    let onRoute: (AppRootRoute) -> Void
 
     var body: some View {
         ZStack {
@@ -518,10 +556,45 @@ private struct MabuoPlaceholderSheet: View {
                     if sheet == .menu {
                         MabuoTransitionLabView(selection: $transitionStyle)
                     }
+
+                    if let primaryRoute = sheet.primaryRoute {
+                        Button {
+                            dismiss()
+                            DispatchQueue.main.async {
+                                onRoute(primaryRoute)
+                            }
+                        } label: {
+                            Label(sheet.primaryActionTitle, systemImage: primaryRoute.symbolName)
+                                .font(.headline.weight(.black))
+                                .foregroundStyle(AuroraTheme.primaryText)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 50)
+                                .background(
+                                    LinearGradient(
+                                        colors: [AuroraTheme.violet.opacity(0.86), AuroraTheme.magenta.opacity(0.72)],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    ),
+                                    in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                )
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
                 .padding(24)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
             }
+        }
+    }
+}
+
+private extension AppRootRoute {
+    var symbolName: String {
+        switch self {
+        case let .tab(tab):
+            tab.symbolName
+        case let .sheet(sheet):
+            sheet.symbolName
         }
     }
 }

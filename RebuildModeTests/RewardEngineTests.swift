@@ -104,6 +104,42 @@ final class RewardEngineTests: XCTestCase {
         XCTAssertEqual(second.awardedXP, 0)
     }
 
+    func testWorkoutAwardIsIdempotentAndMarksWorkoutAwarded() {
+        let profile = RebuildProfile()
+        let exercise = Exercise(
+            name: "Push-Up",
+            category: .strength,
+            primaryMuscles: ["Chest"],
+            equipment: ["Bodyweight"],
+            difficulty: "Beginner",
+            movementPattern: .push,
+            cues: ["Brace"],
+            substitutions: []
+        )
+        let planned = PlannedExercise(exercise: exercise, targetSets: 2, targetReps: 10)
+        let workout = WorkoutSession(
+            title: "Training Proof",
+            completedAt: .now,
+            plannedExercises: [planned],
+            loggedSets: [
+                planned.id: [
+                    LoggedSet(reps: 10, isComplete: true),
+                    LoggedSet(reps: 10, isComplete: true)
+                ]
+            ]
+        )
+        let engine = RewardEngine()
+
+        let first = engine.awardWorkout(workout, to: profile)
+        let second = engine.awardWorkout(workout, to: profile)
+
+        XCTAssertTrue(workout.hasAwardedWorkoutXP)
+        XCTAssertEqual(first.awardedXP, 41)
+        XCTAssertEqual(second.awardedXP, 0)
+        XCTAssertEqual(profile.strengthXP, 26)
+        XCTAssertEqual(profile.disciplineXP, 15)
+    }
+
     func testRewardDeltaReportsNewUnlocksOnlyOnce() {
         let profile = RebuildProfile()
         profile.strengthXP = 190
@@ -193,6 +229,14 @@ final class RewardEngineTests: XCTestCase {
         XCTAssertEqual(loadout.title.id, "comeback-operator")
         XCTAssertEqual(loadout.gear.id, "base-kit")
         XCTAssertTrue(loadout.operatorSkills.isEmpty)
+    }
+
+    func testLoadoutSelectionAcceptsUnlockedAccessoryAsGearSlot() {
+        let profile = RebuildProfile(strengthXP: 220, selectedAccessoryID: "wraps")
+
+        let loadout = AopProgressionCatalog.validLoadoutSelection(for: profile)
+
+        XCTAssertEqual(loadout.gear.id, "wraps")
     }
 
     func testComebackSignalFindsStrongestAndLowestStats() {

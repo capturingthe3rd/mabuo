@@ -15,6 +15,7 @@ struct TrainingCockpitView: View {
     @State private var expandedExerciseID: UUID?
     @State private var timer = WorkoutTimerState(phase: .idle, remainingSeconds: 0, workSeconds: 180)
     @State private var isPaused = false
+    private let rewardEngine = RewardEngine()
 
     var body: some View {
         ZStack {
@@ -158,15 +159,20 @@ struct TrainingCockpitView: View {
             .buttonStyle(CockpitControlButtonStyle(accent: AuroraTheme.cyan.opacity(0.24)))
 
             Button {
-                workout.markComplete()
+                if workout.completedAt == nil {
+                    workout.markComplete()
+                }
+                let delta = rewardEngine.awardWorkout(workout, to: profile)
                 persistChange()
-                onAopEvent(.workoutCompleted(title: workout.title, xp: 20 + workout.completedSetTotal * 3))
+                onAopEvent(.workoutCompleted(title: workout.title, xp: delta.awardedXP))
                 dismiss()
             } label: {
-                Label("End Session", systemImage: "flag.checkered")
+                Label(workout.hasAwardedWorkoutXP ? "Session Banked" : "End Session", systemImage: "flag.checkered")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(CockpitControlButtonStyle(accent: AuroraTheme.mint.opacity(0.26)))
+            .disabled(workout.hasAwardedWorkoutXP)
+            .opacity(workout.hasAwardedWorkoutXP ? 0.58 : 1)
 
             Button {
                 dismiss()
