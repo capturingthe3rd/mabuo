@@ -139,6 +139,9 @@ struct AppRootView: View {
 
     var body: some View {
         ZStack {
+            AuroraPageBackground()
+                .allowsHitTesting(false)
+
             activeTabView
                 .id(selectedTab)
                 .transition(pageTransition)
