@@ -55,11 +55,20 @@ struct ProgressDashboardView: View {
                     .padding(.top, 8)
                     .padding(.bottom, 34)
                 }
+                .opacity(selectedReport == nil ? 1 : 0)
+                .allowsHitTesting(selectedReport == nil)
+
+                if let selectedReport {
+                    PerformanceReportDetailSheet(report: selectedReport) {
+                        withAnimation(.smooth(duration: 0.28, extraBounce: 0)) {
+                            self.selectedReport = nil
+                        }
+                    }
+                    .transition(.opacity.combined(with: .scale(scale: 0.985)))
+                    .zIndex(10)
+                }
             }
             .toolbar(.hidden, for: .navigationBar)
-            .fullScreenCover(item: $selectedReport) { report in
-                PerformanceReportDetailSheet(report: report)
-            }
             .onAppear {
                 profile = PersistenceController.fetchOrCreateProfile(in: modelContext)
             }

@@ -43,6 +43,7 @@ struct PerformanceReportCardView: View {
 struct PerformanceReportDetailSheet: View {
     @Environment(\.dismiss) private var dismiss
     let report: ComebackReportCardSummary
+    var onClose: (() -> Void)?
 
     var body: some View {
         NavigationStack {
@@ -80,7 +81,11 @@ struct PerformanceReportDetailSheet: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
-                        dismiss()
+                        if let onClose {
+                            onClose()
+                        } else {
+                            dismiss()
+                        }
                     } label: {
                         Image(systemName: "xmark")
                             .font(.caption.weight(.black))

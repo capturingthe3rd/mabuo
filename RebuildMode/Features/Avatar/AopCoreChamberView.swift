@@ -4,6 +4,7 @@ struct AopCoreChamberView: View {
     let profile: RebuildProfile
     var recentRewards: [String] = ["Workout proof logged", "Fuel XP banked", "Streak signal held"]
     var onAopAnchorVisibilityChanged: (Bool) -> Void = { _ in }
+    @State private var isShowingTrajectoryDetail = false
 
     private let service = MabuoV2DashboardService()
 
@@ -18,33 +19,29 @@ struct AopCoreChamberView: View {
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
-                        AopChamberHero(
-                            profile: profile,
-                            snapshot: snapshot,
-                            onAopAnchorVisibilityChanged: onAopAnchorVisibilityChanged
-                        )
+                        NavigationLink {
+                            AopLoadoutLabView(profile: profile)
+                        } label: {
+                            AopChamberHero(
+                                profile: profile,
+                                snapshot: snapshot,
+                                onAopAnchorVisibilityChanged: onAopAnchorVisibilityChanged
+                            )
+                        }
+                        .buttonStyle(.plain)
+
+                        Button {
+                            isShowingTrajectoryDetail = true
+                        } label: {
+                            AopTrajectoryCard(profile: profile, rewards: snapshot.recentRewards, isCompact: true)
+                        }
+                        .buttonStyle(.plain)
 
                         AopEvolutionPathView(steps: snapshot.evolutionPath)
 
                         AopStatNodeGrid(profile: profile)
 
                         AopOperatorSkillStrip(skills: snapshot.operatorSkills)
-
-                        NavigationLink {
-                            AopLoadoutLabView(profile: profile)
-                        } label: {
-                            Label("Loadout Lab", systemImage: "slider.horizontal.3")
-                                .font(.headline.weight(.black))
-                                .foregroundStyle(AuroraTheme.primaryText)
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 54)
-                                .background(AuroraTheme.cyan.opacity(0.22), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                                .overlay {
-                                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                        .stroke(AuroraTheme.cyan.opacity(0.36), lineWidth: 1)
-                                }
-                        }
-                        .buttonStyle(.plain)
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 12)
@@ -52,6 +49,9 @@ struct AopCoreChamberView: View {
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
+            .fullScreenCover(isPresented: $isShowingTrajectoryDetail) {
+                AopTrajectoryDetailView(profile: profile, rewards: snapshot.recentRewards)
+            }
         }
     }
 }
@@ -86,6 +86,13 @@ private struct AopChamberHero: View {
                     .frame(height: 30)
                     .background(.white.opacity(0.10), in: Capsule())
             }
+
+            Label("Tap chamber to open Loadout Lab", systemImage: "slider.horizontal.3")
+                .font(.caption.weight(.black))
+                .foregroundStyle(AuroraTheme.cyan)
+                .padding(.horizontal, 10)
+                .frame(height: 30)
+                .background(AuroraTheme.cyan.opacity(0.12), in: Capsule())
 
             HStack(alignment: .center, spacing: 16) {
                 AopSpritePod(
@@ -125,8 +132,6 @@ private struct AopChamberHero: View {
 
             SwiftUI.ProgressView(value: Double(snapshot.rebuiltPercent), total: 100)
                 .tint(AuroraTheme.violet)
-
-            AopTrajectoryCard(profile: profile, rewards: snapshot.recentRewards, isCompact: true)
         }
         .auroraGlassCard(cornerRadius: 8, opacity: 0.13)
         .background {
@@ -249,6 +254,91 @@ private struct AopTrajectoryCard: View {
             }
         }
         .auroraGlassCard(cornerRadius: 8, opacity: 0.10)
+    }
+}
+
+private struct AopTrajectoryDetailView: View {
+    @Environment(\.dismiss) private var dismiss
+    let profile: RebuildProfile
+    let rewards: [String]
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                AuroraPageBackground()
+
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        AuroraPageHeader(
+                            eyebrow: "Aop Signal",
+                            title: "Growth Trajectory",
+                            subtitle: "A fuller read on how today’s proof is compounding into Aop’s upgrades.",
+                            symbolName: "chart.xyaxis.line"
+                        )
+
+                        AopTrajectoryCard(profile: profile, rewards: rewards, isCompact: false)
+
+                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                            trajectoryMetric(title: "Rebuilt", value: "\(profile.bodyRebuiltPercent)%", symbol: "figure.run")
+                            trajectoryMetric(title: "Rank", value: profile.rank, symbol: "shield.lefthalf.filled")
+                            trajectoryMetric(title: "Strength", value: "\(profile.strengthXP) XP", symbol: AthleteStat.strength.symbolName)
+                            trajectoryMetric(title: "Fuel", value: "\(profile.fuelXP) XP", symbol: AthleteStat.fuel.symbolName)
+                        }
+
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Recent Proof")
+                                .font(.headline.weight(.black))
+                                .foregroundStyle(AuroraTheme.primaryText)
+
+                            ForEach(rewards, id: \.self) { reward in
+                                Label(reward, systemImage: "checkmark.seal.fill")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(AuroraTheme.secondaryText)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(12)
+                                    .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            }
+                        }
+                        .auroraGlassCard(cornerRadius: 8, opacity: 0.10)
+                    }
+                    .padding(16)
+                    .padding(.bottom, 24)
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.caption.weight(.black))
+                    }
+                }
+            }
+        }
+    }
+
+    private func trajectoryMetric(title: String, value: String, symbol: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Image(systemName: symbol)
+                .font(.headline.weight(.bold))
+                .foregroundStyle(AuroraTheme.cyan)
+            Text(title)
+                .font(.caption.weight(.black))
+                .foregroundStyle(AuroraTheme.tertiaryText)
+            Text(value)
+                .font(.headline.weight(.black))
+                .foregroundStyle(AuroraTheme.primaryText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
+        }
+        .frame(maxWidth: .infinity, minHeight: 86, alignment: .leading)
+        .padding(12)
+        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .stroke(.white.opacity(0.11), lineWidth: 1)
+        }
     }
 }
 

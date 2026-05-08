@@ -30,12 +30,11 @@ struct TrainingProgramPlannerView: View {
                 subtitle: "\(summary.weekText) · \(summary.guardrail)",
                 accent: AuroraTheme.trainingAccent
             ) {
-                AopSpritePod(
-                    pose: .strengthTraining,
-                    label: "Coach",
-                    size: 64,
-                    onVisibilityChanged: onAopAnchorVisibilityChanged
-                )
+                Image(systemName: "figure.strengthtraining.traditional")
+                    .font(.title2.weight(.black))
+                    .foregroundStyle(AuroraTheme.trainingAccent)
+                    .frame(width: 52, height: 52)
+                    .background(.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
 
             RebuildWeekMapView(tiles: weekTiles)
