@@ -1,0 +1,54 @@
+{
+  "animations": [
+    {
+      "id": "peekInspect",
+      "status": "skipped",
+      "reason": "no frames declared"
+    },
+    {
+      "id": "pointDirect",
+      "status": "skipped",
+      "reason": "no frames declared"
+    },
+    {
+      "id": "edgeWalk",
+      "status": "skipped",
+      "reason": "no frames declared"
+    },
+    {
+      "id": "idleEdge",
+      "status": "skipped",
+      "reason": "no frames declared"
+    },
+    {
+      "id": "arrive",
+      "status": "skipped",
+      "reason": "no frames declared"
+    },
+    {
+      "id": "exit",
+      "status": "skipped",
+      "reason": "no frames declared"
+    },
+    {
+      "id": "jumpDrop",
+      "status": "skipped",
+      "reason": "no frames declared"
+    },
+    {
+      "id": "climb",
+      "status": "skipped",
+      "reason": "no frames declared"
+    },
+    {
+      "id": "teleportPhase",
+      "status": "skipped",
+      "reason": "no frames declared"
+    },
+    {
+      "id": "screenTraverse",
+      "status": "skipped",
+      "reason": "no frames declared"
+    }
+  ]
+}

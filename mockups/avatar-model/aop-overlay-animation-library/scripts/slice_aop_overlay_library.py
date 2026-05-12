@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Any
+
+from PIL import Image
+
+
+def repo_root() -> Path:
+    return Path(__file__).resolve().parents[4]
+
+
+def pascal_case(value: str) -> str:
+    parts = value.replace("-", "_").split("_")
+    return "".join(part[:1].upper() + part[1:] for part in parts if part)
+
+
+def asset_name(animation_id: str, index: int) -> str:
+    return f"AopOverlay{pascal_case(animation_id)}{index:02d}"
+
+
+def transparent_clean_crop(image: Image.Image, box: list[int], threshold: int) -> Image.Image:
+    crop = image.crop(tuple(box)).convert("RGBA")
+    pixels = crop.load()
+    width, height = crop.size
+
+    for y in range(height):
+        for x in range(width):
+            r, g, b, _ = pixels[x, y]
+            if r >= threshold and g >= threshold and b >= threshold:
+                pixels[x, y] = (255, 255, 255, 0)
+
+    return crop
+
+
+def alpha_bbox(image: Image.Image) -> tuple[int, int, int, int] | None:
+    return image.getchannel("A").getbbox()
+
+
+def normalize_to_canvas(image: Image.Image, canvas: tuple[int, int], anchor: dict[str, Any]) -> Image.Image:
+    bbox = alpha_bbox(image)
+    if bbox is None:
+        return Image.new("RGBA", canvas, (255, 255, 255, 0))
+
+    trimmed = image.crop(bbox)
+    output = Image.new("RGBA", canvas, (255, 255, 255, 0))
+    anchor_x = float(anchor.get("x", 0.5))
+    anchor_y = float(anchor.get("y", 0.92))
+    x = round((canvas[0] * anchor_x) - (trimmed.size[0] * anchor_x))
+    y = round((canvas[1] * anchor_y) - (trimmed.size[1] * anchor_y))
+    output.alpha_composite(trimmed, (x, y))
+    return output
+
+
+def frame_quality(image: Image.Image) -> dict[str, Any]:
+    alpha = image.getchannel("A")
+    corners = [
+        alpha.getpixel((0, 0)),
+        alpha.getpixel((image.width - 1, 0)),
+        alpha.getpixel((0, image.height - 1)),
+        alpha.getpixel((image.width - 1, image.height - 1))
+    ]
+    bbox = alpha.getbbox()
+    return {
+        "size": [image.width, image.height],
+        "hasAlpha": image.mode == "RGBA",
+        "transparentCorners": all(value == 0 for value in corners),
+        "nonEmpty": bbox is not None,
+        "alphaBounds": list(bbox) if bbox else None
+    }
+
+
+def render(manifest_path: Path, threshold: int, only_tier: int | None) -> dict[str, Any]:
+    root = repo_root()
+    manifest = json.loads(manifest_path.read_text())
+    sources = {
+        key: Image.open(root / path).convert("RGB")
+        for key, path in manifest["sources"].items()
+    }
+    output_root = root / manifest["outputRoot"]
+    qa: dict[str, Any] = {"animations": []}
+
+    for animation in manifest["animations"]:
+        if only_tier is not None and int(animation["tier"]) != only_tier:
+            continue
+
+        frames = animation.get("frames", [])
+        if not frames:
+            qa["animations"].append({
+                "id": animation["id"],
+                "status": "skipped",
+                "reason": "no frames declared"
+            })
+            continue
+
+        source = sources[animation["source"]]
+        raw_frames = [
+            transparent_clean_crop(source, frame["box"], threshold)
+            for frame in frames
+        ]
+        bboxes = [alpha_bbox(frame) for frame in raw_frames if alpha_bbox(frame) is not None]
+        if not bboxes:
+            qa["animations"].append({
+                "id": animation["id"],
+                "status": "failed",
+                "reason": "all declared crops are empty"
+            })
+            continue
+
+        canvas = (
+            max((box[2] - box[0]) for box in bboxes),
+            max((box[3] - box[1]) for box in bboxes)
+        )
+        strip_dir = output_root / animation["id"]
+        strip_dir.mkdir(parents=True, exist_ok=True)
+
+        qa_frames = []
+        for index, frame in enumerate(raw_frames, start=1):
+            normalized = normalize_to_canvas(frame, canvas, animation["anchor"])
+            name = frames[index - 1].get("assetName", asset_name(animation["id"], index))
+            out_path = strip_dir / f"{name}.png"
+            normalized.save(out_path)
+            quality = frame_quality(normalized)
+            quality.update({
+                "key": frames[index - 1]["key"],
+                "assetName": name,
+                "path": str(out_path.relative_to(root)),
+                "duration": frames[index - 1].get("duration", animation["defaultFrameDuration"])
+            })
+            qa_frames.append(quality)
+
+        qa["animations"].append({
+            "id": animation["id"],
+            "label": animation["label"],
+            "tier": animation["tier"],
+            "playbackMode": animation["playbackMode"],
+            "canvas": list(canvas),
+            "status": "rendered",
+            "frames": qa_frames
+        })
+
+    qa_path = root / manifest["qaReport"]
+    qa_path.parent.mkdir(parents=True, exist_ok=True)
+    qa_path.write_text(json.dumps(qa, indent=2))
+    return qa
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--manifest", default="mockups/avatar-model/aop-overlay-animation-library/aop-overlay-animation-library-manifest.json")
+    parser.add_argument("--threshold", type=int, default=244)
+    parser.add_argument("--only-tier", type=int)
+    args = parser.parse_args()
+
+    qa = render(repo_root() / args.manifest, args.threshold, args.only_tier)
+    rendered = sum(1 for item in qa["animations"] if item["status"] == "rendered")
+    skipped = sum(1 for item in qa["animations"] if item["status"] == "skipped")
+    failed = sum(1 for item in qa["animations"] if item["status"] == "failed")
+    print(f"Rendered {rendered} animations, skipped {skipped}, failed {failed}.")
+
+
+if __name__ == "__main__":
+    main()
