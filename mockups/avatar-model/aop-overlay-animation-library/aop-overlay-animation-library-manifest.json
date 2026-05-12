@@ -96,6 +96,7 @@
       "source": "edgeCompanionOperator",
       "playbackMode": "loop",
       "defaultFrameDuration": 0.14,
+      "keepLargestComponents": 1,
       "anchor": {
         "x": 0.5,
         "y": 0.94,

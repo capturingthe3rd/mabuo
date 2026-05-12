@@ -250,23 +250,23 @@
       "playbackMode": "loop",
       "canvas": [
         69,
-        123
+        111
       ],
       "status": "rendered",
       "frames": [
         {
           "size": [
             69,
-            123
+            111
           ],
           "hasAlpha": true,
           "transparentCorners": true,
           "nonEmpty": true,
           "alphaBounds": [
             0,
-            1,
+            0,
             69,
-            123
+            111
           ],
           "key": "aop_overlay_edge_walk_01",
           "assetName": "AopOverlayEdgeWalk01",
@@ -288,16 +288,16 @@
         {
           "size": [
             69,
-            123
+            111
           ],
           "hasAlpha": true,
           "transparentCorners": true,
           "nonEmpty": true,
           "alphaBounds": [
             3,
-            1,
+            0,
             66,
-            123
+            111
           ],
           "key": "aop_overlay_edge_walk_02",
           "assetName": "AopOverlayEdgeWalk02",
@@ -319,16 +319,16 @@
         {
           "size": [
             69,
-            123
+            111
           ],
           "hasAlpha": true,
           "transparentCorners": true,
           "nonEmpty": true,
           "alphaBounds": [
             5,
-            2,
+            1,
             64,
-            123
+            111
           ],
           "key": "aop_overlay_edge_walk_03",
           "assetName": "AopOverlayEdgeWalk03",
@@ -350,16 +350,16 @@
         {
           "size": [
             69,
-            123
+            111
           ],
           "hasAlpha": true,
           "transparentCorners": true,
           "nonEmpty": true,
           "alphaBounds": [
             3,
-            2,
+            1,
             66,
-            123
+            111
           ],
           "key": "aop_overlay_edge_walk_04",
           "assetName": "AopOverlayEdgeWalk04",
@@ -381,16 +381,16 @@
         {
           "size": [
             69,
-            123
+            111
           ],
           "hasAlpha": true,
           "transparentCorners": true,
           "nonEmpty": true,
           "alphaBounds": [
             6,
-            2,
+            1,
             64,
-            123
+            111
           ],
           "key": "aop_overlay_edge_walk_05",
           "assetName": "AopOverlayEdgeWalk05",
@@ -412,7 +412,7 @@
         {
           "size": [
             69,
-            123
+            111
           ],
           "hasAlpha": true,
           "transparentCorners": true,
@@ -421,7 +421,7 @@
             2,
             0,
             67,
-            123
+            111
           ],
           "key": "aop_overlay_edge_walk_06",
           "assetName": "AopOverlayEdgeWalk06",

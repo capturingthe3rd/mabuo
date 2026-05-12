@@ -96,6 +96,60 @@ def transparent_clean_crop(image: Image.Image, box: list[int], threshold: int) -
     return crop
 
 
+def keep_largest_alpha_components(image: Image.Image, count: int) -> Image.Image:
+    if count <= 0:
+        return image
+
+    pixels = image.load()
+    width, height = image.size
+    visited: set[tuple[int, int]] = set()
+    components: list[list[tuple[int, int]]] = []
+
+    for y in range(height):
+        for x in range(width):
+            if (x, y) in visited or pixels[x, y][3] == 0:
+                continue
+
+            component: list[tuple[int, int]] = []
+            stack = [(x, y)]
+            while stack:
+                current_x, current_y = stack.pop()
+                if (
+                    (current_x, current_y) in visited
+                    or current_x < 0
+                    or current_y < 0
+                    or current_x >= width
+                    or current_y >= height
+                    or pixels[current_x, current_y][3] == 0
+                ):
+                    continue
+
+                visited.add((current_x, current_y))
+                component.append((current_x, current_y))
+                stack.extend((
+                    (current_x + 1, current_y),
+                    (current_x - 1, current_y),
+                    (current_x, current_y + 1),
+                    (current_x, current_y - 1)
+                ))
+
+            components.append(component)
+
+    keep = {
+        pixel
+        for component in sorted(components, key=len, reverse=True)[:count]
+        for pixel in component
+    }
+    cleaned = image.copy()
+    cleaned_pixels = cleaned.load()
+    for y in range(height):
+        for x in range(width):
+            if (x, y) not in keep:
+                cleaned_pixels[x, y] = (255, 255, 255, 0)
+
+    return cleaned
+
+
 def alpha_bbox(image: Image.Image) -> tuple[int, int, int, int] | None:
     return image.getchannel("A").getbbox()
 
@@ -173,6 +227,10 @@ def render(manifest_path: Path, threshold: int, only_tier: int | None) -> dict[s
         raw_frames = [
             transparent_clean_crop(source, box, threshold)
             for box in boxes
+        ]
+        raw_frames = [
+            keep_largest_alpha_components(frame, int(manifest_frame.get("keepLargestComponents", animation.get("keepLargestComponents", 0))))
+            for frame, manifest_frame in zip(raw_frames, frames)
         ]
         bboxes = [alpha_bbox(frame) for frame in raw_frames if alpha_bbox(frame) is not None]
         if not bboxes:
