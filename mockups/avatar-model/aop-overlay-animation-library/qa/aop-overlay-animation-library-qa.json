@@ -2,53 +2,825 @@
   "animations": [
     {
       "id": "peekInspect",
-      "status": "skipped",
-      "reason": "no frames declared"
+      "label": "Peek Inspect",
+      "tier": 1,
+      "playbackMode": "pingPong",
+      "canvas": [
+        96,
+        110
+      ],
+      "status": "rendered",
+      "frames": [
+        {
+          "size": [
+            96,
+            110
+          ],
+          "hasAlpha": true,
+          "transparentCorners": true,
+          "nonEmpty": true,
+          "alphaBounds": [
+            2,
+            2,
+            93,
+            110
+          ],
+          "key": "aop_overlay_peek_inspect_01",
+          "assetName": "AopOverlayPeekInspect01",
+          "path": "mockups/avatar-model/aop-overlay-animation-library/strips/peekInspect/AopOverlayPeekInspect01.png",
+          "source": "mockups/avatar-model/aop-future-animation/aop-edge-companion-operator-v1.png",
+          "sourceBox": [
+            179,
+            366,
+            317,
+            497
+          ],
+          "anchor": {
+            "x": 0.5,
+            "y": 0.92,
+            "meaning": "bottom-center contact point"
+          },
+          "duration": 0.18
+        },
+        {
+          "size": [
+            96,
+            110
+          ],
+          "hasAlpha": true,
+          "transparentCorners": true,
+          "nonEmpty": true,
+          "alphaBounds": [
+            10,
+            0,
+            86,
+            110
+          ],
+          "key": "aop_overlay_peek_inspect_02",
+          "assetName": "AopOverlayPeekInspect02",
+          "path": "mockups/avatar-model/aop-overlay-animation-library/strips/peekInspect/AopOverlayPeekInspect02.png",
+          "source": "mockups/avatar-model/aop-future-animation/aop-edge-companion-operator-v1.png",
+          "sourceBox": [
+            354,
+            365,
+            481,
+            497
+          ],
+          "anchor": {
+            "x": 0.5,
+            "y": 0.92,
+            "meaning": "bottom-center contact point"
+          },
+          "duration": 0.18
+        },
+        {
+          "size": [
+            96,
+            110
+          ],
+          "hasAlpha": true,
+          "transparentCorners": true,
+          "nonEmpty": true,
+          "alphaBounds": [
+            2,
+            1,
+            94,
+            110
+          ],
+          "key": "aop_overlay_peek_inspect_03",
+          "assetName": "AopOverlayPeekInspect03",
+          "path": "mockups/avatar-model/aop-overlay-animation-library/strips/peekInspect/AopOverlayPeekInspect03.png",
+          "source": "mockups/avatar-model/aop-future-animation/aop-edge-companion-operator-v1.png",
+          "sourceBox": [
+            518,
+            366,
+            652,
+            497
+          ],
+          "anchor": {
+            "x": 0.5,
+            "y": 0.92,
+            "meaning": "bottom-center contact point"
+          },
+          "duration": 0.2
+        },
+        {
+          "size": [
+            96,
+            110
+          ],
+          "hasAlpha": true,
+          "transparentCorners": true,
+          "nonEmpty": true,
+          "alphaBounds": [
+            0,
+            3,
+            96,
+            110
+          ],
+          "key": "aop_overlay_peek_inspect_04",
+          "assetName": "AopOverlayPeekInspect04",
+          "path": "mockups/avatar-model/aop-overlay-animation-library/strips/peekInspect/AopOverlayPeekInspect04.png",
+          "source": "mockups/avatar-model/aop-future-animation/aop-edge-companion-operator-v1.png",
+          "sourceBox": [
+            676,
+            368,
+            813,
+            497
+          ],
+          "anchor": {
+            "x": 0.5,
+            "y": 0.92,
+            "meaning": "bottom-center contact point"
+          },
+          "duration": 0.22
+        }
+      ]
     },
     {
       "id": "pointDirect",
-      "status": "skipped",
-      "reason": "no frames declared"
+      "label": "Point Direct",
+      "tier": 1,
+      "playbackMode": "holdLast",
+      "canvas": [
+        99,
+        111
+      ],
+      "status": "rendered",
+      "frames": [
+        {
+          "size": [
+            99,
+            111
+          ],
+          "hasAlpha": true,
+          "transparentCorners": true,
+          "nonEmpty": true,
+          "alphaBounds": [
+            10,
+            0,
+            90,
+            111
+          ],
+          "key": "aop_overlay_point_direct_01",
+          "assetName": "AopOverlayPointDirect01",
+          "path": "mockups/avatar-model/aop-overlay-animation-library/strips/pointDirect/AopOverlayPointDirect01.png",
+          "source": "mockups/avatar-model/aop-future-animation/aop-edge-companion-operator-v1.png",
+          "sourceBox": [
+            1010,
+            363,
+            1153,
+            497
+          ],
+          "anchor": {
+            "x": 0.5,
+            "y": 0.92,
+            "meaning": "bottom-center contact point"
+          },
+          "duration": 0.18
+        },
+        {
+          "size": [
+            99,
+            111
+          ],
+          "hasAlpha": true,
+          "transparentCorners": true,
+          "nonEmpty": true,
+          "alphaBounds": [
+            7,
+            4,
+            92,
+            111
+          ],
+          "key": "aop_overlay_point_direct_02",
+          "assetName": "AopOverlayPointDirect02",
+          "path": "mockups/avatar-model/aop-overlay-animation-library/strips/pointDirect/AopOverlayPointDirect02.png",
+          "source": "mockups/avatar-model/aop-future-animation/aop-edge-companion-operator-v1.png",
+          "sourceBox": [
+            1178,
+            367,
+            1318,
+            498
+          ],
+          "anchor": {
+            "x": 0.5,
+            "y": 0.92,
+            "meaning": "bottom-center contact point"
+          },
+          "duration": 0.2
+        },
+        {
+          "size": [
+            99,
+            111
+          ],
+          "hasAlpha": true,
+          "transparentCorners": true,
+          "nonEmpty": true,
+          "alphaBounds": [
+            0,
+            4,
+            99,
+            111
+          ],
+          "key": "aop_overlay_point_direct_03",
+          "assetName": "AopOverlayPointDirect03",
+          "path": "mockups/avatar-model/aop-overlay-animation-library/strips/pointDirect/AopOverlayPointDirect03.png",
+          "source": "mockups/avatar-model/aop-future-animation/aop-edge-companion-operator-v1.png",
+          "sourceBox": [
+            1006,
+            498,
+            1153,
+            628
+          ],
+          "anchor": {
+            "x": 0.5,
+            "y": 0.92,
+            "meaning": "bottom-center contact point"
+          },
+          "duration": 0.28
+        }
+      ]
     },
     {
       "id": "edgeWalk",
-      "status": "skipped",
-      "reason": "no frames declared"
+      "label": "Edge Walk",
+      "tier": 1,
+      "playbackMode": "loop",
+      "canvas": [
+        69,
+        123
+      ],
+      "status": "rendered",
+      "frames": [
+        {
+          "size": [
+            69,
+            123
+          ],
+          "hasAlpha": true,
+          "transparentCorners": true,
+          "nonEmpty": true,
+          "alphaBounds": [
+            0,
+            1,
+            69,
+            123
+          ],
+          "key": "aop_overlay_edge_walk_01",
+          "assetName": "AopOverlayEdgeWalk01",
+          "path": "mockups/avatar-model/aop-overlay-animation-library/strips/edgeWalk/AopOverlayEdgeWalk01.png",
+          "source": "mockups/avatar-model/aop-future-animation/aop-edge-companion-operator-v1.png",
+          "sourceBox": [
+            186,
+            0,
+            312,
+            132
+          ],
+          "anchor": {
+            "x": 0.5,
+            "y": 0.94,
+            "meaning": "foot contact point"
+          },
+          "duration": 0.14
+        },
+        {
+          "size": [
+            69,
+            123
+          ],
+          "hasAlpha": true,
+          "transparentCorners": true,
+          "nonEmpty": true,
+          "alphaBounds": [
+            3,
+            1,
+            66,
+            123
+          ],
+          "key": "aop_overlay_edge_walk_02",
+          "assetName": "AopOverlayEdgeWalk02",
+          "path": "mockups/avatar-model/aop-overlay-animation-library/strips/edgeWalk/AopOverlayEdgeWalk02.png",
+          "source": "mockups/avatar-model/aop-future-animation/aop-edge-companion-operator-v1.png",
+          "sourceBox": [
+            354,
+            0,
+            484,
+            131
+          ],
+          "anchor": {
+            "x": 0.5,
+            "y": 0.94,
+            "meaning": "foot contact point"
+          },
+          "duration": 0.14
+        },
+        {
+          "size": [
+            69,
+            123
+          ],
+          "hasAlpha": true,
+          "transparentCorners": true,
+          "nonEmpty": true,
+          "alphaBounds": [
+            5,
+            2,
+            64,
+            123
+          ],
+          "key": "aop_overlay_edge_walk_03",
+          "assetName": "AopOverlayEdgeWalk03",
+          "path": "mockups/avatar-model/aop-overlay-animation-library/strips/edgeWalk/AopOverlayEdgeWalk03.png",
+          "source": "mockups/avatar-model/aop-future-animation/aop-edge-companion-operator-v1.png",
+          "sourceBox": [
+            520,
+            0,
+            653,
+            131
+          ],
+          "anchor": {
+            "x": 0.5,
+            "y": 0.94,
+            "meaning": "foot contact point"
+          },
+          "duration": 0.14
+        },
+        {
+          "size": [
+            69,
+            123
+          ],
+          "hasAlpha": true,
+          "transparentCorners": true,
+          "nonEmpty": true,
+          "alphaBounds": [
+            3,
+            2,
+            66,
+            123
+          ],
+          "key": "aop_overlay_edge_walk_04",
+          "assetName": "AopOverlayEdgeWalk04",
+          "path": "mockups/avatar-model/aop-overlay-animation-library/strips/edgeWalk/AopOverlayEdgeWalk04.png",
+          "source": "mockups/avatar-model/aop-future-animation/aop-edge-companion-operator-v1.png",
+          "sourceBox": [
+            682,
+            0,
+            817,
+            131
+          ],
+          "anchor": {
+            "x": 0.5,
+            "y": 0.94,
+            "meaning": "foot contact point"
+          },
+          "duration": 0.14
+        },
+        {
+          "size": [
+            69,
+            123
+          ],
+          "hasAlpha": true,
+          "transparentCorners": true,
+          "nonEmpty": true,
+          "alphaBounds": [
+            6,
+            2,
+            64,
+            123
+          ],
+          "key": "aop_overlay_edge_walk_05",
+          "assetName": "AopOverlayEdgeWalk05",
+          "path": "mockups/avatar-model/aop-overlay-animation-library/strips/edgeWalk/AopOverlayEdgeWalk05.png",
+          "source": "mockups/avatar-model/aop-future-animation/aop-edge-companion-operator-v1.png",
+          "sourceBox": [
+            844,
+            0,
+            981,
+            131
+          ],
+          "anchor": {
+            "x": 0.5,
+            "y": 0.94,
+            "meaning": "foot contact point"
+          },
+          "duration": 0.14
+        },
+        {
+          "size": [
+            69,
+            123
+          ],
+          "hasAlpha": true,
+          "transparentCorners": true,
+          "nonEmpty": true,
+          "alphaBounds": [
+            2,
+            0,
+            67,
+            123
+          ],
+          "key": "aop_overlay_edge_walk_06",
+          "assetName": "AopOverlayEdgeWalk06",
+          "path": "mockups/avatar-model/aop-overlay-animation-library/strips/edgeWalk/AopOverlayEdgeWalk06.png",
+          "source": "mockups/avatar-model/aop-future-animation/aop-edge-companion-operator-v1.png",
+          "sourceBox": [
+            1014,
+            0,
+            1151,
+            132
+          ],
+          "anchor": {
+            "x": 0.5,
+            "y": 0.94,
+            "meaning": "foot contact point"
+          },
+          "duration": 0.14
+        }
+      ]
     },
     {
       "id": "idleEdge",
-      "status": "skipped",
-      "reason": "no frames declared"
+      "label": "Idle Edge",
+      "tier": 1,
+      "playbackMode": "pingPong",
+      "canvas": [
+        65,
+        108
+      ],
+      "status": "rendered",
+      "frames": [
+        {
+          "size": [
+            65,
+            108
+          ],
+          "hasAlpha": true,
+          "transparentCorners": true,
+          "nonEmpty": true,
+          "alphaBounds": [
+            0,
+            0,
+            65,
+            108
+          ],
+          "key": "aop_overlay_idle_edge_01",
+          "assetName": "AopOverlayIdleEdge01",
+          "path": "mockups/avatar-model/aop-overlay-animation-library/strips/idleEdge/AopOverlayIdleEdge01.png",
+          "source": "mockups/avatar-model/aop-future-animation/aop-edge-companion-operator-v1.png",
+          "sourceBox": [
+            183,
+            238,
+            317,
+            368
+          ],
+          "anchor": {
+            "x": 0.5,
+            "y": 0.92,
+            "meaning": "bottom-center contact point"
+          },
+          "duration": 0.8
+        },
+        {
+          "size": [
+            65,
+            108
+          ],
+          "hasAlpha": true,
+          "transparentCorners": true,
+          "nonEmpty": true,
+          "alphaBounds": [
+            2,
+            2,
+            63,
+            108
+          ],
+          "key": "aop_overlay_idle_edge_02",
+          "assetName": "AopOverlayIdleEdge02",
+          "path": "mockups/avatar-model/aop-overlay-animation-library/strips/idleEdge/AopOverlayIdleEdge02.png",
+          "source": "mockups/avatar-model/aop-future-animation/aop-edge-companion-operator-v1.png",
+          "sourceBox": [
+            673,
+            239,
+            812,
+            368
+          ],
+          "anchor": {
+            "x": 0.5,
+            "y": 0.92,
+            "meaning": "bottom-center contact point"
+          },
+          "duration": 0.9
+        },
+        {
+          "size": [
+            65,
+            108
+          ],
+          "hasAlpha": true,
+          "transparentCorners": true,
+          "nonEmpty": true,
+          "alphaBounds": [
+            1,
+            1,
+            64,
+            108
+          ],
+          "key": "aop_overlay_idle_edge_03",
+          "assetName": "AopOverlayIdleEdge03",
+          "path": "mockups/avatar-model/aop-overlay-animation-library/strips/idleEdge/AopOverlayIdleEdge03.png",
+          "source": "mockups/avatar-model/aop-future-animation/aop-edge-companion-operator-v1.png",
+          "sourceBox": [
+            841,
+            239,
+            983,
+            368
+          ],
+          "anchor": {
+            "x": 0.5,
+            "y": 0.92,
+            "meaning": "bottom-center contact point"
+          },
+          "duration": 0.8
+        }
+      ]
     },
     {
       "id": "arrive",
-      "status": "skipped",
-      "reason": "no frames declared"
+      "label": "Arrive",
+      "tier": 1,
+      "playbackMode": "holdLast",
+      "canvas": [
+        111,
+        113
+      ],
+      "status": "rendered",
+      "frames": [
+        {
+          "size": [
+            111,
+            113
+          ],
+          "hasAlpha": true,
+          "transparentCorners": true,
+          "nonEmpty": true,
+          "alphaBounds": [
+            0,
+            32,
+            111,
+            110
+          ],
+          "key": "aop_overlay_arrive_01",
+          "assetName": "AopOverlayArrive01",
+          "path": "mockups/avatar-model/aop-overlay-animation-library/strips/arrive/AopOverlayArrive01.png",
+          "source": "mockups/avatar-model/aop-future-animation/aop-screen-movement-transport-v1.png",
+          "sourceBox": [
+            676,
+            741,
+            828,
+            839
+          ],
+          "anchor": {
+            "x": 0.5,
+            "y": 0.92,
+            "meaning": "landing contact point"
+          },
+          "duration": 0.1
+        },
+        {
+          "size": [
+            111,
+            113
+          ],
+          "hasAlpha": true,
+          "transparentCorners": true,
+          "nonEmpty": true,
+          "alphaBounds": [
+            4,
+            0,
+            107,
+            113
+          ],
+          "key": "aop_overlay_arrive_02",
+          "assetName": "AopOverlayArrive02",
+          "path": "mockups/avatar-model/aop-overlay-animation-library/strips/arrive/AopOverlayArrive02.png",
+          "source": "mockups/avatar-model/aop-future-animation/aop-screen-movement-transport-v1.png",
+          "sourceBox": [
+            835,
+            695,
+            1005,
+            838
+          ],
+          "anchor": {
+            "x": 0.5,
+            "y": 0.92,
+            "meaning": "landing contact point"
+          },
+          "duration": 0.12
+        },
+        {
+          "size": [
+            111,
+            113
+          ],
+          "hasAlpha": true,
+          "transparentCorners": true,
+          "nonEmpty": true,
+          "alphaBounds": [
+            8,
+            1,
+            103,
+            113
+          ],
+          "key": "aop_overlay_arrive_03",
+          "assetName": "AopOverlayArrive03",
+          "path": "mockups/avatar-model/aop-overlay-animation-library/strips/arrive/AopOverlayArrive03.png",
+          "source": "mockups/avatar-model/aop-future-animation/aop-screen-movement-transport-v1.png",
+          "sourceBox": [
+            1020,
+            696,
+            1195,
+            838
+          ],
+          "anchor": {
+            "x": 0.5,
+            "y": 0.92,
+            "meaning": "landing contact point"
+          },
+          "duration": 0.12
+        },
+        {
+          "size": [
+            111,
+            113
+          ],
+          "hasAlpha": true,
+          "transparentCorners": true,
+          "nonEmpty": true,
+          "alphaBounds": [
+            18,
+            9,
+            93,
+            112
+          ],
+          "key": "aop_overlay_arrive_04",
+          "assetName": "AopOverlayArrive04",
+          "path": "mockups/avatar-model/aop-overlay-animation-library/strips/arrive/AopOverlayArrive04.png",
+          "source": "mockups/avatar-model/aop-future-animation/aop-screen-movement-transport-v1.png",
+          "sourceBox": [
+            1205,
+            696,
+            1323,
+            838
+          ],
+          "anchor": {
+            "x": 0.5,
+            "y": 0.92,
+            "meaning": "landing contact point"
+          },
+          "duration": 0.18
+        }
+      ]
     },
     {
       "id": "exit",
-      "status": "skipped",
-      "reason": "no frames declared"
-    },
-    {
-      "id": "jumpDrop",
-      "status": "skipped",
-      "reason": "no frames declared"
-    },
-    {
-      "id": "climb",
-      "status": "skipped",
-      "reason": "no frames declared"
-    },
-    {
-      "id": "teleportPhase",
-      "status": "skipped",
-      "reason": "no frames declared"
-    },
-    {
-      "id": "screenTraverse",
-      "status": "skipped",
-      "reason": "no frames declared"
+      "label": "Exit",
+      "tier": 1,
+      "playbackMode": "oneShot",
+      "canvas": [
+        111,
+        113
+      ],
+      "status": "rendered",
+      "frames": [
+        {
+          "size": [
+            111,
+            113
+          ],
+          "hasAlpha": true,
+          "transparentCorners": true,
+          "nonEmpty": true,
+          "alphaBounds": [
+            28,
+            10,
+            84,
+            112
+          ],
+          "key": "aop_overlay_exit_01",
+          "assetName": "AopOverlayExit01",
+          "path": "mockups/avatar-model/aop-overlay-animation-library/strips/exit/AopOverlayExit01.png",
+          "source": "mockups/avatar-model/aop-future-animation/aop-screen-movement-transport-v1.png",
+          "sourceBox": [
+            1355,
+            696,
+            1460,
+            838
+          ],
+          "anchor": {
+            "x": 0.5,
+            "y": 0.92,
+            "meaning": "exit contact point"
+          },
+          "duration": 0.12
+        },
+        {
+          "size": [
+            111,
+            113
+          ],
+          "hasAlpha": true,
+          "transparentCorners": true,
+          "nonEmpty": true,
+          "alphaBounds": [
+            18,
+            9,
+            93,
+            112
+          ],
+          "key": "aop_overlay_exit_02",
+          "assetName": "AopOverlayExit02",
+          "path": "mockups/avatar-model/aop-overlay-animation-library/strips/exit/AopOverlayExit02.png",
+          "source": "mockups/avatar-model/aop-future-animation/aop-screen-movement-transport-v1.png",
+          "sourceBox": [
+            1205,
+            696,
+            1323,
+            838
+          ],
+          "anchor": {
+            "x": 0.5,
+            "y": 0.92,
+            "meaning": "exit contact point"
+          },
+          "duration": 0.12
+        },
+        {
+          "size": [
+            111,
+            113
+          ],
+          "hasAlpha": true,
+          "transparentCorners": true,
+          "nonEmpty": true,
+          "alphaBounds": [
+            4,
+            0,
+            107,
+            113
+          ],
+          "key": "aop_overlay_exit_03",
+          "assetName": "AopOverlayExit03",
+          "path": "mockups/avatar-model/aop-overlay-animation-library/strips/exit/AopOverlayExit03.png",
+          "source": "mockups/avatar-model/aop-future-animation/aop-screen-movement-transport-v1.png",
+          "sourceBox": [
+            835,
+            695,
+            1005,
+            838
+          ],
+          "anchor": {
+            "x": 0.5,
+            "y": 0.92,
+            "meaning": "exit contact point"
+          },
+          "duration": 0.1
+        },
+        {
+          "size": [
+            111,
+            113
+          ],
+          "hasAlpha": true,
+          "transparentCorners": true,
+          "nonEmpty": true,
+          "alphaBounds": [
+            0,
+            32,
+            111,
+            110
+          ],
+          "key": "aop_overlay_exit_04",
+          "assetName": "AopOverlayExit04",
+          "path": "mockups/avatar-model/aop-overlay-animation-library/strips/exit/AopOverlayExit04.png",
+          "source": "mockups/avatar-model/aop-future-animation/aop-screen-movement-transport-v1.png",
+          "sourceBox": [
+            676,
+            741,
+            828,
+            839
+          ],
+          "anchor": {
+            "x": 0.5,
+            "y": 0.92,
+            "meaning": "exit contact point"
+          },
+          "duration": 0.1
+        }
+      ]
     }
   ]
 }
