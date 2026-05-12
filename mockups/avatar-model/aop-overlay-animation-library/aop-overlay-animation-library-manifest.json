@@ -20,7 +20,7 @@
         "y": 0.92,
         "meaning": "bottom-center contact point"
       },
-      "promoteToApp": true,
+      "promoteToApp": false,
       "frames": [
         {
           "key": "aop_overlay_peek_inspect_01",
@@ -64,7 +64,7 @@
         "y": 0.92,
         "meaning": "bottom-center contact point"
       },
-      "promoteToApp": true,
+      "promoteToApp": false,
       "frames": [
         {
           "key": "aop_overlay_point_direct_01",
@@ -197,7 +197,7 @@
         "y": 0.92,
         "meaning": "landing contact point"
       },
-      "promoteToApp": true,
+      "promoteToApp": false,
       "frames": [
         {
           "key": "aop_overlay_arrive_01",
@@ -241,7 +241,7 @@
         "y": 0.92,
         "meaning": "exit contact point"
       },
-      "promoteToApp": true,
+      "promoteToApp": false,
       "frames": [
         {
           "key": "aop_overlay_exit_01",
