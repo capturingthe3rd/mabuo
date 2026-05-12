@@ -46,6 +46,22 @@ def validate_crop_box(box: Any, image: Image.Image, animation_id: str, frame_ind
     return box
 
 
+def validate_anchor(anchor: Any, animation_id: str, frame_index: int | None = None) -> dict[str, Any]:
+    label = f"{animation_id} frame {frame_index}" if frame_index is not None else animation_id
+    if not isinstance(anchor, dict):
+        raise ValueError(f"{label} has invalid anchor {anchor!r}; expected object")
+
+    x = anchor.get("x")
+    y = anchor.get("y")
+    if not isinstance(x, int | float) or not isinstance(y, int | float):
+        raise ValueError(f"{label} anchor must include numeric x and y values")
+
+    if not 0 <= float(x) <= 1 or not 0 <= float(y) <= 1:
+        raise ValueError(f"{label} anchor must be normalized between 0 and 1, got x={x!r} y={y!r}")
+
+    return anchor
+
+
 def transparent_clean_crop(image: Image.Image, box: list[int], threshold: int) -> Image.Image:
     crop = image.crop(tuple(box)).convert("RGBA")
     pixels = crop.load()
@@ -141,8 +157,13 @@ def render(manifest_path: Path, threshold: int, only_tier: int | None) -> dict[s
             continue
 
         source = sources[animation["source"]]
+        validate_anchor(animation["anchor"], animation["id"])
         boxes = [
             validate_crop_box(frame.get("box"), source, animation["id"], index)
+            for index, frame in enumerate(frames, start=1)
+        ]
+        anchors = [
+            validate_anchor(anchor_for_frame(animation, frame), animation["id"], index)
             for index, frame in enumerate(frames, start=1)
         ]
         raw_frames = [
@@ -168,7 +189,7 @@ def render(manifest_path: Path, threshold: int, only_tier: int | None) -> dict[s
         qa_frames = []
         for index, frame in enumerate(raw_frames, start=1):
             manifest_frame = frames[index - 1]
-            normalized = normalize_to_canvas(frame, canvas, anchor_for_frame(animation, manifest_frame))
+            normalized = normalize_to_canvas(frame, canvas, anchors[index - 1])
             name = frames[index - 1].get("assetName", asset_name(animation["id"], index))
             out_path = strip_dir / f"{name}.png"
             normalized.save(out_path)
@@ -179,7 +200,7 @@ def render(manifest_path: Path, threshold: int, only_tier: int | None) -> dict[s
                 "path": portable_path(out_path, root),
                 "source": manifest["sources"][animation["source"]],
                 "sourceBox": boxes[index - 1],
-                "anchor": anchor_for_frame(animation, manifest_frame),
+                "anchor": anchors[index - 1],
                 "duration": manifest_frame.get("duration", animation["defaultFrameDuration"])
             })
             qa_frames.append(quality)

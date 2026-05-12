@@ -67,7 +67,9 @@ def build() -> Path:
             tiny_loop_items.append(f'<img src="{uri}" alt="{frame["assetName"]} tiny scale">')
 
         frame_count = max(1, len(loop_items))
-        duration = qa_item.get("frames", [{}])[0].get("duration", 0.18) if qa_item.get("frames") else 0.18
+        durations = [frame.get("duration", animation["defaultFrameDuration"]) for frame in qa_item.get("frames", [])]
+        duration_payload = json.dumps(durations or [animation["defaultFrameDuration"]])
+        playback_mode = animation["playbackMode"]
 
         sections.append(f"""
           <section class="strip tier-{animation['tier']}">
@@ -81,15 +83,15 @@ def build() -> Path:
             <div class="scale-row">
               <div>
                 <p>Large loop</p>
-                <div class="loop animation-player large" data-frame-count="{frame_count}" data-duration="{duration}">{''.join(loop_items) or '<p class="empty">No loop frames yet.</p>'}</div>
+                <div class="loop animation-player large" data-frame-count="{frame_count}" data-durations='{duration_payload}' data-playback-mode="{playback_mode}">{''.join(loop_items) or '<p class="empty">No loop frames yet.</p>'}</div>
               </div>
               <div>
                 <p>App overlay size</p>
-                <div class="loop animation-player app-scale" data-frame-count="{frame_count}" data-duration="{duration}">{''.join(app_loop_items) or '<p class="empty">No loop frames yet.</p>'}</div>
+                <div class="loop animation-player app-scale" data-frame-count="{frame_count}" data-durations='{duration_payload}' data-playback-mode="{playback_mode}">{''.join(app_loop_items) or '<p class="empty">No loop frames yet.</p>'}</div>
               </div>
               <div>
                 <p>Tiny dashboard size</p>
-                <div class="loop animation-player tiny-scale" data-frame-count="{frame_count}" data-duration="{duration}">{''.join(tiny_loop_items) or '<p class="empty">No loop frames yet.</p>'}</div>
+                <div class="loop animation-player tiny-scale" data-frame-count="{frame_count}" data-durations='{duration_payload}' data-playback-mode="{playback_mode}">{''.join(tiny_loop_items) or '<p class="empty">No loop frames yet.</p>'}</div>
               </div>
             </div>
             <div class="frames">{''.join(frame_items) or '<p class="empty">No frames declared yet.</p>'}</div>
@@ -275,18 +277,48 @@ def build() -> Path:
       if (frames.length === 0) return;
 
       let index = 0;
-      const duration = Math.max(80, Number(player.dataset.duration || 0.18) * 1000);
+      let direction = 1;
+      const mode = player.dataset.playbackMode || 'loop';
+      const durations = JSON.parse(player.dataset.durations || '[0.18]').map((duration) => Math.max(80, Number(duration || 0.18) * 1000));
 
       const render = () => {{
         frames.forEach((frame, frameIndex) => {{
           frame.classList.toggle('is-active', frameIndex === index);
         }});
+      }};
+
+      const advance = () => {{
+        if (frames.length <= 1) return;
+
+        if (mode === 'pingPong') {{
+          if (index === frames.length - 1) direction = -1;
+          if (index === 0) direction = 1;
+          index += direction;
+          return;
+        }}
+
+        if (mode === 'oneShot' || mode === 'holdLast') {{
+          index = Math.min(index + 1, frames.length - 1);
+          return;
+        }}
+
         index = (index + 1) % frames.length;
+      }};
+
+      const schedule = () => {{
+        const delay = durations[Math.min(index, durations.length - 1)] || durations[0];
+        window.setTimeout(() => {{
+          advance();
+          render();
+          if (!(mode === 'oneShot' && index === frames.length - 1)) {{
+            schedule();
+          }}
+        }}, delay);
       }};
 
       render();
       if (frames.length > 1) {{
-        window.setInterval(render, duration);
+        schedule();
       }}
     }});
   </script>
