@@ -52,6 +52,36 @@ final class AopOverlayStateTests: XCTestCase {
         XCTAssertNil(state.expiresAt)
         XCTAssertEqual(state.priority, .quiet)
         XCTAssertEqual(state.lastEvent, .idle)
+        XCTAssertNil(state.animation)
+    }
+
+    func testTodayPageChangeUsesCleanIdleOverlayAnimation() {
+        var state = AopOverlayState()
+
+        state.react(to: .pageChanged(.today), now: start)
+
+        XCTAssertEqual(state.pose, .idle)
+        XCTAssertEqual(state.animation, .idleEdge)
+    }
+
+    func testWorkoutStartedUsesCleanMovementOverlayAnimation() {
+        var state = AopOverlayState()
+
+        state.react(to: .workoutStarted(title: "Push Day"), now: start)
+
+        XCTAssertEqual(state.pose, .strengthTraining)
+        XCTAssertEqual(state.animation, .edgeWalk)
+    }
+
+    func testAnchoredPresenceClearsTransientOverlayAnimation() {
+        var state = AopOverlayState()
+
+        state.react(to: .workoutStarted(title: "Push Day"), now: start)
+        state.setAnchoredPresenceVisible(true)
+
+        XCTAssertEqual(state.pose, .idle)
+        XCTAssertNil(state.animation)
+        XCTAssertTrue(state.isAnchoredPresenceVisible)
     }
 
     func testHigherPriorityEventOverridesActiveLowerPriorityEvent() {

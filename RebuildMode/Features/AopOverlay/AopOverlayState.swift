@@ -56,6 +56,7 @@ struct AopOverlayState: Equatable {
     static let defaultEventTTL: TimeInterval = 4
 
     var pose: AvatarPose = .idle
+    var animation: AopOverlayAnimation?
     var edge: AopOverlayEdge = .topTrailing
     var bubble: String?
     var blocksPrimaryControls = false
@@ -89,6 +90,7 @@ struct AopOverlayState: Equatable {
             apply(
                 event: event,
                 pose: pose(for: page),
+                animation: animation(for: event),
                 edge: edge(for: page),
                 bubble: bubble(for: page),
                 priority: .low,
@@ -181,6 +183,7 @@ struct AopOverlayState: Equatable {
             apply(
                 event: event,
                 pose: .strengthTraining,
+                animation: animation(for: event),
                 edge: .topTrailing,
                 bubble: "\(workoutTitle) started. Clean reps first.",
                 priority: .high,
@@ -267,12 +270,14 @@ struct AopOverlayState: Equatable {
     private mutating func apply(
         event: AopOverlayEvent,
         pose: AvatarPose,
+        animation: AopOverlayAnimation? = nil,
         edge: AopOverlayEdge,
         bubble: String?,
         priority: AopOverlayEventPriority,
         now: Date
     ) {
         self.pose = pose
+        self.animation = animation
         self.edge = edge
         self.bubble = bubble
         self.priority = priority
@@ -283,6 +288,7 @@ struct AopOverlayState: Equatable {
 
     private mutating func clearToQuietIdle() {
         pose = .idle
+        animation = nil
         edge = .topTrailing
         bubble = nil
         priority = .quiet
@@ -320,6 +326,33 @@ struct AopOverlayState: Equatable {
     private func bubble(for page: AopOverlayPage) -> String? {
         switch page {
         case .today, .meals, .workouts, .coach, .progress, .avatar:
+            return nil
+        }
+    }
+
+    private func animation(for event: AopOverlayEvent) -> AopOverlayAnimation? {
+        switch event {
+        case .pageChanged(.today):
+            return .idleEdge
+        case .workoutStarted:
+            return .edgeWalk
+        case .idle,
+            .pageChanged,
+            .questCompleted,
+            .mealReminder,
+            .mealPhotoSelected,
+            .mealPhotoAnalyzing,
+            .mealAwarded,
+            .recoveryWarning,
+            .recoveryQueued,
+            .habitQueued,
+            .nextWorkout,
+            .workoutCompleted,
+            .streakChanged,
+            .coachBriefReady,
+            .coachCommandOpened,
+            .unlockEarned,
+            .formAdvanced:
             return nil
         }
     }

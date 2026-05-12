@@ -10,6 +10,7 @@ struct AopOverlayView: View {
         GeometryReader { proxy in
             let edge = edgeOverride ?? state.edge
             let position = position(for: edge, in: proxy.size)
+            let animationDefinition = state.animation.map(AopOverlayAnimationDefinition.definition)
 
             ZStack(alignment: .topLeading) {
                 if let bubble = state.bubble {
@@ -30,8 +31,9 @@ struct AopOverlayView: View {
                 }
 
                 AnimatedAopOverlayFrame(
-                    frameNames: state.pose.animationFrameNames,
-                    frameDuration: state.pose.frameDuration,
+                    animationDefinition: animationDefinition,
+                    fallbackFrameNames: state.pose.animationFrameNames,
+                    fallbackFrameDuration: state.pose.frameDuration,
                     isAnimationEnabled: !reduceMotion
                 )
                 .frame(width: 72, height: 72)
@@ -76,8 +78,9 @@ struct AopOverlayView: View {
 }
 
 private struct AnimatedAopOverlayFrame: View {
-    let frameNames: [String]
-    let frameDuration: TimeInterval
+    let animationDefinition: AopOverlayAnimationDefinition?
+    let fallbackFrameNames: [String]
+    let fallbackFrameDuration: TimeInterval
     let isAnimationEnabled: Bool
 
     var body: some View {
@@ -90,11 +93,16 @@ private struct AnimatedAopOverlayFrame: View {
     }
 
     private func frameName(at date: Date) -> String {
+        if let animationDefinition {
+            return animationDefinition.frameName(at: date, reduceMotion: !isAnimationEnabled)
+        }
+
+        let frameNames = fallbackFrameNames
         guard isAnimationEnabled, frameNames.count > 1 else {
             return frameNames.first ?? "AopIdleFront"
         }
 
-        let duration = max(frameDuration, 0.1)
+        let duration = max(fallbackFrameDuration, 0.1)
         let frameIndex = Int(date.timeIntervalSinceReferenceDate / duration) % frameNames.count
         return frameNames[frameIndex]
     }
