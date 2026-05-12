@@ -62,6 +62,18 @@ final class AopOverlayStateTests: XCTestCase {
 
         XCTAssertEqual(state.pose, .idle)
         XCTAssertEqual(state.animation, .idleEdge)
+        XCTAssertNil(state.expiresAt)
+        XCTAssertTrue(state.isVisuallyActive)
+    }
+
+    func testPageChangeIdleCompanionDoesNotExpire() {
+        var state = AopOverlayState()
+
+        state.react(to: .pageChanged(.progress), now: start)
+        state.tick(now: start.addingTimeInterval(AopOverlayState.defaultEventTTL + 10))
+
+        XCTAssertEqual(state.animation, .idleEdge)
+        XCTAssertTrue(state.isVisuallyActive)
     }
 
     func testWorkoutStartedUsesCleanMovementOverlayAnimation() {
@@ -169,7 +181,7 @@ final class AopOverlayStateTests: XCTestCase {
 
         XCTAssertEqual(coachState.pose, .coach)
         XCTAssertEqual(coachState.edge, .bottomTrailing)
-        XCTAssertEqual(coachState.bubble, "Coach command open. Pick the next move.")
+        XCTAssertEqual(coachState.bubble, "AI Aop open. Pick the next move.")
         XCTAssertFalse(coachState.blocksPrimaryControls)
     }
 
@@ -236,5 +248,31 @@ final class AopOverlayStateTests: XCTestCase {
             XCTAssertTrue(AopOverlayEdge.allCases.contains(state.edge), "\(event) used an unsupported edge")
             XCTAssertFalse(state.blocksPrimaryControls, "\(event) should not block primary controls")
         }
+    }
+
+    func testAopOverlayPositionsKeepAvatarFullyOnScreen() {
+        let iPhone15ProMaxSize = CGSize(width: 430, height: 932)
+        let avatarSize = AopOverlayView.avatarSize
+        let halfAvatar = avatarSize / 2
+
+        for edge in AopOverlayEdge.allCases {
+            let position = AopOverlayView.avatarPosition(for: edge, in: iPhone15ProMaxSize)
+
+            XCTAssertGreaterThanOrEqual(position.x - halfAvatar, 0, "\(edge) clips off the leading edge")
+            XCTAssertLessThanOrEqual(position.x + halfAvatar, iPhone15ProMaxSize.width, "\(edge) clips off the trailing edge")
+            XCTAssertGreaterThanOrEqual(position.y - halfAvatar, 0, "\(edge) clips above the screen")
+            XCTAssertLessThanOrEqual(position.y + halfAvatar, iPhone15ProMaxSize.height, "\(edge) clips below the screen")
+        }
+    }
+
+    func testQuietPageChangeKeepsAopVisibleAsCompanion() {
+        var state = AopOverlayState()
+        state.react(to: .pageChanged(.today), now: start)
+
+        XCTAssertTrue(state.isVisuallyActive)
+
+        state.react(to: .coachCommandOpened, now: start.addingTimeInterval(AopOverlayState.defaultEventTTL + 1))
+
+        XCTAssertTrue(state.isVisuallyActive)
     }
 }

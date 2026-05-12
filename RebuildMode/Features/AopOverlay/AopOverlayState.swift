@@ -65,6 +65,10 @@ struct AopOverlayState: Equatable {
     var lastEvent: AopOverlayEvent = .idle
     var isAnchoredPresenceVisible = false
 
+    var isVisuallyActive: Bool {
+        animation != nil || bubble != nil || priority >= .normal
+    }
+
     mutating func setAnchoredPresenceVisible(_ isVisible: Bool) {
         isAnchoredPresenceVisible = isVisible
         if isVisible {
@@ -94,6 +98,7 @@ struct AopOverlayState: Equatable {
                 edge: edge(for: page),
                 bubble: bubble(for: page),
                 priority: .low,
+                duration: animation(for: event) == nil ? Self.defaultEventTTL : nil,
                 now: now
             )
         case let .questCompleted(stat, xp):
@@ -222,7 +227,7 @@ struct AopOverlayState: Equatable {
                 event: event,
                 pose: .coach,
                 edge: .bottomTrailing,
-                bubble: "Coach command open. Pick the next move.",
+                bubble: "AI Aop open. Pick the next move.",
                 priority: .normal,
                 now: now
             )
@@ -274,6 +279,7 @@ struct AopOverlayState: Equatable {
         edge: AopOverlayEdge,
         bubble: String?,
         priority: AopOverlayEventPriority,
+        duration: TimeInterval? = Self.defaultEventTTL,
         now: Date
     ) {
         self.pose = pose
@@ -281,7 +287,7 @@ struct AopOverlayState: Equatable {
         self.edge = edge
         self.bubble = bubble
         self.priority = priority
-        self.expiresAt = now.addingTimeInterval(Self.defaultEventTTL)
+        self.expiresAt = duration.map { now.addingTimeInterval($0) }
         self.lastEvent = event
         blocksPrimaryControls = false
     }
@@ -332,12 +338,11 @@ struct AopOverlayState: Equatable {
 
     private func animation(for event: AopOverlayEvent) -> AopOverlayAnimation? {
         switch event {
-        case .pageChanged(.today):
+        case .pageChanged:
             return .idleEdge
         case .workoutStarted:
             return .edgeWalk
         case .idle,
-            .pageChanged,
             .questCompleted,
             .mealReminder,
             .mealPhotoSelected,

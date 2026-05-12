@@ -3,6 +3,8 @@ import SwiftUI
 struct AopOverlayView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    static let avatarSize: CGFloat = 72
+
     let state: AopOverlayState
     var edgeOverride: AopOverlayEdge?
 
@@ -36,7 +38,7 @@ struct AopOverlayView: View {
                     fallbackFrameDuration: state.pose.frameDuration,
                     isAnimationEnabled: !reduceMotion
                 )
-                .frame(width: 72, height: 72)
+                .frame(width: Self.avatarSize, height: Self.avatarSize)
                 .position(position)
             }
             .allowsHitTesting(false)
@@ -45,23 +47,33 @@ struct AopOverlayView: View {
     }
 
     private func position(for edge: AopOverlayEdge, in size: CGSize) -> CGPoint {
-        let inset: CGFloat = 42
+        Self.avatarPosition(for: edge, in: size)
+    }
+
+    static func avatarPosition(
+        for edge: AopOverlayEdge,
+        in size: CGSize,
+        avatarSize: CGFloat = avatarSize
+    ) -> CGPoint {
+        let sideInset = (avatarSize / 2) + 10
+        let topY: CGFloat = 124
+        let bottomY = max(100, size.height - 126)
 
         switch edge {
         case .topLeading:
-            return CGPoint(x: inset, y: 124)
+            return CGPoint(x: sideInset, y: topY)
         case .topTrailing:
-            return CGPoint(x: size.width - inset, y: 124)
+            return CGPoint(x: size.width - sideInset, y: topY)
         case .midLeading:
-            return CGPoint(x: inset, y: size.height * 0.56)
+            return CGPoint(x: sideInset, y: size.height * 0.56)
         case .midTrailing:
-            return CGPoint(x: size.width - inset, y: size.height * 0.56)
+            return CGPoint(x: size.width - sideInset, y: size.height * 0.56)
         case .bottomLeading:
-            return CGPoint(x: inset, y: max(100, size.height - 126))
+            return CGPoint(x: sideInset, y: bottomY)
         case .bottomCenter:
             return CGPoint(x: size.width / 2, y: max(100, size.height - 92))
         case .bottomTrailing:
-            return CGPoint(x: size.width - inset, y: max(100, size.height - 126))
+            return CGPoint(x: size.width - sideInset, y: bottomY)
         }
     }
 
