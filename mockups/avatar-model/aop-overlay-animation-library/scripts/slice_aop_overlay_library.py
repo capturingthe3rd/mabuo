@@ -83,7 +83,11 @@ def transparent_clean_crop(image: Image.Image, box: list[int], threshold: int) -
 
         visited.add((x, y))
         r, g, b, _ = pixels[x, y]
-        if r < threshold or g < threshold or b < threshold:
+        channel_spread = max(r, g, b) - min(r, g, b)
+        average = (r + g + b) / 3
+        is_near_white = r >= threshold and g >= threshold and b >= threshold
+        is_sheet_gray = channel_spread <= 18 and average >= 120
+        if not is_near_white and not is_sheet_gray:
             continue
 
         pixels[x, y] = (255, 255, 255, 0)
