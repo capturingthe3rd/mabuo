@@ -94,13 +94,14 @@ struct AopOverlayAnimationDefinition: Codable, Equatable {
         }
     }
 
-    func frameName(at date: Date, reduceMotion: Bool) -> String {
+    func frameName(at date: Date, reduceMotion: Bool, startedAt: Date? = nil) -> String {
         guard reduceMotion == false, frameNames.count > 1 else {
             return frameNames.first ?? fallbackPose.assetName
         }
 
         let duration = max(defaultFrameDuration, 0.1)
-        let rawIndex = Int(date.timeIntervalSinceReferenceDate / duration)
+        let elapsedTime = max(0, date.timeIntervalSince(startedAt ?? Date(timeIntervalSinceReferenceDate: 0)))
+        let rawIndex = Int(elapsedTime / duration)
 
         switch playbackMode {
         case .loop:

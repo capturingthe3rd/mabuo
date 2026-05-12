@@ -64,4 +64,26 @@ final class AopOverlayAnimationTests: XCTestCase {
             "AopOverlayIdleEdge01"
         ])
     }
+
+    func testOneShotPlaybackUsesAnimationStartTime() {
+        let definition = AopOverlayAnimationDefinition(
+            animation: .arrive,
+            label: "Arrive",
+            frameNames: ["Arrive01", "Arrive02", "Arrive03"],
+            defaultFrameDuration: 0.2,
+            playbackMode: .oneShot,
+            anchor: AopOverlayAnchor(x: 0.5, y: 0.9, meaning: "test anchor"),
+            fallbackPose: .idle
+        )
+        let startedAt = Date(timeIntervalSinceReferenceDate: 100)
+
+        XCTAssertEqual(
+            definition.frameName(at: startedAt.addingTimeInterval(0.1), reduceMotion: false, startedAt: startedAt),
+            "Arrive01"
+        )
+        XCTAssertEqual(
+            definition.frameName(at: startedAt.addingTimeInterval(0.4), reduceMotion: false, startedAt: startedAt),
+            "Arrive03"
+        )
+    }
 }

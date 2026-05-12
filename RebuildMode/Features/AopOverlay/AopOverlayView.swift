@@ -83,6 +83,8 @@ private struct AnimatedAopOverlayFrame: View {
     let fallbackFrameDuration: TimeInterval
     let isAnimationEnabled: Bool
 
+    @State private var animationStartedAt = Date()
+
     var body: some View {
         TimelineView(.animation) { context in
             Image(frameName(at: context.date))
@@ -90,11 +92,21 @@ private struct AnimatedAopOverlayFrame: View {
                 .scaledToFit()
                 .shadow(color: .black.opacity(0.28), radius: 10, y: 7)
         }
+        .onAppear {
+            animationStartedAt = Date()
+        }
+        .onChange(of: animationDefinition?.animation) { _, _ in
+            animationStartedAt = Date()
+        }
     }
 
     private func frameName(at date: Date) -> String {
         if let animationDefinition {
-            return animationDefinition.frameName(at: date, reduceMotion: !isAnimationEnabled)
+            return animationDefinition.frameName(
+                at: date,
+                reduceMotion: !isAnimationEnabled,
+                startedAt: animationStartedAt
+            )
         }
 
         let frameNames = fallbackFrameNames
