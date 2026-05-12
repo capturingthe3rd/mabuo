@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "sources": {
+    "edgeCompanionOperator": "mockups/avatar-model/aop-future-animation/aop-edge-companion-operator-v1.png",
+    "screenMovementTransport": "mockups/avatar-model/aop-future-animation/aop-screen-movement-transport-v1.png"
+  },
+  "outputRoot": "mockups/avatar-model/aop-overlay-animation-library/strips",
+  "preview": "mockups/avatar-model/aop-overlay-animation-library/previews/aop-overlay-animation-library-preview.html",
+  "qaReport": "mockups/avatar-model/aop-overlay-animation-library/qa/aop-overlay-animation-library-qa.json",
+  "animations": [
+    {
+      "id": "peekInspect",
+      "label": "Peek Inspect",
+      "tier": 1,
+      "source": "edgeCompanionOperator",
+      "playbackMode": "pingPong",
+      "defaultFrameDuration": 0.18,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.92,
+        "meaning": "bottom-center contact point"
+      },
+      "promoteToApp": true,
+      "frames": []
+    },
+    {
+      "id": "pointDirect",
+      "label": "Point Direct",
+      "tier": 1,
+      "source": "edgeCompanionOperator",
+      "playbackMode": "holdLast",
+      "defaultFrameDuration": 0.2,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.92,
+        "meaning": "bottom-center contact point"
+      },
+      "promoteToApp": true,
+      "frames": []
+    },
+    {
+      "id": "edgeWalk",
+      "label": "Edge Walk",
+      "tier": 1,
+      "source": "edgeCompanionOperator",
+      "playbackMode": "loop",
+      "defaultFrameDuration": 0.14,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.94,
+        "meaning": "foot contact point"
+      },
+      "promoteToApp": true,
+      "frames": []
+    },
+    {
+      "id": "idleEdge",
+      "label": "Idle Edge",
+      "tier": 1,
+      "source": "edgeCompanionOperator",
+      "playbackMode": "pingPong",
+      "defaultFrameDuration": 0.8,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.92,
+        "meaning": "bottom-center contact point"
+      },
+      "promoteToApp": true,
+      "frames": []
+    },
+    {
+      "id": "arrive",
+      "label": "Arrive",
+      "tier": 1,
+      "source": "screenMovementTransport",
+      "playbackMode": "holdLast",
+      "defaultFrameDuration": 0.12,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.92,
+        "meaning": "landing contact point"
+      },
+      "promoteToApp": true,
+      "frames": []
+    },
+    {
+      "id": "exit",
+      "label": "Exit",
+      "tier": 1,
+      "source": "screenMovementTransport",
+      "playbackMode": "oneShot",
+      "defaultFrameDuration": 0.12,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.92,
+        "meaning": "exit contact point"
+      },
+      "promoteToApp": true,
+      "frames": []
+    },
+    {
+      "id": "jumpDrop",
+      "label": "Jump Drop",
+      "tier": 2,
+      "source": "screenMovementTransport",
+      "playbackMode": "oneShot",
+      "defaultFrameDuration": 0.11,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.94,
+        "meaning": "landing contact point"
+      },
+      "promoteToApp": false,
+      "frames": []
+    },
+    {
+      "id": "climb",
+      "label": "Climb",
+      "tier": 2,
+      "source": "screenMovementTransport",
+      "playbackMode": "loop",
+      "defaultFrameDuration": 0.16,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.88,
+        "meaning": "body center along vertical surface"
+      },
+      "promoteToApp": false,
+      "frames": []
+    },
+    {
+      "id": "teleportPhase",
+      "label": "Teleport Phase",
+      "tier": 2,
+      "source": "screenMovementTransport",
+      "playbackMode": "oneShot",
+      "defaultFrameDuration": 0.1,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.92,
+        "meaning": "arrival contact point"
+      },
+      "promoteToApp": false,
+      "frames": []
+    },
+    {
+      "id": "screenTraverse",
+      "label": "Screen Traverse",
+      "tier": 2,
+      "source": "screenMovementTransport",
+      "playbackMode": "loop",
+      "defaultFrameDuration": 0.13,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.92,
+        "meaning": "movement contact point"
+      },
+      "promoteToApp": false,
+      "frames": []
+    }
+  ]
+}
