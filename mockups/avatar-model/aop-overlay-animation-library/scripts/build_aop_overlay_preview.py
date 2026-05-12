@@ -2,8 +2,11 @@
 from __future__ import annotations
 
 import base64
+import io
 import json
 from pathlib import Path
+
+from PIL import Image
 
 
 def repo_root() -> Path:
@@ -13,6 +16,18 @@ def repo_root() -> Path:
 def data_uri(path: Path) -> str:
     raw = path.read_bytes()
     return "data:image/png;base64," + base64.b64encode(raw).decode("ascii")
+
+
+def image_data_uri(image: Image.Image) -> str:
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+
+
+def source_crop_uri(root: Path, frame: dict) -> str:
+    source = Image.open(root / frame["source"]).convert("RGB")
+    crop = source.crop(tuple(frame["sourceBox"]))
+    return image_data_uri(crop)
 
 
 def build() -> Path:
@@ -28,18 +43,31 @@ def build() -> Path:
         qa_item = qa_by_id.get(animation["id"], {"status": "missing", "frames": []})
         frame_items = []
         loop_items = []
+        app_loop_items = []
+        tiny_loop_items = []
 
         for frame in qa_item.get("frames", []):
             frame_path = root / frame["path"]
             warning = "" if frame["transparentCorners"] and frame["nonEmpty"] else "<strong>QA warning</strong>"
             uri = data_uri(frame_path)
+            crop_uri = source_crop_uri(root, frame)
             frame_items.append(f"""
               <figure>
-                <img src="{uri}" alt="{frame['assetName']}">
+                <div class="source-crop">
+                  <img src="{crop_uri}" alt="{frame['assetName']} source crop">
+                </div>
+                <div class="transparent-frame">
+                  <img src="{uri}" alt="{frame['assetName']} transparent frame">
+                </div>
                 <figcaption>{frame['assetName']}<br>{frame['size'][0]}x{frame['size'][1]} {warning}</figcaption>
               </figure>
             """)
             loop_items.append(f'<img src="{uri}" alt="{frame["assetName"]}">')
+            app_loop_items.append(f'<img src="{uri}" alt="{frame["assetName"]} app scale">')
+            tiny_loop_items.append(f'<img src="{uri}" alt="{frame["assetName"]} tiny scale">')
+
+        frame_count = max(1, len(loop_items))
+        duration = qa_item.get("frames", [{}])[0].get("duration", 0.18) if qa_item.get("frames") else 0.18
 
         sections.append(f"""
           <section class="strip tier-{animation['tier']}">
@@ -50,7 +78,20 @@ def build() -> Path:
               </div>
               <span>{qa_item.get('status', 'missing')}</span>
             </header>
-            <div class="loop" style="--count:{max(1, len(loop_items))}">{''.join(loop_items) or '<p class="empty">No loop frames yet.</p>'}</div>
+            <div class="scale-row">
+              <div>
+                <p>Large loop</p>
+                <div class="loop animation-player large" data-frame-count="{frame_count}" data-duration="{duration}">{''.join(loop_items) or '<p class="empty">No loop frames yet.</p>'}</div>
+              </div>
+              <div>
+                <p>App overlay size</p>
+                <div class="loop animation-player app-scale" data-frame-count="{frame_count}" data-duration="{duration}">{''.join(app_loop_items) or '<p class="empty">No loop frames yet.</p>'}</div>
+              </div>
+              <div>
+                <p>Tiny dashboard size</p>
+                <div class="loop animation-player tiny-scale" data-frame-count="{frame_count}" data-duration="{duration}">{''.join(tiny_loop_items) or '<p class="empty">No loop frames yet.</p>'}</div>
+              </div>
+            </div>
             <div class="frames">{''.join(frame_items) or '<p class="empty">No frames declared yet.</p>'}</div>
           </section>
         """)
@@ -137,11 +178,21 @@ def build() -> Path:
 
     figure img {{
       width: 100%;
-      height: 96px;
+      height: 100%;
       object-fit: contain;
       image-rendering: auto;
+    }}
+
+    .source-crop,
+    .transparent-frame {{
+      height: 104px;
       background: repeating-conic-gradient(rgba(255, 255, 255, .08) 0% 25%, transparent 0% 50%) 50% / 18px 18px;
       border-radius: 6px;
+    }}
+
+    .source-crop {{
+      margin-bottom: 8px;
+      background: rgba(255, 255, 255, .92);
     }}
 
     figcaption {{
@@ -152,12 +203,26 @@ def build() -> Path:
       overflow-wrap: anywhere;
     }}
 
+    .scale-row {{
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }}
+
+    .scale-row p {{
+      margin: 0 0 6px;
+      color: rgba(246, 247, 251, .66);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }}
+
     .loop {{
       min-height: 104px;
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 14px;
       border-radius: 8px;
       background: radial-gradient(circle at center, rgba(83, 219, 255, .14), rgba(255, 255, 255, .04));
       overflow: hidden;
@@ -165,17 +230,36 @@ def build() -> Path:
 
     .loop img {{
       display: none;
-      max-height: 92px;
-      max-width: 120px;
       object-fit: contain;
     }}
 
-    .loop img:first-child {{
+    .loop img.is-active {{
       display: block;
+    }}
+
+    .large img {{
+      max-height: 132px;
+      max-width: 168px;
+    }}
+
+    .app-scale img {{
+      width: 72px;
+      height: 72px;
+    }}
+
+    .tiny-scale img {{
+      width: 40px;
+      height: 40px;
     }}
 
     .empty {{
       color: rgba(246, 247, 251, .6);
+    }}
+
+    @media (max-width: 760px) {{
+      .scale-row {{
+        grid-template-columns: 1fr;
+      }}
     }}
   </style>
 </head>
@@ -185,6 +269,27 @@ def build() -> Path:
     <p class="subtitle">Review every strip at source and app scale before promotion into the app asset catalog.</p>
     {''.join(sections)}
   </main>
+  <script>
+    document.querySelectorAll('.animation-player').forEach((player) => {{
+      const frames = Array.from(player.querySelectorAll('img'));
+      if (frames.length === 0) return;
+
+      let index = 0;
+      const duration = Math.max(80, Number(player.dataset.duration || 0.18) * 1000);
+
+      const render = () => {{
+        frames.forEach((frame, frameIndex) => {{
+          frame.classList.toggle('is-active', frameIndex === index);
+        }});
+        index = (index + 1) % frames.length;
+      }};
+
+      render();
+      if (frames.length > 1) {{
+        window.setInterval(render, duration);
+      }}
+    }});
+  </script>
 </body>
 </html>
 """

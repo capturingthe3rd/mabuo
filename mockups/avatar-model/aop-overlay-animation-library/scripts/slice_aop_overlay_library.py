@@ -22,16 +22,56 @@ def asset_name(animation_id: str, index: int) -> str:
     return f"AopOverlay{pascal_case(animation_id)}{index:02d}"
 
 
+def portable_path(path: Path, root: Path) -> str:
+    try:
+        return str(path.relative_to(root))
+    except ValueError:
+        return str(path)
+
+
+def validate_crop_box(box: Any, image: Image.Image, animation_id: str, frame_index: int) -> list[int]:
+    if not isinstance(box, list) or len(box) != 4 or not all(isinstance(value, int) for value in box):
+        raise ValueError(f"{animation_id} frame {frame_index} has invalid crop box {box!r}; expected four integers")
+
+    left, top, right, bottom = box
+    if right <= left or bottom <= top:
+        raise ValueError(f"{animation_id} frame {frame_index} has non-positive crop box {box!r}")
+
+    if left < 0 or top < 0 or right > image.width or bottom > image.height:
+        raise ValueError(
+            f"{animation_id} frame {frame_index} crop box {box!r} is outside source bounds "
+            f"{image.width}x{image.height}"
+        )
+
+    return box
+
+
 def transparent_clean_crop(image: Image.Image, box: list[int], threshold: int) -> Image.Image:
     crop = image.crop(tuple(box)).convert("RGBA")
     pixels = crop.load()
     width, height = crop.size
+    visited: set[tuple[int, int]] = set()
+    stack: list[tuple[int, int]] = []
 
+    for x in range(width):
+        stack.append((x, 0))
+        stack.append((x, height - 1))
     for y in range(height):
-        for x in range(width):
-            r, g, b, _ = pixels[x, y]
-            if r >= threshold and g >= threshold and b >= threshold:
-                pixels[x, y] = (255, 255, 255, 0)
+        stack.append((0, y))
+        stack.append((width - 1, y))
+
+    while stack:
+        x, y = stack.pop()
+        if (x, y) in visited or x < 0 or y < 0 or x >= width or y >= height:
+            continue
+
+        visited.add((x, y))
+        r, g, b, _ = pixels[x, y]
+        if r < threshold or g < threshold or b < threshold:
+            continue
+
+        pixels[x, y] = (255, 255, 255, 0)
+        stack.extend(((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
 
     return crop
 
@@ -53,6 +93,10 @@ def normalize_to_canvas(image: Image.Image, canvas: tuple[int, int], anchor: dic
     y = round((canvas[1] * anchor_y) - (trimmed.size[1] * anchor_y))
     output.alpha_composite(trimmed, (x, y))
     return output
+
+
+def anchor_for_frame(animation: dict[str, Any], frame: dict[str, Any]) -> dict[str, Any]:
+    return frame.get("anchor", animation["anchor"])
 
 
 def frame_quality(image: Image.Image) -> dict[str, Any]:
@@ -97,9 +141,13 @@ def render(manifest_path: Path, threshold: int, only_tier: int | None) -> dict[s
             continue
 
         source = sources[animation["source"]]
+        boxes = [
+            validate_crop_box(frame.get("box"), source, animation["id"], index)
+            for index, frame in enumerate(frames, start=1)
+        ]
         raw_frames = [
-            transparent_clean_crop(source, frame["box"], threshold)
-            for frame in frames
+            transparent_clean_crop(source, box, threshold)
+            for box in boxes
         ]
         bboxes = [alpha_bbox(frame) for frame in raw_frames if alpha_bbox(frame) is not None]
         if not bboxes:
@@ -119,16 +167,20 @@ def render(manifest_path: Path, threshold: int, only_tier: int | None) -> dict[s
 
         qa_frames = []
         for index, frame in enumerate(raw_frames, start=1):
-            normalized = normalize_to_canvas(frame, canvas, animation["anchor"])
+            manifest_frame = frames[index - 1]
+            normalized = normalize_to_canvas(frame, canvas, anchor_for_frame(animation, manifest_frame))
             name = frames[index - 1].get("assetName", asset_name(animation["id"], index))
             out_path = strip_dir / f"{name}.png"
             normalized.save(out_path)
             quality = frame_quality(normalized)
             quality.update({
-                "key": frames[index - 1]["key"],
+                "key": manifest_frame["key"],
                 "assetName": name,
-                "path": str(out_path.relative_to(root)),
-                "duration": frames[index - 1].get("duration", animation["defaultFrameDuration"])
+                "path": portable_path(out_path, root),
+                "source": manifest["sources"][animation["source"]],
+                "sourceBox": boxes[index - 1],
+                "anchor": anchor_for_frame(animation, manifest_frame),
+                "duration": manifest_frame.get("duration", animation["defaultFrameDuration"])
             })
             qa_frames.append(quality)
 
