@@ -21,7 +21,36 @@
         "meaning": "bottom-center contact point"
       },
       "promoteToApp": true,
-      "frames": []
+      "frames": [
+        {
+          "key": "aop_overlay_peek_inspect_01",
+          "assetName": "AopOverlayPeekInspect01",
+          "label": "Aop Overlay - Peek Inspect 01",
+          "box": [179, 366, 317, 497],
+          "duration": 0.18
+        },
+        {
+          "key": "aop_overlay_peek_inspect_02",
+          "assetName": "AopOverlayPeekInspect02",
+          "label": "Aop Overlay - Peek Inspect 02",
+          "box": [354, 365, 481, 497],
+          "duration": 0.18
+        },
+        {
+          "key": "aop_overlay_peek_inspect_03",
+          "assetName": "AopOverlayPeekInspect03",
+          "label": "Aop Overlay - Peek Inspect 03",
+          "box": [518, 366, 652, 497],
+          "duration": 0.2
+        },
+        {
+          "key": "aop_overlay_peek_inspect_04",
+          "assetName": "AopOverlayPeekInspect04",
+          "label": "Aop Overlay - Peek Inspect 04",
+          "box": [676, 368, 813, 497],
+          "duration": 0.22
+        }
+      ]
     },
     {
       "id": "pointDirect",
@@ -36,7 +65,29 @@
         "meaning": "bottom-center contact point"
       },
       "promoteToApp": true,
-      "frames": []
+      "frames": [
+        {
+          "key": "aop_overlay_point_direct_01",
+          "assetName": "AopOverlayPointDirect01",
+          "label": "Aop Overlay - Point Direct 01",
+          "box": [1010, 363, 1153, 497],
+          "duration": 0.18
+        },
+        {
+          "key": "aop_overlay_point_direct_02",
+          "assetName": "AopOverlayPointDirect02",
+          "label": "Aop Overlay - Point Direct 02",
+          "box": [1178, 367, 1318, 498],
+          "duration": 0.2
+        },
+        {
+          "key": "aop_overlay_point_direct_03",
+          "assetName": "AopOverlayPointDirect03",
+          "label": "Aop Overlay - Point Direct 03",
+          "box": [1006, 498, 1153, 628],
+          "duration": 0.28
+        }
+      ]
     },
     {
       "id": "edgeWalk",
@@ -51,7 +102,50 @@
         "meaning": "foot contact point"
       },
       "promoteToApp": true,
-      "frames": []
+      "frames": [
+        {
+          "key": "aop_overlay_edge_walk_01",
+          "assetName": "AopOverlayEdgeWalk01",
+          "label": "Aop Overlay - Edge Walk 01",
+          "box": [186, 0, 312, 132],
+          "duration": 0.14
+        },
+        {
+          "key": "aop_overlay_edge_walk_02",
+          "assetName": "AopOverlayEdgeWalk02",
+          "label": "Aop Overlay - Edge Walk 02",
+          "box": [354, 0, 484, 131],
+          "duration": 0.14
+        },
+        {
+          "key": "aop_overlay_edge_walk_03",
+          "assetName": "AopOverlayEdgeWalk03",
+          "label": "Aop Overlay - Edge Walk 03",
+          "box": [520, 0, 653, 131],
+          "duration": 0.14
+        },
+        {
+          "key": "aop_overlay_edge_walk_04",
+          "assetName": "AopOverlayEdgeWalk04",
+          "label": "Aop Overlay - Edge Walk 04",
+          "box": [682, 0, 817, 131],
+          "duration": 0.14
+        },
+        {
+          "key": "aop_overlay_edge_walk_05",
+          "assetName": "AopOverlayEdgeWalk05",
+          "label": "Aop Overlay - Edge Walk 05",
+          "box": [844, 0, 981, 131],
+          "duration": 0.14
+        },
+        {
+          "key": "aop_overlay_edge_walk_06",
+          "assetName": "AopOverlayEdgeWalk06",
+          "label": "Aop Overlay - Edge Walk 06",
+          "box": [1014, 0, 1151, 132],
+          "duration": 0.14
+        }
+      ]
     },
     {
       "id": "idleEdge",
@@ -66,7 +160,29 @@
         "meaning": "bottom-center contact point"
       },
       "promoteToApp": true,
-      "frames": []
+      "frames": [
+        {
+          "key": "aop_overlay_idle_edge_01",
+          "assetName": "AopOverlayIdleEdge01",
+          "label": "Aop Overlay - Idle Edge 01",
+          "box": [183, 238, 317, 368],
+          "duration": 0.8
+        },
+        {
+          "key": "aop_overlay_idle_edge_02",
+          "assetName": "AopOverlayIdleEdge02",
+          "label": "Aop Overlay - Idle Edge 02",
+          "box": [673, 239, 812, 368],
+          "duration": 0.9
+        },
+        {
+          "key": "aop_overlay_idle_edge_03",
+          "assetName": "AopOverlayIdleEdge03",
+          "label": "Aop Overlay - Idle Edge 03",
+          "box": [841, 239, 983, 368],
+          "duration": 0.8
+        }
+      ]
     },
     {
       "id": "arrive",
@@ -81,7 +197,36 @@
         "meaning": "landing contact point"
       },
       "promoteToApp": true,
-      "frames": []
+      "frames": [
+        {
+          "key": "aop_overlay_arrive_01",
+          "assetName": "AopOverlayArrive01",
+          "label": "Aop Overlay - Arrive 01",
+          "box": [676, 741, 828, 839],
+          "duration": 0.1
+        },
+        {
+          "key": "aop_overlay_arrive_02",
+          "assetName": "AopOverlayArrive02",
+          "label": "Aop Overlay - Arrive 02",
+          "box": [835, 695, 1005, 838],
+          "duration": 0.12
+        },
+        {
+          "key": "aop_overlay_arrive_03",
+          "assetName": "AopOverlayArrive03",
+          "label": "Aop Overlay - Arrive 03",
+          "box": [1020, 696, 1195, 838],
+          "duration": 0.12
+        },
+        {
+          "key": "aop_overlay_arrive_04",
+          "assetName": "AopOverlayArrive04",
+          "label": "Aop Overlay - Arrive 04",
+          "box": [1205, 696, 1323, 838],
+          "duration": 0.18
+        }
+      ]
     },
     {
       "id": "exit",
@@ -96,7 +241,36 @@
         "meaning": "exit contact point"
       },
       "promoteToApp": true,
-      "frames": []
+      "frames": [
+        {
+          "key": "aop_overlay_exit_01",
+          "assetName": "AopOverlayExit01",
+          "label": "Aop Overlay - Exit 01",
+          "box": [1355, 696, 1460, 838],
+          "duration": 0.12
+        },
+        {
+          "key": "aop_overlay_exit_02",
+          "assetName": "AopOverlayExit02",
+          "label": "Aop Overlay - Exit 02",
+          "box": [1205, 696, 1323, 838],
+          "duration": 0.12
+        },
+        {
+          "key": "aop_overlay_exit_03",
+          "assetName": "AopOverlayExit03",
+          "label": "Aop Overlay - Exit 03",
+          "box": [835, 695, 1005, 838],
+          "duration": 0.1
+        },
+        {
+          "key": "aop_overlay_exit_04",
+          "assetName": "AopOverlayExit04",
+          "label": "Aop Overlay - Exit 04",
+          "box": [676, 741, 828, 839],
+          "duration": 0.1
+        }
+      ]
     },
     {
       "id": "jumpDrop",
