@@ -248,6 +248,14 @@ final class WorkoutSession {
         sessionTimerIsRunning = false
     }
 
+    func toggleSessionTimer(at date: Date = .now) {
+        if sessionTimerIsRunning {
+            stopSessionTimer(at: date)
+        } else {
+            startSessionTimer(at: date)
+        }
+    }
+
     func resetSessionTimer() {
         sessionStartedAt = nil
         accumulatedSessionSeconds = 0

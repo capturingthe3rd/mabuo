@@ -197,13 +197,25 @@ struct TrainingCockpitView: View {
                 Spacer(minLength: 0)
 
                 VStack(alignment: .trailing, spacing: 4) {
-                    Text(sessionClockText)
-                        .font(.system(size: 30, weight: .black, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(AuroraTheme.primaryText)
-                    Text("Total Session")
-                        .font(.caption2.weight(.black))
-                        .foregroundStyle(AuroraTheme.tertiaryText)
+                    Button {
+                        toggleSessionTimer()
+                    } label: {
+                        VStack(alignment: .trailing, spacing: 4) {
+                            Text(sessionClockText)
+                                .font(.system(size: 30, weight: .black, design: .rounded))
+                                .monospacedDigit()
+                                .foregroundStyle(AuroraTheme.primaryText)
+                            Label(
+                                workout.sessionTimerIsRunning ? "Pause Session" : "Start Session",
+                                systemImage: workout.sessionTimerIsRunning ? "pause.fill" : "play.fill"
+                            )
+                            .font(.caption2.weight(.black))
+                            .foregroundStyle(AuroraTheme.tertiaryText)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(workout.sessionTimerIsRunning ? "Pause total session timer" : "Start total session timer")
                 }
             }
 
@@ -460,6 +472,19 @@ struct TrainingCockpitView: View {
             && workout.sessionStartedAt == nil
             && workout.accumulatedSessionSeconds == 0
         workout.startSessionTimer()
+        localSessionElapsedSeconds = workout.elapsedSessionSeconds()
+        if shouldSpeakSessionStart {
+            speakSessionStartIfNeeded()
+        }
+        persistChange()
+    }
+
+    private func toggleSessionTimer() {
+        guard workout.completedAt == nil else { return }
+        let shouldSpeakSessionStart = workout.sessionTimerIsRunning == false
+            && workout.sessionStartedAt == nil
+            && workout.accumulatedSessionSeconds == 0
+        workout.toggleSessionTimer()
         localSessionElapsedSeconds = workout.elapsedSessionSeconds()
         if shouldSpeakSessionStart {
             speakSessionStartIfNeeded()

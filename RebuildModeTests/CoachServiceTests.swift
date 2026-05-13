@@ -346,6 +346,20 @@ final class CoachServiceTests: XCTestCase {
         XCTAssertEqual(workout.elapsedSessionSeconds(at: Date(timeIntervalSince1970: 660)), 210)
     }
 
+    func testWorkoutSessionTimerTogglesRunningAndPaused() {
+        let workout = WorkoutSession(title: "Tap Timer", plannedExercises: [])
+
+        workout.toggleSessionTimer(at: Date(timeIntervalSince1970: 100))
+
+        XCTAssertTrue(workout.sessionTimerIsRunning)
+        XCTAssertEqual(workout.elapsedSessionSeconds(at: Date(timeIntervalSince1970: 140)), 40)
+
+        workout.toggleSessionTimer(at: Date(timeIntervalSince1970: 160))
+
+        XCTAssertFalse(workout.sessionTimerIsRunning)
+        XCTAssertEqual(workout.elapsedSessionSeconds(at: Date(timeIntervalSince1970: 300)), 60)
+    }
+
     func testAddingExtraSetExpandsTargetWithoutAwardingWorkoutEarly() {
         let service = CoachService(exercises: SampleData.exercises)
         let planned = PlannedExercise(
