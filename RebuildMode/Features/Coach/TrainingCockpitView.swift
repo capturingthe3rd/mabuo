@@ -75,7 +75,7 @@ struct TrainingCockpitView: View {
                             )
                         }
                     }
-                    .auroraGlassCard(cornerRadius: 24, opacity: 0.11)
+                    .auroraGlassCard(cornerRadius: 24, opacity: 0.16)
 
                     cockpitControls
                 }
@@ -185,71 +185,25 @@ struct TrainingCockpitView: View {
     private var exerciseControlBubbleOverlay: some View {
         if let selectedExerciseSheet {
             GeometryReader { proxy in
-                ZStack {
-                    Color.black.opacity(0.68)
+                ZStack(alignment: .bottom) {
+                    Color.black.opacity(0.72)
                         .ignoresSafeArea()
                         .transition(.opacity)
                         .onTapGesture {
                             dismissExerciseControlBubble()
                         }
 
-                    VStack {
-                        Spacer(minLength: 96)
-
-                        VStack(alignment: .trailing, spacing: 10) {
-                            Button {
-                                dismissExerciseControlBubble()
-                            } label: {
-                                Image(systemName: "xmark")
-                                    .font(.caption.weight(.black))
-                                    .foregroundStyle(AuroraTheme.primaryText)
-                                    .frame(width: 38, height: 38)
-                                    .background(AuroraTheme.graphite.opacity(0.96), in: Circle())
-                                    .overlay {
-                                        Circle()
-                                            .stroke(.white.opacity(0.14), lineWidth: 1)
-                                    }
-                            }
-                            .buttonStyle(.plain)
-                            .shadow(color: .black.opacity(0.28), radius: 12, x: 0, y: 8)
-                            .accessibilityLabel("Close exercise controls")
-
-                            selectedExerciseSheetView(for: selectedExerciseSheet)
-                                .frame(
-                                    maxWidth: min(proxy.size.width - 32, 520),
-                                    maxHeight: min(proxy.size.height * 0.56, 500)
-                                )
-                                .background {
-                                    RoundedRectangle(cornerRadius: 30, style: .continuous)
-                                        .fill(
-                                            LinearGradient(
-                                                colors: [
-                                                    AuroraTheme.obsidian.opacity(0.99),
-                                                    AuroraTheme.graphite.opacity(0.98)
-                                                ],
-                                                startPoint: .topLeading,
-                                                endPoint: .bottomTrailing
-                                            )
-                                        )
-                                }
-                                .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-                                .overlay {
-                                    RoundedRectangle(cornerRadius: 30, style: .continuous)
-                                        .stroke(AuroraTheme.cyan.opacity(0.34), lineWidth: 1)
-                                }
-                                .shadow(color: AuroraTheme.cyan.opacity(0.18), radius: 34, x: 0, y: 18)
-                                .shadow(color: .black.opacity(0.42), radius: 30, x: 0, y: 22)
-                        }
+                    selectedExerciseSheetView(for: selectedExerciseSheet)
+                        .frame(
+                            maxWidth: min(proxy.size.width - 48, 500),
+                            maxHeight: min(proxy.size.height * 0.64, 560)
+                        )
+                        .padding(.bottom, max(proxy.safeAreaInsets.bottom + 18, 30))
                         .transition(
-                            .scale(scale: 0.90, anchor: .center)
+                            .scale(scale: 0.92, anchor: .bottom)
                                 .combined(with: .opacity)
                                 .combined(with: .move(edge: .bottom))
                         )
-
-                        Spacer(minLength: 92)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.horizontal, 16)
                 }
             }
             .zIndex(20)
@@ -436,6 +390,9 @@ struct TrainingCockpitView: View {
                 weightUnit: weightUnit,
                 onWeightUnitChanged: { newUnit in
                     workoutWeightUnitRaw = newUnit.rawValue
+                },
+                onClose: {
+                    dismissExerciseControlBubble()
                 }
             )
         } else {
@@ -810,10 +767,10 @@ private struct CockpitExerciseRow: View {
                 }
             }
             .padding(14)
-            .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(AuroraTheme.graphite.opacity(0.72), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(isSelected ? AuroraTheme.cyan.opacity(0.35) : .white.opacity(0.10), lineWidth: 1)
+                    .stroke(isSelected ? AuroraTheme.cyan.opacity(0.62) : .white.opacity(0.16), lineWidth: 1)
             }
         }
         .buttonStyle(.plain)
@@ -862,6 +819,7 @@ private struct CockpitExerciseDetailSheet: View {
     let onMoveDown: () -> Void
     let weightUnit: WorkoutWeightUnit
     let onWeightUnitChanged: (WorkoutWeightUnit) -> Void
+    let onClose: () -> Void
 
     @State private var actualReps: Int
     @State private var actualWeight: Double?
@@ -889,7 +847,8 @@ private struct CockpitExerciseDetailSheet: View {
         onMoveUp: @escaping () -> Void,
         onMoveDown: @escaping () -> Void,
         weightUnit: WorkoutWeightUnit,
-        onWeightUnitChanged: @escaping (WorkoutWeightUnit) -> Void
+        onWeightUnitChanged: @escaping (WorkoutWeightUnit) -> Void,
+        onClose: @escaping () -> Void
     ) {
         self.plannedExercise = plannedExercise
         self.loggedSets = loggedSets
@@ -905,6 +864,7 @@ private struct CockpitExerciseDetailSheet: View {
         self.onMoveDown = onMoveDown
         self.weightUnit = weightUnit
         self.onWeightUnitChanged = onWeightUnitChanged
+        self.onClose = onClose
         _actualReps = State(initialValue: plannedExercise.targetReps)
         _actualWeight = State(initialValue: plannedExercise.suggestedWeight)
         _actualRPE = State(initialValue: plannedExercise.targetRPE)
@@ -919,14 +879,18 @@ private struct CockpitExerciseDetailSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 12) {
+                HStack(alignment: .top, spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(plannedExercise.exercise.name)
                             .font(.title3.weight(.black))
                             .foregroundStyle(AuroraTheme.primaryText)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.78)
                         Text(prescriptionText)
                             .font(.caption)
                             .foregroundStyle(AuroraTheme.secondaryText)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.78)
                         if let latestActualText {
                             Text(latestActualText)
                                 .font(.caption2.weight(.bold))
@@ -945,13 +909,29 @@ private struct CockpitExerciseDetailSheet: View {
 
                     Spacer()
 
-                    VStack(alignment: .trailing, spacing: 4) {
-                        Text("\(completedCount)/\(plannedExercise.targetSets)")
-                            .font(.headline.weight(.black))
-                            .foregroundStyle(completedCount >= plannedExercise.targetSets ? AuroraTheme.mint : AuroraTheme.cyan)
-                        Text("sets")
-                            .font(.caption2.weight(.black))
-                            .foregroundStyle(AuroraTheme.tertiaryText)
+                    HStack(alignment: .top, spacing: 10) {
+                        VStack(alignment: .trailing, spacing: 4) {
+                            Text("\(completedCount)/\(plannedExercise.targetSets)")
+                                .font(.headline.weight(.black))
+                                .foregroundStyle(completedCount >= plannedExercise.targetSets ? AuroraTheme.mint : AuroraTheme.cyan)
+                            Text("sets")
+                                .font(.caption2.weight(.black))
+                                .foregroundStyle(AuroraTheme.tertiaryText)
+                        }
+
+                        Button(action: onClose) {
+                            Image(systemName: "xmark")
+                                .font(.caption.weight(.black))
+                                .foregroundStyle(AuroraTheme.primaryText)
+                                .frame(width: 34, height: 34)
+                                .background(AuroraTheme.alabaster.opacity(0.11), in: Circle())
+                                .overlay {
+                                    Circle()
+                                        .stroke(AuroraTheme.alabaster.opacity(0.16), lineWidth: 1)
+                                }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Close exercise controls")
                     }
                 }
 
@@ -1084,16 +1064,40 @@ private struct CockpitExerciseDetailSheet: View {
                 }
             }
             .padding(18)
-            .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .stroke(AuroraTheme.cyan.opacity(0.22), lineWidth: 1)
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 6)
-            .padding(.bottom, 20)
         }
         .scrollIndicators(.hidden)
+        .background {
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            AuroraTheme.obsidian.opacity(0.995),
+                            AuroraTheme.backgroundLift.opacity(0.99),
+                            AuroraTheme.graphite.opacity(0.96)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .stroke(
+                    LinearGradient(
+                        colors: [
+                            AuroraTheme.cyan.opacity(0.62),
+                            AuroraTheme.alabaster.opacity(0.16),
+                            AuroraTheme.mint.opacity(0.24)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1.4
+                )
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .shadow(color: AuroraTheme.cyan.opacity(0.18), radius: 28, x: 0, y: 16)
+        .shadow(color: .black.opacity(0.48), radius: 30, x: 0, y: 22)
     }
 
     private var editPanel: some View {
