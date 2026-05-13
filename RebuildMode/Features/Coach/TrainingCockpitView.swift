@@ -4,6 +4,7 @@ import SwiftData
 struct TrainingCockpitView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
 
     let workout: WorkoutSession
     let coachService: CoachService
@@ -82,16 +83,30 @@ struct TrainingCockpitView: View {
                 .padding(.top, 18)
                 .padding(.bottom, 32)
             }
+
+            exerciseControlBubbleOverlay
         }
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
-            localSessionElapsedSeconds = workout.elapsedSessionSeconds()
+            refreshSessionElapsedSeconds()
         }
         .onDisappear {
             pacVoice.stopTapToTalk()
             logCueResetTask?.cancel()
             pacAutoResolveTask?.cancel()
             persistChange()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .active:
+                refreshSessionElapsedSeconds()
+            case .background:
+                persistChange()
+            case .inactive:
+                break
+            @unknown default:
+                break
+            }
         }
         .onChange(of: pacAudioRoute.status) { _, status in
             pacVoice.handleAudioRouteChanged(status)
@@ -102,17 +117,10 @@ struct TrainingCockpitView: View {
         .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in
             let shouldSpeakRestComplete = timer.phase == .rest && timer.remainingSeconds == 1
             timer.tick()
-            localSessionElapsedSeconds = workout.elapsedSessionSeconds()
+            refreshSessionElapsedSeconds()
             if shouldSpeakRestComplete && timer.phase == .complete {
                 speakRestComplete()
             }
-        }
-        .sheet(item: $selectedExerciseSheet) { selection in
-            selectedExerciseSheetView(for: selection)
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
-                .presentationCornerRadius(30)
-                .presentationBackground(AuroraTheme.obsidian.opacity(0.96))
         }
     }
 
@@ -171,6 +179,59 @@ struct TrainingCockpitView: View {
             }
         }
         .auroraGlassCard(cornerRadius: 24, opacity: 0.13)
+    }
+
+    @ViewBuilder
+    private var exerciseControlBubbleOverlay: some View {
+        if let selectedExerciseSheet {
+            GeometryReader { proxy in
+                ZStack {
+                    AuroraTheme.obsidian.opacity(0.46)
+                        .ignoresSafeArea()
+                        .transition(.opacity)
+                        .onTapGesture {
+                            dismissExerciseControlBubble()
+                        }
+
+                    VStack {
+                        Spacer(minLength: 88)
+
+                        selectedExerciseSheetView(for: selectedExerciseSheet)
+                            .frame(
+                                maxWidth: min(proxy.size.width - 28, 520),
+                                maxHeight: min(proxy.size.height * 0.74, 650)
+                            )
+                            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                            .overlay(alignment: .topTrailing) {
+                                Button {
+                                    dismissExerciseControlBubble()
+                                } label: {
+                                    Image(systemName: "xmark")
+                                        .font(.caption.weight(.black))
+                                        .foregroundStyle(AuroraTheme.primaryText)
+                                        .frame(width: 34, height: 34)
+                                        .background(.white.opacity(0.12), in: Circle())
+                                }
+                                .buttonStyle(.plain)
+                                .padding(22)
+                                .accessibilityLabel("Close exercise controls")
+                            }
+                            .shadow(color: AuroraTheme.cyan.opacity(0.18), radius: 34, x: 0, y: 18)
+                            .shadow(color: .black.opacity(0.36), radius: 28, x: 0, y: 20)
+                            .transition(
+                                .scale(scale: 0.90, anchor: .center)
+                                    .combined(with: .opacity)
+                                    .combined(with: .move(edge: .bottom))
+                            )
+
+                        Spacer(minLength: 56)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(.horizontal, 14)
+                }
+            }
+            .zIndex(20)
+        }
     }
 
     private var timerPanel: some View {
@@ -459,6 +520,10 @@ struct TrainingCockpitView: View {
         onWorkoutChanged()
     }
 
+    private func refreshSessionElapsedSeconds() {
+        localSessionElapsedSeconds = workout.elapsedSessionSeconds()
+    }
+
     private func persistLoggedSet() {
         persistChange()
         didJustLogSet = true
@@ -514,6 +579,12 @@ struct TrainingCockpitView: View {
             speakSessionStartIfNeeded()
         }
         persistChange()
+    }
+
+    private func dismissExerciseControlBubble() {
+        withAnimation(.snappy(duration: 0.22)) {
+            selectedExerciseSheet = nil
+        }
     }
 
     private func speakSessionStartIfNeeded() {
