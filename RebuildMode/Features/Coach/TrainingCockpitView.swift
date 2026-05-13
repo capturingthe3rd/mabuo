@@ -15,7 +15,7 @@ struct TrainingCockpitView: View {
     var sessionElapsedSecondsProvider: (() -> Int?)? = nil
     var timerNotificationScheduler: any WorkoutTimerNotificationScheduling = NoopWorkoutTimerNotificationScheduler()
 
-    @State private var expandedExerciseID: UUID?
+    @State private var selectedExerciseSheet: SelectedCockpitExercise?
     @State private var timer = WorkoutTimerState(phase: .idle, remainingSeconds: 0, workSeconds: 180)
     @State private var isPaused = false
     @State private var showsEndSessionConfirmation = false
@@ -64,78 +64,13 @@ struct TrainingCockpitView: View {
                             CockpitExerciseRow(
                                 plannedExercise: plannedExercise,
                                 loggedSets: workout.loggedSets[plannedExercise.id, default: []],
-                                isExpanded: expandedExerciseID == plannedExercise.id,
-                                canMoveUp: index > 0,
-                                canMoveDown: index < workout.plannedExercises.count - 1,
-                                onToggle: {
+                                isSelected: selectedExerciseSheet?.id == plannedExercise.id,
+                                onOpen: {
                                     withAnimation(.snappy(duration: 0.22)) {
-                                        expandedExerciseID = expandedExerciseID == plannedExercise.id ? nil : plannedExercise.id
+                                        selectedExerciseSheet = SelectedCockpitExercise(id: plannedExercise.id)
                                     }
-                                },
-                                onQuickLog: {
-                                    coachService.logActualSet(
-                                        for: plannedExercise,
-                                        in: workout,
-                                        actualReps: plannedExercise.targetReps,
-                                        actualWeight: plannedExercise.suggestedWeight,
-                                        actualRPE: plannedExercise.targetRPE
-                                    )
-                                    persistLoggedSet()
-                                },
-                                onLogActualSet: { reps, weight, rpe in
-                                    coachService.logActualSet(
-                                        for: plannedExercise,
-                                        in: workout,
-                                        actualReps: reps,
-                                        actualWeight: weight,
-                                        actualRPE: rpe
-                                    )
-                                    persistLoggedSet()
-                                },
-                                onAddSet: {
-                                    coachService.addExtraSet(for: plannedExercise, in: workout)
-                                    persistLoggedSet()
-                                },
-                                onUndoLastSet: {
-                                    if coachService.removeLatestLoggedSet(for: plannedExercise, in: workout) {
-                                        persistChange()
-                                    }
-                                },
-                                onApplyEdit: { sets, reps, weight, rpe, rest, note in
-                                    coachService.editPlannedExercise(
-                                        plannedExercise.id,
-                                        in: workout,
-                                        targetSets: sets,
-                                        targetReps: reps,
-                                        suggestedWeight: weight,
-                                        targetRPE: rpe,
-                                        restSeconds: rest,
-                                        coachNote: note
-                                    )
-                                    persistChange()
-                                },
-                                onReplaceWithSubstitution: {
-                                    let replacement = plannedExercise.replacementExercise()
-                                    coachService.replacePlannedExercise(
-                                        plannedExercise.id,
-                                        with: replacement,
-                                        in: workout,
-                                        coachNote: "Replaced on the floor. Keep the same intent and log actuals cleanly."
-                                    )
-                                    persistChange()
-                                },
-                                onMoveUp: {
-                                    coachService.movePlannedExercise(plannedExercise.id, to: index - 1, in: workout)
-                                    persistChange()
-                                },
-                                onMoveDown: {
-                                    coachService.movePlannedExercise(plannedExercise.id, to: index + 1, in: workout)
-                                    persistChange()
                                 },
                                 weightUnit: weightUnit,
-                                onWeightUnitChanged: { newUnit in
-                                    workoutWeightUnitRaw = newUnit.rawValue
-                                }
                             )
                         }
                     }
@@ -171,6 +106,13 @@ struct TrainingCockpitView: View {
             if shouldSpeakRestComplete && timer.phase == .complete {
                 speakRestComplete()
             }
+        }
+        .sheet(item: $selectedExerciseSheet) { selection in
+            selectedExerciseSheetView(for: selection)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(30)
+                .presentationBackground(AuroraTheme.obsidian.opacity(0.96))
         }
     }
 
@@ -332,11 +274,93 @@ struct TrainingCockpitView: View {
     }
 
     private var suggestedRestSeconds: Int {
-        guard let expandedExerciseID,
-              let exercise = workout.plannedExercises.first(where: { $0.id == expandedExerciseID }) else {
+        guard let selectedExerciseID = selectedExerciseSheet?.id,
+              let exercise = workout.plannedExercises.first(where: { $0.id == selectedExerciseID }) else {
             return 90
         }
         return exercise.restSeconds
+    }
+
+    @ViewBuilder
+    private func selectedExerciseSheetView(for selection: SelectedCockpitExercise) -> some View {
+        if let index = workout.plannedExercises.firstIndex(where: { $0.id == selection.id }) {
+            let plannedExercise = workout.plannedExercises[index]
+            CockpitExerciseDetailSheet(
+                plannedExercise: plannedExercise,
+                loggedSets: workout.loggedSets[plannedExercise.id, default: []],
+                canMoveUp: index > 0,
+                canMoveDown: index < workout.plannedExercises.count - 1,
+                onQuickLog: {
+                    coachService.logActualSet(
+                        for: plannedExercise,
+                        in: workout,
+                        actualReps: plannedExercise.targetReps,
+                        actualWeight: plannedExercise.suggestedWeight,
+                        actualRPE: plannedExercise.targetRPE
+                    )
+                    persistLoggedSet()
+                },
+                onLogActualSet: { reps, weight, rpe in
+                    coachService.logActualSet(
+                        for: plannedExercise,
+                        in: workout,
+                        actualReps: reps,
+                        actualWeight: weight,
+                        actualRPE: rpe
+                    )
+                    persistLoggedSet()
+                },
+                onAddSet: {
+                    coachService.addExtraSet(for: plannedExercise, in: workout)
+                    persistLoggedSet()
+                },
+                onUndoLastSet: {
+                    if coachService.removeLatestLoggedSet(for: plannedExercise, in: workout) {
+                        persistChange()
+                    }
+                },
+                onApplyEdit: { sets, reps, weight, rpe, rest, note in
+                    coachService.editPlannedExercise(
+                        plannedExercise.id,
+                        in: workout,
+                        targetSets: sets,
+                        targetReps: reps,
+                        suggestedWeight: weight,
+                        targetRPE: rpe,
+                        restSeconds: rest,
+                        coachNote: note
+                    )
+                    persistChange()
+                },
+                onReplaceWithSubstitution: {
+                    let replacement = plannedExercise.replacementExercise()
+                    coachService.replacePlannedExercise(
+                        plannedExercise.id,
+                        with: replacement,
+                        in: workout,
+                        coachNote: "Replaced on the floor. Keep the same intent and log actuals cleanly."
+                    )
+                    persistChange()
+                },
+                onMoveUp: {
+                    coachService.movePlannedExercise(plannedExercise.id, to: index - 1, in: workout)
+                    persistChange()
+                },
+                onMoveDown: {
+                    coachService.movePlannedExercise(plannedExercise.id, to: index + 1, in: workout)
+                    persistChange()
+                },
+                weightUnit: weightUnit,
+                onWeightUnitChanged: { newUnit in
+                    workoutWeightUnitRaw = newUnit.rawValue
+                }
+            )
+        } else {
+            Text("Exercise no longer available")
+                .font(.headline.weight(.black))
+                .foregroundStyle(AuroraTheme.primaryText)
+                .padding(24)
+        }
     }
 
     private var displayedSessionElapsedSeconds: Int {
@@ -611,7 +635,7 @@ struct TrainingCockpitView: View {
             actualWeight: plannedExercise.suggestedWeight,
             actualRPE: plannedExercise.targetRPE
         )
-        expandedExerciseID = plannedExercise.id
+        selectedExerciseSheet = SelectedCockpitExercise(id: plannedExercise.id)
         persistLoggedSet()
     }
 
@@ -622,7 +646,7 @@ struct TrainingCockpitView: View {
         }
 
         withAnimation(.snappy(duration: 0.22)) {
-            expandedExerciseID = plannedExercise.id
+            selectedExerciseSheet = SelectedCockpitExercise(id: plannedExercise.id)
         }
         pacVoice.speakResponse("\(plannedExercise.exercise.name) is open. Adjust sets, reps, load, rest, or substitution from here.", policy: pacListeningPolicy)
     }
@@ -648,13 +672,93 @@ struct TrainingCockpitView: View {
     }
 }
 
+private struct SelectedCockpitExercise: Identifiable {
+    let id: UUID
+}
+
 private struct CockpitExerciseRow: View {
     let plannedExercise: PlannedExercise
     let loggedSets: [LoggedSet]
-    let isExpanded: Bool
+    let isSelected: Bool
+    let onOpen: () -> Void
+    let weightUnit: WorkoutWeightUnit
+
+    var body: some View {
+        Button(action: onOpen) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(plannedExercise.exercise.name)
+                        .font(.headline)
+                        .foregroundStyle(AuroraTheme.primaryText)
+                    Text(prescriptionText)
+                        .font(.caption)
+                        .foregroundStyle(AuroraTheme.secondaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.72)
+                    if let latestActualText {
+                        Text(latestActualText)
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(AuroraTheme.mint)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.78)
+                    }
+                }
+
+                Spacer(minLength: 0)
+
+                VStack(alignment: .trailing, spacing: 6) {
+                    Text("\(completedCount)/\(plannedExercise.targetSets)")
+                        .font(.caption.weight(.black))
+                        .foregroundStyle(completedCount >= plannedExercise.targetSets ? AuroraTheme.mint : AuroraTheme.cyan)
+
+                    Image(systemName: "chevron.up.forward")
+                        .font(.caption.weight(.black))
+                        .foregroundStyle(AuroraTheme.tertiaryText)
+                }
+            }
+            .padding(14)
+            .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(isSelected ? AuroraTheme.cyan.opacity(0.35) : .white.opacity(0.10), lineWidth: 1)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Open \(plannedExercise.exercise.name) workout controls")
+    }
+
+    private var completedCount: Int {
+        min(plannedExercise.targetSets, loggedSets.filter(\.isComplete).count)
+    }
+
+    private var latestActualText: String? {
+        guard let latestSet = loggedSets.last else { return nil }
+        var parts = ["Last \(latestSet.actualReps ?? latestSet.reps) reps"]
+        if let weight = latestSet.actualWeight ?? latestSet.weight {
+            parts.append(weightUnit.format(pounds: weight))
+        }
+        if let actualRPE = latestSet.actualRPE {
+            parts.append("RPE \(actualRPE)")
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private var prescriptionText: String {
+        var parts = ["Suggested \(plannedExercise.targetSets)x\(plannedExercise.targetReps)"]
+        if let weight = plannedExercise.suggestedWeight {
+            parts.append(weightUnit.format(pounds: weight))
+        }
+        parts.append("RPE \(plannedExercise.targetRPE)")
+        parts.append("\(plannedExercise.restSeconds)s rest")
+        return parts.joined(separator: " · ")
+    }
+}
+
+private struct CockpitExerciseDetailSheet: View {
+    let plannedExercise: PlannedExercise
+    let loggedSets: [LoggedSet]
     let canMoveUp: Bool
     let canMoveDown: Bool
-    let onToggle: () -> Void
     let onQuickLog: () -> Void
     let onLogActualSet: (Int, Double?, Int?) -> Void
     let onAddSet: () -> Void
@@ -681,10 +785,8 @@ private struct CockpitExerciseRow: View {
     init(
         plannedExercise: PlannedExercise,
         loggedSets: [LoggedSet],
-        isExpanded: Bool,
         canMoveUp: Bool,
         canMoveDown: Bool,
-        onToggle: @escaping () -> Void,
         onQuickLog: @escaping () -> Void,
         onLogActualSet: @escaping (Int, Double?, Int?) -> Void,
         onAddSet: @escaping () -> Void,
@@ -698,10 +800,8 @@ private struct CockpitExerciseRow: View {
     ) {
         self.plannedExercise = plannedExercise
         self.loggedSets = loggedSets
-        self.isExpanded = isExpanded
         self.canMoveUp = canMoveUp
         self.canMoveDown = canMoveDown
-        self.onToggle = onToggle
         self.onQuickLog = onQuickLog
         self.onLogActualSet = onLogActualSet
         self.onAddSet = onAddSet
@@ -724,12 +824,12 @@ private struct CockpitExerciseRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Button(action: onToggle) {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(plannedExercise.exercise.name)
-                            .font(.headline)
+                            .font(.title3.weight(.black))
                             .foregroundStyle(AuroraTheme.primaryText)
                         Text(prescriptionText)
                             .font(.caption)
@@ -752,124 +852,126 @@ private struct CockpitExerciseRow: View {
 
                     Spacer()
 
-                    Text("\(completedCount)/\(plannedExercise.targetSets)")
-                        .font(.caption.weight(.black))
-                        .foregroundStyle(completedCount >= plannedExercise.targetSets ? AuroraTheme.mint : AuroraTheme.cyan)
-
-                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(AuroraTheme.tertiaryText)
-                }
-            }
-            .buttonStyle(.plain)
-
-            HStack(spacing: 8) {
-                splitActionButton(title: "Log", systemName: "checkmark.circle.fill", accent: AuroraTheme.mint) {
-                    if completedCount >= plannedExercise.targetSets {
-                        onAddSet()
-                    } else {
-                        onQuickLog()
-                    }
-                }
-
-                splitActionButton(title: "Edit", systemName: "slider.horizontal.3", accent: AuroraTheme.gold) {
-                    withAnimation(.snappy(duration: 0.22)) {
-                        showsEditPanel.toggle()
-                        if showsEditPanel { showsNotes = false }
-                    }
-                }
-
-                Menu {
-                    Button("Move earlier", systemImage: "arrow.up") {
-                        onMoveUp()
-                    }
-                    .disabled(!canMoveUp)
-
-                    Button("Move later", systemImage: "arrow.down") {
-                        onMoveDown()
-                    }
-                    .disabled(!canMoveDown)
-                } label: {
-                    Label("Move", systemImage: "arrow.up.arrow.down")
-                        .font(.caption.weight(.black))
-                        .foregroundStyle(AuroraTheme.primaryText)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 34)
-                        .background(AuroraTheme.violet.opacity(0.18), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                }
-
-                splitActionButton(title: "Notes", systemName: "text.bubble.fill", accent: AuroraTheme.cyan) {
-                    withAnimation(.snappy(duration: 0.22)) {
-                        showsNotes.toggle()
-                        if showsNotes { showsEditPanel = false }
-                    }
-                }
-            }
-
-            if showsNotes {
-                Text(plannedExercise.coachNote)
-                    .font(.caption)
-                    .foregroundStyle(AuroraTheme.tertiaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .transition(.move(edge: .top).combined(with: .opacity))
-            }
-
-            if showsEditPanel {
-                editPanel
-                    .transition(.move(edge: .top).combined(with: .opacity))
-            }
-
-            if isExpanded {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 10) {
-                        CompactStepperControl(title: "Reps", value: $actualReps, range: 0...50)
-                        WeightField(
-                            weightInPounds: $actualWeight,
-                            unit: weightUnit,
-                            onUnitChanged: onWeightUnitChanged
-                        )
-                        CompactStepperControl(title: "RPE", value: $actualRPE, range: 1...10)
-                    }
-                    .onChange(of: loggedSets.count) { _, _ in
-                        resetActualInputs()
-                    }
-
-                    if loggedSets.isEmpty == false {
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack {
-                                Text("Actual history")
-                                    .font(.caption2.weight(.black))
-                                    .foregroundStyle(AuroraTheme.tertiaryText)
-
-                                Spacer()
-
-                                Button {
-                                    onUndoLastSet()
-                                } label: {
-                                    Label("Undo last", systemImage: "arrow.uturn.backward")
-                                        .font(.caption2.weight(.black))
-                                        .foregroundStyle(AuroraTheme.gold)
-                                        .padding(.horizontal, 9)
-                                        .frame(height: 24)
-                                        .background(AuroraTheme.gold.opacity(0.13), in: Capsule())
-                                }
-                                .buttonStyle(.plain)
-                            }
-
-                            ForEach(loggedSets.indices, id: \.self) { index in
-                                LoggedActualSetRow(index: index + 1, loggedSet: loggedSets[index], weightUnit: weightUnit)
-                            }
-                        }
-                    } else {
-                        Label("No actual sets logged yet", systemImage: "clock.badge")
-                            .font(.caption.weight(.bold))
+                    VStack(alignment: .trailing, spacing: 4) {
+                        Text("\(completedCount)/\(plannedExercise.targetSets)")
+                            .font(.headline.weight(.black))
+                            .foregroundStyle(completedCount >= plannedExercise.targetSets ? AuroraTheme.mint : AuroraTheme.cyan)
+                        Text("sets")
+                            .font(.caption2.weight(.black))
                             .foregroundStyle(AuroraTheme.tertiaryText)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.vertical, 4)
                     }
+                }
+
+                HStack(spacing: 8) {
+                    splitActionButton(title: "Log", systemName: "checkmark.circle.fill", accent: AuroraTheme.mint) {
+                        if completedCount >= plannedExercise.targetSets {
+                            onAddSet()
+                        } else {
+                            onQuickLog()
+                        }
+                    }
+
+                    splitActionButton(title: "Edit", systemName: "slider.horizontal.3", accent: AuroraTheme.gold) {
+                        withAnimation(.snappy(duration: 0.22)) {
+                            showsEditPanel.toggle()
+                            if showsEditPanel { showsNotes = false }
+                        }
+                    }
+
+                    Menu {
+                        Button("Move earlier", systemImage: "arrow.up") {
+                            onMoveUp()
+                        }
+                        .disabled(!canMoveUp)
+
+                        Button("Move later", systemImage: "arrow.down") {
+                            onMoveDown()
+                        }
+                        .disabled(!canMoveDown)
+                    } label: {
+                        Label("Move", systemImage: "arrow.up.arrow.down")
+                            .font(.caption.weight(.black))
+                            .foregroundStyle(AuroraTheme.primaryText)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 34)
+                            .background(AuroraTheme.violet.opacity(0.18), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    }
+
+                    splitActionButton(title: "Notes", systemName: "text.bubble.fill", accent: AuroraTheme.cyan) {
+                        withAnimation(.snappy(duration: 0.22)) {
+                            showsNotes.toggle()
+                            if showsNotes { showsEditPanel = false }
+                        }
+                    }
+                }
+
+                if showsNotes {
+                    Text(plannedExercise.coachNote)
+                        .font(.caption)
+                        .foregroundStyle(AuroraTheme.tertiaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
+
+                if showsEditPanel {
+                    editPanel
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
+
+                VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 10) {
+                            CompactStepperControl(title: "Reps", value: $actualReps, range: 0...50)
+                            WeightField(
+                                weightInPounds: $actualWeight,
+                                unit: weightUnit,
+                                onUnitChanged: onWeightUnitChanged
+                            )
+                            CompactStepperControl(title: "RPE", value: $actualRPE, range: 1...10)
+                        }
+                        .onChange(of: loggedSets.count) { _, _ in
+                            resetActualInputs()
+                        }
+
+                        if loggedSets.isEmpty == false {
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack {
+                                    Text("Actual history")
+                                        .font(.caption2.weight(.black))
+                                        .foregroundStyle(AuroraTheme.tertiaryText)
+
+                                    Spacer()
+
+                                    Button {
+                                        onUndoLastSet()
+                                    } label: {
+                                        Label("Undo last", systemImage: "arrow.uturn.backward")
+                                            .font(.caption2.weight(.black))
+                                            .foregroundStyle(AuroraTheme.gold)
+                                            .padding(.horizontal, 9)
+                                            .frame(height: 24)
+                                            .background(AuroraTheme.gold.opacity(0.13), in: Capsule())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+
+                                ForEach(loggedSets.indices, id: \.self) { index in
+                                    LoggedActualSetRow(index: index + 1, loggedSet: loggedSets[index], weightUnit: weightUnit)
+                                }
+                            }
+                        } else {
+                            Label("No actual sets logged yet", systemImage: "clock.badge")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(AuroraTheme.tertiaryText)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.vertical, 4)
+                        }
+                    }
+                    .padding(12)
+                    .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
 
                     Button {
                         if completedCount >= plannedExercise.targetSets {
@@ -887,17 +989,18 @@ private struct CockpitExerciseRow: View {
                     }
                     .buttonStyle(.plain)
                 }
-                .padding(12)
-                .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .transition(.move(edge: .top).combined(with: .opacity))
             }
+            .padding(18)
+            .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .stroke(AuroraTheme.cyan.opacity(0.22), lineWidth: 1)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 6)
+            .padding(.bottom, 20)
         }
-        .padding(12)
-        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(isExpanded ? AuroraTheme.cyan.opacity(0.35) : .white.opacity(0.10), lineWidth: 1)
-        }
+        .scrollIndicators(.hidden)
     }
 
     private var editPanel: some View {
