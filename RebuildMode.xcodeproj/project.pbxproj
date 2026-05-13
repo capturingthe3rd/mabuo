@@ -86,6 +86,8 @@
 		01000000000000000000004E /* PACWorkoutCommandRouterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000050 /* PACWorkoutCommandRouterTests.swift */; };
 		01000000000000000000004F /* PACWorkoutIntentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000051 /* PACWorkoutIntentTests.swift */; };
 		010000000000000000000050 /* PACWorkoutIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000052 /* PACWorkoutIntents.swift */; };
+		010000000000000000000051 /* AppleMusicPlaybackService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000053 /* AppleMusicPlaybackService.swift */; };
+		010000000000000000000052 /* AppleMusicPlaybackServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000054 /* AppleMusicPlaybackServiceTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -180,6 +182,8 @@
 		020000000000000000000050 /* PACWorkoutCommandRouterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PACWorkoutCommandRouterTests.swift; sourceTree = "<group>"; };
 		020000000000000000000051 /* PACWorkoutIntentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PACWorkoutIntentTests.swift; sourceTree = "<group>"; };
 		020000000000000000000052 /* PACWorkoutIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PACWorkoutIntents.swift; sourceTree = "<group>"; };
+		020000000000000000000053 /* AppleMusicPlaybackService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleMusicPlaybackService.swift; sourceTree = "<group>"; };
+		020000000000000000000054 /* AppleMusicPlaybackServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleMusicPlaybackServiceTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -246,6 +250,7 @@
 			children = (
 				020000000000000000000014 /* RewardEngine.swift */,
 				020000000000000000000015 /* SampleData.swift */,
+				020000000000000000000053 /* AppleMusicPlaybackService.swift */,
 				020000000000000000000027 /* CoachAI.swift */,
 				02000000000000000000001B /* CoachService.swift */,
 				020000000000000000000032 /* FutureUtilityServices.swift */,
@@ -345,6 +350,7 @@
 				020000000000000000000048 /* PACCommandPresenceTests.swift */,
 				02000000000000000000004B /* PACVoiceSessionTests.swift */,
 				02000000000000000000004D /* PACAudioRouteServiceTests.swift */,
+				020000000000000000000054 /* AppleMusicPlaybackServiceTests.swift */,
 				020000000000000000000050 /* PACWorkoutCommandRouterTests.swift */,
 				020000000000000000000051 /* PACWorkoutIntentTests.swift */,
 			);
@@ -568,6 +574,7 @@
 				01000000000000000000004C /* PACAudioRouteService.swift in Sources */,
 				01000000000000000000004D /* PACWorkoutCommandRouter.swift in Sources */,
 				010000000000000000000050 /* PACWorkoutIntents.swift in Sources */,
+				010000000000000000000051 /* AppleMusicPlaybackService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -588,6 +595,7 @@
 				010000000000000000000046 /* PACCommandPresenceTests.swift in Sources */,
 				010000000000000000000049 /* PACVoiceSessionTests.swift in Sources */,
 				01000000000000000000004B /* PACAudioRouteServiceTests.swift in Sources */,
+				010000000000000000000052 /* AppleMusicPlaybackServiceTests.swift in Sources */,
 				01000000000000000000004E /* PACWorkoutCommandRouterTests.swift in Sources */,
 				01000000000000000000004F /* PACWorkoutIntentTests.swift in Sources */,
 			);
@@ -618,6 +626,7 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "Mabuo uses the camera to capture meal photos for fuel logging.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Mabuo reads Apple Health activity, sleep, and recovery signals to personalize readiness and daily coaching.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Mabuo can save approved workout and body metrics to Apple Health in a later build.";
+				INFOPLIST_KEY_NSAppleMusicUsageDescription = "Mabuo uses Apple Music access only to show and control your workout playback.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Mabuo uses speech recognition only after you tap Talk to PAC to turn your words into workout commands.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -648,6 +657,7 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "Mabuo uses the camera to capture meal photos for fuel logging.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Mabuo reads Apple Health activity, sleep, and recovery signals to personalize readiness and daily coaching.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Mabuo can save approved workout and body metrics to Apple Health in a later build.";
+				INFOPLIST_KEY_NSAppleMusicUsageDescription = "Mabuo uses Apple Music access only to show and control your workout playback.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Mabuo uses speech recognition only after you tap Talk to PAC to turn your words into workout commands.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";

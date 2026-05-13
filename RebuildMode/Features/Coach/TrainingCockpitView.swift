@@ -26,6 +26,7 @@ struct TrainingCockpitView: View {
     @State private var pacAutoResolveTask: Task<Void, Never>?
     @StateObject private var pacVoice = PACVoiceSessionController()
     @StateObject private var pacAudioRoute = PACAudioRouteService()
+    @StateObject private var appleMusic = AppleMusicPlaybackService()
     @AppStorage("mabuo.workoutWeightUnit") private var workoutWeightUnitRaw = WorkoutWeightUnit.pounds.rawValue
     @AppStorage("mabuo.pacVoiceMode") private var pacVoiceModeRaw = PACVoiceMode.defaultMode.rawValue
     @AppStorage("mabuo.pacListeningPolicy") private var pacListeningPolicyRaw = PACListeningPolicy.defaultPolicy.rawValue
@@ -44,6 +45,7 @@ struct TrainingCockpitView: View {
                             .padding(.horizontal, 2)
                     }
                     timerPanel
+                    AppleMusicWorkoutControlRow(service: appleMusic)
 
                     VStack(alignment: .leading, spacing: 10) {
                         HStack(alignment: .firstTextBaseline) {
@@ -1257,6 +1259,90 @@ private struct CockpitControlButtonStyle: ButtonStyle {
             .frame(height: 44)
             .background(accent, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .opacity(configuration.isPressed ? 0.76 : 1)
+    }
+}
+
+private struct AppleMusicWorkoutControlRow: View {
+    @ObservedObject var service: AppleMusicPlaybackService
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "music.note")
+                .font(.headline.weight(.black))
+                .foregroundStyle(AuroraTheme.magenta)
+                .frame(width: 42, height: 42)
+                .background(AuroraTheme.magenta.opacity(0.16), in: Circle())
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(service.isAuthorized ? service.snapshot.title : "Apple Music")
+                    .font(.subheadline.weight(.black))
+                    .foregroundStyle(AuroraTheme.primaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+
+                Text(service.isAuthorized ? service.snapshot.artist : "Connect playback controls")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AuroraTheme.secondaryText)
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 0)
+
+            if service.isAuthorized {
+                appleMusicButton(systemName: "backward.fill", label: "Previous") {
+                    service.previousTrack()
+                }
+
+                appleMusicButton(
+                    systemName: service.snapshot.isPlaying ? "pause.fill" : "play.fill",
+                    label: service.snapshot.isPlaying ? "Pause" : "Play"
+                ) {
+                    service.togglePlayback()
+                }
+                .background(AuroraTheme.alabaster.opacity(0.10), in: Circle())
+
+                appleMusicButton(systemName: "forward.fill", label: "Next") {
+                    service.nextTrack()
+                }
+            } else {
+                Button {
+                    service.requestAccess()
+                } label: {
+                    Text("Connect")
+                        .font(.caption.weight(.black))
+                        .foregroundStyle(AuroraTheme.primaryText)
+                        .padding(.horizontal, 14)
+                        .frame(height: 38)
+                        .background(AuroraTheme.violet.opacity(0.22), in: Capsule())
+                        .overlay {
+                            Capsule()
+                                .stroke(AuroraTheme.violet.opacity(0.34), lineWidth: 1)
+                        }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(12)
+        .background(AuroraTheme.alabaster.opacity(0.08), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(AuroraTheme.alabaster.opacity(0.10), lineWidth: 1)
+        }
+        .onAppear {
+            service.refresh()
+        }
+    }
+
+    private func appleMusicButton(systemName: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.caption.weight(.black))
+                .foregroundStyle(AuroraTheme.primaryText)
+                .frame(width: 34, height: 34)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 }
 

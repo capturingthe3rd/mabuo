@@ -236,9 +236,9 @@ private struct RebuildWeekCalendarBubble: View {
                 .buttonStyle(.plain)
             }
 
-            WeekWorkSummaryStrip(tiles: tiles, focusStats: focusStats)
-
             WeekCalendarDetailView(tiles: tiles, presentationStyle: .inline)
+
+            WeekWorkSummaryStrip(tiles: tiles, focusStats: focusStats)
         }
         .padding(14)
         .background(AuroraTheme.obsidian.opacity(0.97), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
