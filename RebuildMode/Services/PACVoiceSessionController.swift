@@ -209,10 +209,20 @@ enum PACVoiceCueRenderer {
         baseCue: PACCommandCue,
         voiceMode: PACVoiceMode
     ) -> String {
-        if transcript.localizedCaseInsensitiveContains("next") {
+        let normalizedTranscript = normalize(transcript)
+
+        if let response = contextualResponse(
+            for: normalizedTranscript,
+            baseCue: baseCue,
+            voiceMode: voiceMode
+        ) {
+            return response
+        }
+
+        if normalizedTranscript.contains("next") {
             return speechText(for: baseCue, voiceMode: voiceMode) ?? baseCue.headline
         }
-        return speechText(for: baseCue, voiceMode: voiceMode) ?? "PAC is ready."
+        return "I heard you. This version can answer what's next, readiness, rank, fuel logs, rest timers, set logging, and sets left."
     }
 
     static func speechText(for cue: PACCommandCue, voiceMode: PACVoiceMode) -> String? {
@@ -236,6 +246,109 @@ enum PACVoiceCueRenderer {
             .components(separatedBy: " ")
             .last ?? "readiness"
         return "\(workout) is queued. Readiness is \(readiness) percent."
+    }
+
+    private static func contextualResponse(
+        for normalizedTranscript: String,
+        baseCue: PACCommandCue,
+        voiceMode: PACVoiceMode
+    ) -> String? {
+        switch baseCue.context {
+        case .today:
+            return todayQuestionResponse(for: normalizedTranscript, cue: baseCue)
+        case .workout:
+            return workoutQuestionResponse(for: normalizedTranscript, cue: baseCue, voiceMode: voiceMode)
+        default:
+            return nil
+        }
+    }
+
+    private static func todayQuestionResponse(for normalizedTranscript: String, cue: PACCommandCue) -> String? {
+        if containsAny(normalizedTranscript, ["readiness", "ready", "recovery"]) {
+            return "Readiness is \(readinessText(from: cue))."
+        }
+
+        if containsAny(normalizedTranscript, ["rank", "level"]) {
+            return "You are \(rankText(from: cue))."
+        }
+
+        if containsAny(normalizedTranscript, ["meal", "meals", "food", "fuel", "ate", "logged"]) {
+            let fuelLogs = fuelLogCount(from: cue)
+            let logWord = fuelLogs == 1 ? "fuel log" : "fuel logs"
+            return "You have \(fuelLogs) \(logWord) today."
+        }
+
+        if containsAny(normalizedTranscript, ["workout", "train", "training"]) {
+            return dailyCueText(for: cue)
+        }
+
+        return nil
+    }
+
+    private static func workoutQuestionResponse(
+        for normalizedTranscript: String,
+        cue: PACCommandCue,
+        voiceMode: PACVoiceMode
+    ) -> String? {
+        if containsAny(normalizedTranscript, ["sets left", "sets remain", "many sets"]) {
+            let totals = workoutSetTotals(from: cue)
+            let remainingSets = max(0, totals.target - totals.completed)
+            let setWord = remainingSets == 1 ? "set" : "sets"
+            return "\(remainingSets) \(setWord) left."
+        }
+
+        if containsAny(normalizedTranscript, ["phase", "timer", "rest", "work"]) {
+            return "Current phase: \(workoutPhase(from: cue))."
+        }
+
+        return workoutCueText(for: cue, voiceMode: voiceMode)
+    }
+
+    private static func normalize(_ text: String) -> String {
+        text
+            .lowercased()
+            .replacingOccurrences(of: "'", with: "")
+            .replacingOccurrences(of: "?", with: "")
+            .replacingOccurrences(of: ".", with: "")
+    }
+
+    private static func containsAny(_ text: String, _ needles: [String]) -> Bool {
+        needles.contains { text.contains($0) }
+    }
+
+    private static func readinessText(from cue: PACCommandCue) -> String {
+        cue.detail.components(separatedBy: ".").first { $0.contains("readiness") }?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "% readiness", with: " percent") ?? "pending"
+    }
+
+    private static func rankText(from cue: PACCommandCue) -> String {
+        cue.detail.components(separatedBy: ".").first { $0.contains("Rank") }?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? "Rank pending"
+    }
+
+    private static func fuelLogCount(from cue: PACCommandCue) -> Int {
+        guard let fuelPart = cue.detail.components(separatedBy: ".").first(where: { $0.contains("fuel logs") }) else {
+            return 0
+        }
+        return Int(fuelPart.components(separatedBy: " ").first { Int($0) != nil } ?? "") ?? 0
+    }
+
+    private static func workoutSetTotals(from cue: PACCommandCue) -> (completed: Int, target: Int) {
+        guard let setPart = cue.detail.components(separatedBy: " sets banked").first else {
+            return (0, 0)
+        }
+        let counts = setPart
+            .components(separatedBy: "/")
+            .compactMap { Int($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+        guard counts.count == 2 else { return (0, 0) }
+        return (counts[0], counts[1])
+    }
+
+    private static func workoutPhase(from cue: PACCommandCue) -> String {
+        cue.detail.components(separatedBy: "Current phase:").last?
+            .replacingOccurrences(of: ".", with: "")
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? "idle"
     }
 
     private static func workoutCueText(for cue: PACCommandCue, voiceMode: PACVoiceMode) -> String? {

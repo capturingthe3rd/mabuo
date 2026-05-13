@@ -53,6 +53,74 @@ final class PACVoiceSessionTests: XCTestCase {
         XCTAssertEqual(speaker.spokenTexts, ["Upper Mabuo is queued. Readiness is 82 percent."])
     }
 
+    func testCommandResponseAnswersReadinessQuestionFromTodayCue() {
+        let cue = PACCommandCue.today(
+            readinessScore: 82,
+            nextWorkoutTitle: "Upper Mabuo",
+            mealCount: 1,
+            rank: "D"
+        )
+
+        let response = PACVoiceCueRenderer.commandResponse(
+            for: "what is my readiness",
+            baseCue: cue,
+            voiceMode: .balanced
+        )
+
+        XCTAssertEqual(response, "Readiness is 82 percent.")
+    }
+
+    func testCommandResponseAnswersRankQuestionFromTodayCue() {
+        let cue = PACCommandCue.today(
+            readinessScore: 82,
+            nextWorkoutTitle: "Upper Mabuo",
+            mealCount: 1,
+            rank: "D"
+        )
+
+        let response = PACVoiceCueRenderer.commandResponse(
+            for: "what rank am I",
+            baseCue: cue,
+            voiceMode: .balanced
+        )
+
+        XCTAssertEqual(response, "You are Rank D.")
+    }
+
+    func testCommandResponseAnswersFuelLogQuestionFromTodayCue() {
+        let cue = PACCommandCue.today(
+            readinessScore: 82,
+            nextWorkoutTitle: "Upper Mabuo",
+            mealCount: 1,
+            rank: "D"
+        )
+
+        let response = PACVoiceCueRenderer.commandResponse(
+            for: "how many meals have I logged",
+            baseCue: cue,
+            voiceMode: .balanced
+        )
+
+        XCTAssertEqual(response, "You have 1 fuel log today.")
+    }
+
+    func testCommandResponseGivesUsefulFallbackForUnknownQuestion() {
+        let cue = PACCommandCue.today(
+            readinessScore: 82,
+            nextWorkoutTitle: "Upper Mabuo",
+            mealCount: 1,
+            rank: "D"
+        )
+
+        let response = PACVoiceCueRenderer.commandResponse(
+            for: "what should I eat after legs",
+            baseCue: cue,
+            voiceMode: .balanced
+        )
+
+        XCTAssertEqual(response, "I heard you. This version can answer what's next, readiness, rank, fuel logs, rest timers, set logging, and sets left.")
+    }
+
     func testCoachModeAddsMoreGuidanceToSetRecordedCue() {
         let speaker = SpyPACSpeaker()
         let controller = PACVoiceSessionController(speaker: speaker, speechRecognizer: SpyPACSpeechRecognizer(transcript: ""))
