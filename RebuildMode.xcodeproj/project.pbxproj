@@ -78,6 +78,8 @@
 		010000000000000000000046 /* PACCommandPresenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000048 /* PACCommandPresenceTests.swift */; };
 		010000000000000000000047 /* PACCommandPresence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000049 /* PACCommandPresence.swift */; };
 		010000000000000000000048 /* PACOrbView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02000000000000000000004A /* PACOrbView.swift */; };
+		010000000000000000000049 /* PACVoiceSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02000000000000000000004B /* PACVoiceSessionTests.swift */; };
+		01000000000000000000004A /* PACVoiceSessionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02000000000000000000004C /* PACVoiceSessionController.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -164,6 +166,8 @@
 		020000000000000000000048 /* PACCommandPresenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PACCommandPresenceTests.swift; sourceTree = "<group>"; };
 		020000000000000000000049 /* PACCommandPresence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PACCommandPresence.swift; sourceTree = "<group>"; };
 		02000000000000000000004A /* PACOrbView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PACOrbView.swift; sourceTree = "<group>"; };
+		02000000000000000000004B /* PACVoiceSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PACVoiceSessionTests.swift; sourceTree = "<group>"; };
+		02000000000000000000004C /* PACVoiceSessionController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PACVoiceSessionController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -234,6 +238,7 @@
 				020000000000000000000032 /* FutureUtilityServices.swift */,
 				020000000000000000000033 /* MabuoV2DashboardService.swift */,
 				02000000000000000000001C /* MealAnalysisService.swift */,
+				02000000000000000000004C /* PACVoiceSessionController.swift */,
 				020000000000000000000022 /* PersistenceController.swift */,
 			);
 			path = Services;
@@ -323,6 +328,7 @@
 				020000000000000000000035 /* MabuoV2DashboardServiceTests.swift */,
 				02000000000000000000003C /* TodayBootCoordinatorTests.swift */,
 				020000000000000000000048 /* PACCommandPresenceTests.swift */,
+				02000000000000000000004B /* PACVoiceSessionTests.swift */,
 			);
 			path = RebuildModeTests;
 			sourceTree = "<group>";
@@ -532,6 +538,7 @@
 				010000000000000000000044 /* AopOverlayAnimation.swift in Sources */,
 				010000000000000000000047 /* PACCommandPresence.swift in Sources */,
 				010000000000000000000048 /* PACOrbView.swift in Sources */,
+				01000000000000000000004A /* PACVoiceSessionController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -550,6 +557,7 @@
 				010000000000000000000033 /* MabuoV2DashboardServiceTests.swift in Sources */,
 				01000000000000000000003A /* TodayBootCoordinatorTests.swift in Sources */,
 				010000000000000000000046 /* PACCommandPresenceTests.swift in Sources */,
+				010000000000000000000049 /* PACVoiceSessionTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -21,8 +21,12 @@ struct TrainingCockpitView: View {
     @State private var showsEndSessionConfirmation = false
     @State private var localSessionElapsedSeconds = 0
     @State private var didJustLogSet = false
+    @State private var didSpeakSessionStart = false
     @State private var logCueResetTask: Task<Void, Never>?
+    @StateObject private var pacVoice = PACVoiceSessionController()
     @AppStorage("mabuo.workoutWeightUnit") private var workoutWeightUnitRaw = WorkoutWeightUnit.pounds.rawValue
+    @AppStorage("mabuo.pacVoiceMode") private var pacVoiceModeRaw = PACVoiceMode.defaultMode.rawValue
+    @AppStorage("mabuo.pacListeningPolicy") private var pacListeningPolicyRaw = PACListeningPolicy.defaultPolicy.rawValue
     private let rewardEngine = RewardEngine()
 
     var body: some View {
@@ -32,7 +36,7 @@ struct TrainingCockpitView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     cockpitHeader
-                    PACStatusRow(cue: workoutPACCommandCue, compact: true)
+                    PACStatusRow(cue: displayedWorkoutPACCommandCue, compact: true)
                     timerPanel
 
                     VStack(alignment: .leading, spacing: 10) {
@@ -145,8 +149,12 @@ struct TrainingCockpitView: View {
             persistChange()
         }
         .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in
+            let shouldSpeakRestComplete = timer.phase == .rest && timer.remainingSeconds == 1
             timer.tick()
             localSessionElapsedSeconds = workout.elapsedSessionSeconds()
+            if shouldSpeakRestComplete && timer.phase == .complete {
+                speakRestComplete()
+            }
         }
     }
 
@@ -235,6 +243,10 @@ struct TrainingCockpitView: View {
                 scheduleTimerFinishedNotification(seconds: suggestedRestSeconds, phase: "Rest")
             }
 
+            timerButton(systemName: pacVoice.presenceState == .listening ? "arrow.up.circle.fill" : "mic.fill", label: "Talk to PAC") {
+                handlePACTalk()
+            }
+
             timerButton(systemName: "arrow.counterclockwise", label: "Reset") {
                 timer.reset()
                 timerNotificationScheduler.cancelTimerNotifications()
@@ -320,6 +332,16 @@ struct TrainingCockpitView: View {
         )
     }
 
+    private var displayedWorkoutPACCommandCue: PACCommandCue {
+        guard pacVoice.presenceState != .online else { return workoutPACCommandCue }
+        return PACCommandCue(
+            context: .workout,
+            state: pacVoice.presenceState,
+            headline: workoutPACCommandCue.headline,
+            detail: pacVoice.statusText
+        )
+    }
+
     private var lockInStatusText: String {
         if workout.isComplete {
             return "Session complete. Actual set history is banked and ready for review."
@@ -332,6 +354,14 @@ struct TrainingCockpitView: View {
 
     private var weightUnit: WorkoutWeightUnit {
         WorkoutWeightUnit(rawValue: workoutWeightUnitRaw) ?? .pounds
+    }
+
+    private var pacVoiceMode: PACVoiceMode {
+        PACVoiceMode(rawValue: pacVoiceModeRaw) ?? PACVoiceMode.defaultMode
+    }
+
+    private var pacListeningPolicy: PACListeningPolicy {
+        PACListeningPolicy(rawValue: pacListeningPolicyRaw) ?? PACListeningPolicy.defaultPolicy
     }
 
     private func lockInMetric(title: String, value: String, accent: Color) -> some View {
@@ -380,6 +410,16 @@ struct TrainingCockpitView: View {
     private func persistLoggedSet() {
         persistChange()
         didJustLogSet = true
+        pacVoice.speak(
+            PACCommandCue.workout(
+                completedSets: workout.completedSetTotal,
+                targetSets: workout.targetSetTotal,
+                timerPhase: timer.phaseLabel,
+                didJustLogSet: true
+            ),
+            voiceMode: pacVoiceMode,
+            policy: pacListeningPolicy
+        )
         logCueResetTask?.cancel()
         logCueResetTask = Task { @MainActor in
             try? await Task.sleep(for: .seconds(2))
@@ -400,9 +440,69 @@ struct TrainingCockpitView: View {
 
     private func startSessionIfNeeded() {
         guard workout.completedAt == nil else { return }
+        let shouldSpeakSessionStart = workout.sessionTimerIsRunning == false
+            && workout.sessionStartedAt == nil
+            && workout.accumulatedSessionSeconds == 0
         workout.startSessionTimer()
         localSessionElapsedSeconds = workout.elapsedSessionSeconds()
+        if shouldSpeakSessionStart {
+            speakSessionStartIfNeeded()
+        }
         persistChange()
+    }
+
+    private func speakSessionStartIfNeeded() {
+        guard didSpeakSessionStart == false else { return }
+        didSpeakSessionStart = true
+        pacVoice.speak(
+            PACCommandCue(
+                context: .workout,
+                state: .speaking,
+                headline: "Session started.",
+                detail: "First clean set when ready."
+            ),
+            voiceMode: pacVoiceMode,
+            policy: pacListeningPolicy
+        )
+    }
+
+    private func speakRestComplete() {
+        pacVoice.speak(
+            PACCommandCue(
+                context: .workout,
+                state: .speaking,
+                headline: "Rest timer complete.",
+                detail: "Next set is ready."
+            ),
+            voiceMode: pacVoiceMode,
+            policy: pacListeningPolicy
+        )
+    }
+
+    private func speakSessionComplete() {
+        pacVoice.speak(
+            PACCommandCue(
+                context: .workout,
+                state: .speaking,
+                headline: "Session complete.",
+                detail: "Actual set history is banked."
+            ),
+            voiceMode: pacVoiceMode,
+            policy: pacListeningPolicy
+        )
+    }
+
+    private func handlePACTalk() {
+        if pacVoice.presenceState == .listening {
+            pacVoice.resolveTapToTalk(
+                transcript: "what is next",
+                baseCue: workoutPACCommandCue,
+                voiceMode: pacVoiceMode,
+                policy: pacListeningPolicy
+            )
+        } else {
+            pacVoice.startTapToTalk(policy: pacListeningPolicy)
+        }
     }
 
     private func closeCockpit() {
@@ -419,6 +519,7 @@ struct TrainingCockpitView: View {
         }
         timerNotificationScheduler.cancelTimerNotifications()
         let delta = rewardEngine.awardWorkout(workout, to: profile)
+        speakSessionComplete()
         persistChange()
         onAopEvent(.workoutCompleted(title: workout.title, xp: delta.awardedXP))
         closeCockpit()

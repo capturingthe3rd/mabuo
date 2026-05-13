@@ -18,6 +18,9 @@ struct TodayCommandDashboardView: View {
     let onHeroBootComplete: () -> Void
     let onToggleQuest: (DailyQuest) -> Void
     @State private var isAopCommandExpanded = false
+    @StateObject private var pacVoice = PACVoiceSessionController()
+    @AppStorage("mabuo.pacVoiceMode") private var pacVoiceModeRaw = PACVoiceMode.defaultMode.rawValue
+    @AppStorage("mabuo.pacListeningPolicy") private var pacListeningPolicyRaw = PACListeningPolicy.defaultPolicy.rawValue
 
     var body: some View {
         ZStack {
@@ -31,12 +34,19 @@ struct TodayCommandDashboardView: View {
                         TodayTopControlBar(onAction: onTopAction)
 
                         if let profile {
-                            TodayPACCommandBar(cue: pacCue, coachBrief: coachBrief, isExpanded: isAopCommandExpanded) {
+                            TodayPACCommandBar(cue: displayedPACCommandCue, coachBrief: coachBrief, isExpanded: isAopCommandExpanded) {
                                 withAnimation(reduceMotion ? nil : AuroraTheme.motionStandard) {
                                     isAopCommandExpanded.toggle()
                                 }
                                 onCommandIntent(.quickAction(.coachCommand))
                             }
+
+                            TodayPACVoiceControlRow(
+                                state: pacVoice.presenceState,
+                                statusText: pacVoice.statusText,
+                                policy: pacListeningPolicy,
+                                onTap: handlePACTalk
+                            )
 
                             TodayQuickActionChips(onSelect: onQuickAction)
 
@@ -74,7 +84,7 @@ struct TodayCommandDashboardView: View {
 
                     if isAopCommandExpanded {
                         TodayPACInlineCommandPanel(
-                            cue: pacCue,
+                            cue: displayedPACCommandCue,
                             coachBrief: coachBrief,
                             onSelectPrompt: { prompt in
                                 withAnimation(reduceMotion ? nil : AuroraTheme.motionQuick) {
@@ -109,6 +119,37 @@ struct TodayCommandDashboardView: View {
     private func completeBootIfNeeded() {
         guard isHeroBooting else { return }
         onHeroBootComplete()
+    }
+
+    private var pacVoiceMode: PACVoiceMode {
+        PACVoiceMode(rawValue: pacVoiceModeRaw) ?? PACVoiceMode.defaultMode
+    }
+
+    private var pacListeningPolicy: PACListeningPolicy {
+        PACListeningPolicy(rawValue: pacListeningPolicyRaw) ?? PACListeningPolicy.defaultPolicy
+    }
+
+    private var displayedPACCommandCue: PACCommandCue {
+        guard pacVoice.presenceState != .online else { return pacCue }
+        return PACCommandCue(
+            context: pacCue.context,
+            state: pacVoice.presenceState,
+            headline: pacCue.headline,
+            detail: pacVoice.statusText
+        )
+    }
+
+    private func handlePACTalk() {
+        if pacVoice.presenceState == .listening {
+            pacVoice.resolveTapToTalk(
+                transcript: "what is next",
+                baseCue: pacCue,
+                voiceMode: pacVoiceMode,
+                policy: pacListeningPolicy
+            )
+        } else {
+            pacVoice.startTapToTalk(policy: pacListeningPolicy)
+        }
     }
 }
 
@@ -403,6 +444,65 @@ private struct TodayPACCommandBar: View {
         .overlay {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .stroke(AuroraTheme.alabaster.opacity(0.10), lineWidth: 1)
+        }
+    }
+}
+
+private struct TodayPACVoiceControlRow: View {
+    let state: PACPresenceState
+    let statusText: String
+    let policy: PACListeningPolicy
+    let onTap: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Label(statusLabel, systemImage: state.symbolName)
+                .font(.caption.weight(.black))
+                .foregroundStyle(AuroraTheme.secondaryText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
+
+            Spacer(minLength: 0)
+
+            Button(action: onTap) {
+                Label(buttonTitle, systemImage: buttonSymbolName)
+                    .font(.caption.weight(.black))
+                    .foregroundStyle(AuroraTheme.onyx)
+                    .labelStyle(.titleAndIcon)
+                    .padding(.horizontal, 12)
+                    .frame(height: 36)
+                    .background(AuroraTheme.cyan, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(buttonTitle)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(AuroraTheme.alabaster.opacity(0.045), in: Capsule())
+        .overlay {
+            Capsule()
+                .stroke(AuroraTheme.alabaster.opacity(0.08), lineWidth: 1)
+        }
+    }
+
+    private var statusLabel: String {
+        if policy == .muted { return "PAC muted" }
+        return statusText
+    }
+
+    private var buttonTitle: String {
+        switch state {
+        case .listening: "Send"
+        case .muted: "Muted"
+        default: "Talk to PAC"
+        }
+    }
+
+    private var buttonSymbolName: String {
+        switch state {
+        case .listening: "arrow.up.circle.fill"
+        case .muted: "speaker.slash.fill"
+        default: "mic.fill"
         }
     }
 }
