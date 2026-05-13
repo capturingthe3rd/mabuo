@@ -153,6 +153,7 @@ final class PACVoiceSessionController: ObservableObject {
             return
         }
         guard let text = PACVoiceCueRenderer.speechText(for: cue, voiceMode: voiceMode) else {
+            speechRecognizer.stopListening()
             routeService.deactivatePACAudio()
             presenceState = .online
             statusText = "Ready"
@@ -181,6 +182,7 @@ final class PACVoiceSessionController: ObservableObject {
     }
 
     private func speakText(_ text: String) {
+        speechRecognizer.stopListening()
         routeService.deactivatePACAudio()
         guard text.isEmpty == false else {
             presenceState = .online
@@ -188,7 +190,6 @@ final class PACVoiceSessionController: ObservableObject {
             return
         }
 
-        speechRecognizer.stopListening()
         presenceState = .speaking
         statusText = "Speaking"
         speaker.speak(text) { [weak self] in

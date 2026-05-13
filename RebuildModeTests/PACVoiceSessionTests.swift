@@ -88,6 +88,38 @@ final class PACVoiceSessionTests: XCTestCase {
         XCTAssertTrue(speaker.spokenTexts.isEmpty)
     }
 
+    func testMinimalModeStopsRecognitionWhenSuppressingCueWhileListening() {
+        let speaker = SpyPACSpeaker()
+        let recognizer = SpyPACSpeechRecognizer(transcript: "")
+        let controller = PACVoiceSessionController(speaker: speaker, speechRecognizer: recognizer)
+        let cue = PACCommandCue.today(
+            readinessScore: 72,
+            nextWorkoutTitle: "Lower Mabuo",
+            mealCount: 0,
+            rank: "D"
+        )
+
+        controller.startTapToTalk(policy: .tapToTalk)
+        controller.speak(cue, voiceMode: .minimal, policy: .tapToTalk)
+
+        XCTAssertTrue(recognizer.didStopListening)
+        XCTAssertEqual(controller.presenceState, .online)
+        XCTAssertTrue(speaker.spokenTexts.isEmpty)
+    }
+
+    func testEmptySpeechResponseStopsRecognitionWhileListening() {
+        let speaker = SpyPACSpeaker()
+        let recognizer = SpyPACSpeechRecognizer(transcript: "")
+        let controller = PACVoiceSessionController(speaker: speaker, speechRecognizer: recognizer)
+
+        controller.startTapToTalk(policy: .tapToTalk)
+        controller.speakResponse("", policy: .tapToTalk)
+
+        XCTAssertTrue(recognizer.didStopListening)
+        XCTAssertEqual(controller.presenceState, .online)
+        XCTAssertTrue(speaker.spokenTexts.isEmpty)
+    }
+
     func testWorkoutVoiceCommandParsesCoreHandsFreeCommands() {
         XCTAssertEqual(PACWorkoutVoiceCommand.parse("start rest timer"), .startRestTimer)
         XCTAssertEqual(PACWorkoutVoiceCommand.parse("log this set"), .logSet)
