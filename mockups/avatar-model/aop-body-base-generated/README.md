@@ -1,10 +1,15 @@
-# Aop Base Body Master Reference
+# Aop BASE MODEL
 
-This folder stores the approved neutral body-base master reference for future Aop customization work.
+This folder stores the approved Aop **BASE MODEL**.
+
+When Paolo or Codex says `BASE MODEL`, it means this specific bald 360 body reference:
+`mockups/avatar-model/aop-body-base-generated/aop-base-body-360-master-v1.png`.
+
+This is the canonical source of truth for future Aop character sprites. Older hoodie/chibi/action sheets can be used as style references, but they are not the base model.
 
 ## Files
 
-- `aop-base-body-360-master-v1.png` - official approved neutral body base turnaround sheet.
+- `aop-base-body-360-master-v1.png` - official approved Aop BASE MODEL turnaround sheet.
 
 ## Production Rule
 

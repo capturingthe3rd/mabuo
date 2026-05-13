@@ -1,0 +1,85 @@
+{
+  "libraryId": "aop-base-model-animation-reference-v1",
+  "sourceName": "BASE MODEL",
+  "sourceImage": "../aop-body-base-generated/aop-base-body-360-master-v1.png",
+  "frameSize": {
+    "width": 256,
+    "height": 256
+  },
+  "baselineY": 224,
+  "characterHeight": 200,
+  "animations": [
+    {
+      "id": "idleBreathing",
+      "label": "Idle Breathing",
+      "sourceView": "front",
+      "frameCount": 6,
+      "frameDuration": 0.42,
+      "playbackMode": "pingPong",
+      "purpose": "Neutral companion loop and default body presence."
+    },
+    {
+      "id": "walkCycle",
+      "label": "Walk Cycle",
+      "sourceView": "rightSide",
+      "frameCount": 8,
+      "frameDuration": 0.14,
+      "playbackMode": "loop",
+      "purpose": "Reusable low-speed movement cycle reference."
+    },
+    {
+      "id": "runDash",
+      "label": "Run Dash",
+      "sourceView": "rightSide",
+      "frameCount": 8,
+      "frameDuration": 0.09,
+      "playbackMode": "loop",
+      "purpose": "Fast traversal and urgency movement reference."
+    },
+    {
+      "id": "pointGuide",
+      "label": "Point Guide",
+      "sourceView": "frontThreeQuarterRight",
+      "frameCount": 6,
+      "frameDuration": 0.16,
+      "playbackMode": "holdLast",
+      "purpose": "Guide, point, direct attention, or recommend action."
+    },
+    {
+      "id": "thinkScan",
+      "label": "Think Scan",
+      "sourceView": "front",
+      "frameCount": 6,
+      "frameDuration": 0.22,
+      "playbackMode": "loop",
+      "purpose": "AI thinking, scanning, or analyzing state."
+    },
+    {
+      "id": "celebratePower",
+      "label": "Celebrate Power",
+      "sourceView": "front",
+      "frameCount": 8,
+      "frameDuration": 0.12,
+      "playbackMode": "oneShot",
+      "purpose": "Reward, level-up, streak, and proof celebration."
+    },
+    {
+      "id": "tiredRecovery",
+      "label": "Tired Recovery",
+      "sourceView": "frontThreeQuarterRight",
+      "frameCount": 6,
+      "frameDuration": 0.28,
+      "playbackMode": "holdLast",
+      "purpose": "Recovery, rest, low-energy, or guardrail state."
+    },
+    {
+      "id": "arriveExit",
+      "label": "Arrive Exit",
+      "sourceView": "front",
+      "frameCount": 8,
+      "frameDuration": 0.10,
+      "playbackMode": "oneShot",
+      "purpose": "Overlay entrance, exit, teleport, or screen-edge transition reference."
+    }
+  ]
+}

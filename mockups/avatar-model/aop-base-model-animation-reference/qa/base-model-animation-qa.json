@@ -1,0 +1,1046 @@
+{
+  "libraryId": "aop-base-model-animation-reference-v1",
+  "status": "passed",
+  "animations": [
+    {
+      "id": "idleBreathing",
+      "expectedFrameCount": 6,
+      "actualFrameCount": 6,
+      "status": "passed",
+      "frames": [
+        {
+          "path": "generated/clean/idleBreathing/BASEMODEL_idleBreathing_01.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            84,
+            24,
+            171,
+            224
+          ],
+          "opaquePixels": 8145
+        },
+        {
+          "path": "generated/clean/idleBreathing/BASEMODEL_idleBreathing_02.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            84,
+            19,
+            171,
+            222
+          ],
+          "opaquePixels": 8280
+        },
+        {
+          "path": "generated/clean/idleBreathing/BASEMODEL_idleBreathing_03.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            85,
+            16,
+            171,
+            221
+          ],
+          "opaquePixels": 8424
+        },
+        {
+          "path": "generated/clean/idleBreathing/BASEMODEL_idleBreathing_04.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            84,
+            19,
+            171,
+            222
+          ],
+          "opaquePixels": 8280
+        },
+        {
+          "path": "generated/clean/idleBreathing/BASEMODEL_idleBreathing_05.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            84,
+            24,
+            171,
+            224
+          ],
+          "opaquePixels": 8145
+        },
+        {
+          "path": "generated/clean/idleBreathing/BASEMODEL_idleBreathing_06.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            84,
+            27,
+            171,
+            225
+          ],
+          "opaquePixels": 8090
+        }
+      ],
+      "cleanSheetExists": true,
+      "annotatedSheetExists": true,
+      "gifExists": true
+    },
+    {
+      "id": "walkCycle",
+      "expectedFrameCount": 8,
+      "actualFrameCount": 8,
+      "status": "passed",
+      "frames": [
+        {
+          "path": "generated/clean/walkCycle/BASEMODEL_walkCycle_01.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            82,
+            24,
+            161,
+            224
+          ],
+          "opaquePixels": 5665
+        },
+        {
+          "path": "generated/clean/walkCycle/BASEMODEL_walkCycle_02.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            81,
+            26,
+            165,
+            225
+          ],
+          "opaquePixels": 5627
+        },
+        {
+          "path": "generated/clean/walkCycle/BASEMODEL_walkCycle_03.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            89,
+            18,
+            167,
+            222
+          ],
+          "opaquePixels": 5552
+        },
+        {
+          "path": "generated/clean/walkCycle/BASEMODEL_walkCycle_04.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            91,
+            21,
+            170,
+            223
+          ],
+          "opaquePixels": 5573
+        },
+        {
+          "path": "generated/clean/walkCycle/BASEMODEL_walkCycle_05.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            90,
+            24,
+            169,
+            224
+          ],
+          "opaquePixels": 5665
+        },
+        {
+          "path": "generated/clean/walkCycle/BASEMODEL_walkCycle_06.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            95,
+            25,
+            175,
+            225
+          ],
+          "opaquePixels": 5633
+        },
+        {
+          "path": "generated/clean/walkCycle/BASEMODEL_walkCycle_07.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            89,
+            18,
+            169,
+            222
+          ],
+          "opaquePixels": 5576
+        },
+        {
+          "path": "generated/clean/walkCycle/BASEMODEL_walkCycle_08.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            85,
+            22,
+            168,
+            223
+          ],
+          "opaquePixels": 5570
+        }
+      ],
+      "cleanSheetExists": true,
+      "annotatedSheetExists": true,
+      "gifExists": true
+    },
+    {
+      "id": "runDash",
+      "expectedFrameCount": 8,
+      "actualFrameCount": 8,
+      "status": "passed",
+      "frames": [
+        {
+          "path": "generated/clean/runDash/BASEMODEL_runDash_01.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            65,
+            26,
+            166,
+            225
+          ],
+          "opaquePixels": 5550
+        },
+        {
+          "path": "generated/clean/runDash/BASEMODEL_runDash_02.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            64,
+            28,
+            172,
+            228
+          ],
+          "opaquePixels": 5497
+        },
+        {
+          "path": "generated/clean/runDash/BASEMODEL_runDash_03.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            79,
+            13,
+            168,
+            219
+          ],
+          "opaquePixels": 5585
+        },
+        {
+          "path": "generated/clean/runDash/BASEMODEL_runDash_04.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            75,
+            24,
+            178,
+            225
+          ],
+          "opaquePixels": 5570
+        },
+        {
+          "path": "generated/clean/runDash/BASEMODEL_runDash_05.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            77,
+            28,
+            188,
+            228
+          ],
+          "opaquePixels": 5489
+        },
+        {
+          "path": "generated/clean/runDash/BASEMODEL_runDash_06.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            84,
+            12,
+            176,
+            219
+          ],
+          "opaquePixels": 5578
+        },
+        {
+          "path": "generated/clean/runDash/BASEMODEL_runDash_07.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            72,
+            23,
+            178,
+            224
+          ],
+          "opaquePixels": 5559
+        },
+        {
+          "path": "generated/clean/runDash/BASEMODEL_runDash_08.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            74,
+            22,
+            170,
+            224
+          ],
+          "opaquePixels": 5631
+        }
+      ],
+      "cleanSheetExists": true,
+      "annotatedSheetExists": true,
+      "gifExists": true
+    },
+    {
+      "id": "pointGuide",
+      "expectedFrameCount": 6,
+      "actualFrameCount": 6,
+      "status": "passed",
+      "frames": [
+        {
+          "path": "generated/clean/pointGuide/BASEMODEL_pointGuide_01.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            85,
+            24,
+            171,
+            224
+          ],
+          "opaquePixels": 7971
+        },
+        {
+          "path": "generated/clean/pointGuide/BASEMODEL_pointGuide_02.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            82,
+            21,
+            171,
+            222
+          ],
+          "opaquePixels": 7759
+        },
+        {
+          "path": "generated/clean/pointGuide/BASEMODEL_pointGuide_03.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            80,
+            19,
+            173,
+            222
+          ],
+          "opaquePixels": 7758
+        },
+        {
+          "path": "generated/clean/pointGuide/BASEMODEL_pointGuide_04.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            79,
+            18,
+            175,
+            221
+          ],
+          "opaquePixels": 7767
+        },
+        {
+          "path": "generated/clean/pointGuide/BASEMODEL_pointGuide_05.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            80,
+            18,
+            176,
+            221
+          ],
+          "opaquePixels": 7767
+        },
+        {
+          "path": "generated/clean/pointGuide/BASEMODEL_pointGuide_06.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            80,
+            18,
+            176,
+            221
+          ],
+          "opaquePixels": 7767
+        }
+      ],
+      "cleanSheetExists": true,
+      "annotatedSheetExists": true,
+      "gifExists": true
+    },
+    {
+      "id": "thinkScan",
+      "expectedFrameCount": 6,
+      "actualFrameCount": 6,
+      "status": "passed",
+      "frames": [
+        {
+          "path": "generated/clean/thinkScan/BASEMODEL_thinkScan_01.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            84,
+            24,
+            171,
+            224
+          ],
+          "opaquePixels": 8145
+        },
+        {
+          "path": "generated/clean/thinkScan/BASEMODEL_thinkScan_02.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            87,
+            22,
+            175,
+            223
+          ],
+          "opaquePixels": 7966
+        },
+        {
+          "path": "generated/clean/thinkScan/BASEMODEL_thinkScan_03.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            80,
+            21,
+            167,
+            223
+          ],
+          "opaquePixels": 7956
+        },
+        {
+          "path": "generated/clean/thinkScan/BASEMODEL_thinkScan_04.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            84,
+            21,
+            171,
+            223
+          ],
+          "opaquePixels": 8280
+        },
+        {
+          "path": "generated/clean/thinkScan/BASEMODEL_thinkScan_05.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            82,
+            23,
+            169,
+            224
+          ],
+          "opaquePixels": 7964
+        },
+        {
+          "path": "generated/clean/thinkScan/BASEMODEL_thinkScan_06.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            86,
+            23,
+            173,
+            224
+          ],
+          "opaquePixels": 7979
+        }
+      ],
+      "cleanSheetExists": true,
+      "annotatedSheetExists": true,
+      "gifExists": true
+    },
+    {
+      "id": "celebratePower",
+      "expectedFrameCount": 8,
+      "actualFrameCount": 8,
+      "status": "passed",
+      "frames": [
+        {
+          "path": "generated/clean/celebratePower/BASEMODEL_celebratePower_01.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            82,
+            52,
+            173,
+            236
+          ],
+          "opaquePixels": 7921
+        },
+        {
+          "path": "generated/clean/celebratePower/BASEMODEL_celebratePower_02.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            83,
+            33,
+            172,
+            229
+          ],
+          "opaquePixels": 8241
+        },
+        {
+          "path": "generated/clean/celebratePower/BASEMODEL_celebratePower_03.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            80,
+            0,
+            164,
+            215
+          ],
+          "opaquePixels": 8260
+        },
+        {
+          "path": "generated/clean/celebratePower/BASEMODEL_celebratePower_04.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            90,
+            0,
+            178,
+            205
+          ],
+          "opaquePixels": 7785
+        },
+        {
+          "path": "generated/clean/celebratePower/BASEMODEL_celebratePower_05.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            85,
+            4,
+            170,
+            214
+          ],
+          "opaquePixels": 8447
+        },
+        {
+          "path": "generated/clean/celebratePower/BASEMODEL_celebratePower_06.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            80,
+            19,
+            167,
+            221
+          ],
+          "opaquePixels": 7956
+        },
+        {
+          "path": "generated/clean/celebratePower/BASEMODEL_celebratePower_07.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            87,
+            22,
+            175,
+            223
+          ],
+          "opaquePixels": 7966
+        },
+        {
+          "path": "generated/clean/celebratePower/BASEMODEL_celebratePower_08.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            84,
+            24,
+            171,
+            224
+          ],
+          "opaquePixels": 8145
+        }
+      ],
+      "cleanSheetExists": true,
+      "annotatedSheetExists": true,
+      "gifExists": true
+    },
+    {
+      "id": "tiredRecovery",
+      "expectedFrameCount": 6,
+      "actualFrameCount": 6,
+      "status": "passed",
+      "frames": [
+        {
+          "path": "generated/clean/tiredRecovery/BASEMODEL_tiredRecovery_01.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            85,
+            24,
+            171,
+            224
+          ],
+          "opaquePixels": 7971
+        },
+        {
+          "path": "generated/clean/tiredRecovery/BASEMODEL_tiredRecovery_02.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            90,
+            36,
+            179,
+            232
+          ],
+          "opaquePixels": 7749
+        },
+        {
+          "path": "generated/clean/tiredRecovery/BASEMODEL_tiredRecovery_03.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            94,
+            62,
+            186,
+            245
+          ],
+          "opaquePixels": 7428
+        },
+        {
+          "path": "generated/clean/tiredRecovery/BASEMODEL_tiredRecovery_04.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            97,
+            100,
+            190,
+            256
+          ],
+          "opaquePixels": 6822
+        },
+        {
+          "path": "generated/clean/tiredRecovery/BASEMODEL_tiredRecovery_05.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            98,
+            128,
+            184,
+            245
+          ],
+          "opaquePixels": 6294
+        },
+        {
+          "path": "generated/clean/tiredRecovery/BASEMODEL_tiredRecovery_06.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            98,
+            128,
+            184,
+            245
+          ],
+          "opaquePixels": 6294
+        }
+      ],
+      "cleanSheetExists": true,
+      "annotatedSheetExists": true,
+      "gifExists": true
+    },
+    {
+      "id": "arriveExit",
+      "expectedFrameCount": 8,
+      "actualFrameCount": 8,
+      "status": "passed",
+      "frames": [
+        {
+          "path": "generated/clean/arriveExit/BASEMODEL_arriveExit_01.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            116,
+            0,
+            140,
+            204
+          ],
+          "opaquePixels": 2119
+        },
+        {
+          "path": "generated/clean/arriveExit/BASEMODEL_arriveExit_02.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            107,
+            0,
+            149,
+            212
+          ],
+          "opaquePixels": 4001
+        },
+        {
+          "path": "generated/clean/arriveExit/BASEMODEL_arriveExit_03.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            96,
+            0,
+            159,
+            219
+          ],
+          "opaquePixels": 6432
+        },
+        {
+          "path": "generated/clean/arriveExit/BASEMODEL_arriveExit_04.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            82,
+            41,
+            174,
+            229
+          ],
+          "opaquePixels": 8186
+        },
+        {
+          "path": "generated/clean/arriveExit/BASEMODEL_arriveExit_05.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            84,
+            24,
+            171,
+            224
+          ],
+          "opaquePixels": 8145
+        },
+        {
+          "path": "generated/clean/arriveExit/BASEMODEL_arriveExit_06.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            81,
+            48,
+            175,
+            232
+          ],
+          "opaquePixels": 8196
+        },
+        {
+          "path": "generated/clean/arriveExit/BASEMODEL_arriveExit_07.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            101,
+            0,
+            155,
+            216
+          ],
+          "opaquePixels": 5302
+        },
+        {
+          "path": "generated/clean/arriveExit/BASEMODEL_arriveExit_08.png",
+          "size": [
+            256,
+            256
+          ],
+          "mode": "RGBA",
+          "hasArtwork": true,
+          "transparentCorners": true,
+          "bbox": [
+            117,
+            0,
+            138,
+            202
+          ],
+          "opaquePixels": 1888
+        }
+      ],
+      "cleanSheetExists": true,
+      "annotatedSheetExists": true,
+      "gifExists": true
+    }
+  ]
+}
