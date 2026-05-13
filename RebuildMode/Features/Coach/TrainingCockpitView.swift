@@ -38,8 +38,10 @@ struct TrainingCockpitView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     cockpitHeader
                     PACStatusRow(cue: displayedWorkoutPACCommandCue, compact: true)
-                    PACAudioStatusPill(status: pacAudioRoute.status)
-                        .padding(.horizontal, 2)
+                    if pacListeningPolicy != .muted {
+                        PACAudioStatusPill(status: pacAudioRoute.status)
+                            .padding(.horizontal, 2)
+                    }
                     timerPanel
 
                     VStack(alignment: .leading, spacing: 10) {
