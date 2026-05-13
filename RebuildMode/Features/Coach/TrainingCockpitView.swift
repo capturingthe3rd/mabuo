@@ -186,7 +186,7 @@ struct TrainingCockpitView: View {
         if let selectedExerciseSheet {
             GeometryReader { proxy in
                 ZStack {
-                    AuroraTheme.obsidian.opacity(0.46)
+                    Color.black.opacity(0.68)
                         .ignoresSafeArea()
                         .transition(.opacity)
                         .onTapGesture {
@@ -194,40 +194,62 @@ struct TrainingCockpitView: View {
                         }
 
                     VStack {
-                        Spacer(minLength: 88)
+                        Spacer(minLength: 96)
 
-                        selectedExerciseSheetView(for: selectedExerciseSheet)
-                            .frame(
-                                maxWidth: min(proxy.size.width - 28, 520),
-                                maxHeight: min(proxy.size.height * 0.74, 650)
-                            )
-                            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-                            .overlay(alignment: .topTrailing) {
-                                Button {
-                                    dismissExerciseControlBubble()
-                                } label: {
-                                    Image(systemName: "xmark")
-                                        .font(.caption.weight(.black))
-                                        .foregroundStyle(AuroraTheme.primaryText)
-                                        .frame(width: 34, height: 34)
-                                        .background(.white.opacity(0.12), in: Circle())
-                                }
-                                .buttonStyle(.plain)
-                                .padding(22)
-                                .accessibilityLabel("Close exercise controls")
+                        VStack(alignment: .trailing, spacing: 10) {
+                            Button {
+                                dismissExerciseControlBubble()
+                            } label: {
+                                Image(systemName: "xmark")
+                                    .font(.caption.weight(.black))
+                                    .foregroundStyle(AuroraTheme.primaryText)
+                                    .frame(width: 38, height: 38)
+                                    .background(AuroraTheme.graphite.opacity(0.96), in: Circle())
+                                    .overlay {
+                                        Circle()
+                                            .stroke(.white.opacity(0.14), lineWidth: 1)
+                                    }
                             }
-                            .shadow(color: AuroraTheme.cyan.opacity(0.18), radius: 34, x: 0, y: 18)
-                            .shadow(color: .black.opacity(0.36), radius: 28, x: 0, y: 20)
-                            .transition(
-                                .scale(scale: 0.90, anchor: .center)
-                                    .combined(with: .opacity)
-                                    .combined(with: .move(edge: .bottom))
-                            )
+                            .buttonStyle(.plain)
+                            .shadow(color: .black.opacity(0.28), radius: 12, x: 0, y: 8)
+                            .accessibilityLabel("Close exercise controls")
 
-                        Spacer(minLength: 56)
+                            selectedExerciseSheetView(for: selectedExerciseSheet)
+                                .frame(
+                                    maxWidth: min(proxy.size.width - 32, 520),
+                                    maxHeight: min(proxy.size.height * 0.56, 500)
+                                )
+                                .background {
+                                    RoundedRectangle(cornerRadius: 30, style: .continuous)
+                                        .fill(
+                                            LinearGradient(
+                                                colors: [
+                                                    AuroraTheme.obsidian.opacity(0.99),
+                                                    AuroraTheme.graphite.opacity(0.98)
+                                                ],
+                                                startPoint: .topLeading,
+                                                endPoint: .bottomTrailing
+                                            )
+                                        )
+                                }
+                                .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 30, style: .continuous)
+                                        .stroke(AuroraTheme.cyan.opacity(0.34), lineWidth: 1)
+                                }
+                                .shadow(color: AuroraTheme.cyan.opacity(0.18), radius: 34, x: 0, y: 18)
+                                .shadow(color: .black.opacity(0.42), radius: 30, x: 0, y: 22)
+                        }
+                        .transition(
+                            .scale(scale: 0.90, anchor: .center)
+                                .combined(with: .opacity)
+                                .combined(with: .move(edge: .bottom))
+                        )
+
+                        Spacer(minLength: 92)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.horizontal, 14)
+                    .padding(.horizontal, 16)
                 }
             }
             .zIndex(20)
