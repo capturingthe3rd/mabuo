@@ -33,6 +33,7 @@ struct CoachView: View {
                                     coachService: coachService,
                                     adjustmentNote: $adjustmentNote,
                                     onApplyAdjustment: saveAdjustment,
+                                    onSaveCustomWorkout: saveCustomWorkout,
                                     onStartWorkout: {
                                         withAnimation(coachModeAnimation) {
                                             isShowingCockpit = true
@@ -128,6 +129,29 @@ struct CoachView: View {
         workout?.adjustmentSummary = adjustedWorkout.adjustmentSummary
         try? modelContext.save()
         onAopEvent(.coachCommandOpened)
+    }
+
+    private func saveCustomWorkout(title: String, drafts: [CustomWorkoutExerciseDraft]) {
+        let customWorkout = coachService.buildCustomWorkout(title: title, drafts: drafts)
+        let activeWorkout = workout ?? PersistenceController.fetchOrCreateTodayWorkout(in: modelContext)
+        activeWorkout.title = customWorkout.title
+        activeWorkout.startedAt = .now
+        activeWorkout.completedAt = nil
+        activeWorkout.scheduledFor = .now
+        activeWorkout.scheduledForDayKey = WorkoutSession.dayKey(for: .now)
+        activeWorkout.sourceProgramID = nil
+        activeWorkout.sourceProgramDayID = nil
+        activeWorkout.adjustmentSummary = customWorkout.adjustmentSummary
+        activeWorkout.plannedExercises = customWorkout.plannedExercises
+        activeWorkout.loggedSets = [:]
+        activeWorkout.hasAwardedWorkoutXP = false
+        activeWorkout.resetSessionTimer()
+        workout = activeWorkout
+        try? modelContext.save()
+        onAopEvent(.coachCommandOpened)
+        withAnimation(coachModeAnimation) {
+            isShowingCockpit = true
+        }
     }
 }
 

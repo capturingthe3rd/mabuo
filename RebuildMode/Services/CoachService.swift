@@ -34,6 +34,34 @@ struct TrainingDayTile: Identifiable, Equatable {
     var fuelSignal: String?
 }
 
+struct CustomWorkoutExerciseDraft: Identifiable, Equatable {
+    let id: UUID
+    var name: String
+    var sets: Int
+    var reps: Int
+    var weight: Double?
+    var targetRPE: Int
+    var restSeconds: Int
+
+    init(
+        id: UUID = UUID(),
+        name: String,
+        sets: Int = 3,
+        reps: Int = 8,
+        weight: Double? = nil,
+        targetRPE: Int = 7,
+        restSeconds: Int = 90
+    ) {
+        self.id = id
+        self.name = name
+        self.sets = sets
+        self.reps = reps
+        self.weight = weight
+        self.targetRPE = targetRPE
+        self.restSeconds = restSeconds
+    }
+}
+
 struct CoachService {
     private let exercises: [Exercise]
     private let coachAI: CoachAI
@@ -87,6 +115,40 @@ struct CoachService {
 
     func buildTodayWorkout() -> WorkoutSession {
         fallbackWorkout(title: "Today Rebuild")
+    }
+
+    func buildCustomWorkout(
+        title: String,
+        drafts: [CustomWorkoutExerciseDraft],
+        date: Date = .now
+    ) -> WorkoutSession {
+        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let planned = drafts.compactMap { draft -> PlannedExercise? in
+            let name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard name.isEmpty == false else { return nil }
+            let exercise = exercises.first { $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame }
+                ?? customExercise(named: name)
+            return PlannedExercise(
+                exercise: exercise,
+                targetSets: max(1, draft.sets),
+                targetReps: max(1, draft.reps),
+                suggestedWeight: draft.weight,
+                targetRPE: min(10, max(1, draft.targetRPE)),
+                restSeconds: max(0, draft.restSeconds),
+                coachNote: "Custom workout. PAC will help you log actual reps, load, and RPE cleanly."
+            )
+        }
+
+        return WorkoutSession(
+            title: trimmedTitle.isEmpty ? "Custom Workout" : trimmedTitle,
+            startedAt: date,
+            scheduledFor: date,
+            scheduledForDayKey: WorkoutSession.dayKey(for: date),
+            sourceProgramID: nil,
+            sourceProgramDayID: nil,
+            adjustmentSummary: "Custom workout created for today.",
+            plannedExercises: planned
+        )
     }
 
     func trainingProgramSummary(
@@ -448,6 +510,19 @@ struct CoachService {
         )
     }
 
+    private func customExercise(named name: String) -> Exercise {
+        Exercise(
+            name: name,
+            category: inferredCategory(for: name),
+            primaryMuscles: [],
+            equipment: [],
+            difficulty: "Custom",
+            movementPattern: inferredMovementPattern(for: name),
+            cues: ["Move clean", "Log actuals honestly"],
+            substitutions: []
+        )
+    }
+
     private func effort(for actualRPE: Int?, targetRPE: Int) -> LoggedSet.Effort {
         guard let actualRPE else { return .good }
         if actualRPE <= max(1, targetRPE - 2) { return .easy }
@@ -488,6 +563,27 @@ struct CoachService {
         if name.localizedCaseInsensitiveContains("walk") { return 1_200 }
         if name.localizedCaseInsensitiveContains("stretch") || name.localizedCaseInsensitiveContains("breathing") { return 300 }
         return nil
+    }
+
+    private func inferredCategory(for name: String) -> Exercise.Category {
+        if name.localizedCaseInsensitiveContains("walk") || name.localizedCaseInsensitiveContains("run") || name.localizedCaseInsensitiveContains("bike") {
+            return .cardio
+        }
+        if name.localizedCaseInsensitiveContains("stretch") || name.localizedCaseInsensitiveContains("mobility") {
+            return .mobility
+        }
+        return .strength
+    }
+
+    private func inferredMovementPattern(for name: String) -> Exercise.MovementPattern {
+        if name.localizedCaseInsensitiveContains("squat") || name.localizedCaseInsensitiveContains("lunge") { return .squat }
+        if name.localizedCaseInsensitiveContains("deadlift") || name.localizedCaseInsensitiveContains("hinge") { return .hinge }
+        if name.localizedCaseInsensitiveContains("press") || name.localizedCaseInsensitiveContains("push") { return .push }
+        if name.localizedCaseInsensitiveContains("row") || name.localizedCaseInsensitiveContains("pull") { return .pull }
+        if name.localizedCaseInsensitiveContains("carry") { return .carry }
+        if name.localizedCaseInsensitiveContains("walk") || name.localizedCaseInsensitiveContains("run") { return .conditioning }
+        if name.localizedCaseInsensitiveContains("stretch") { return .mobility }
+        return .core
     }
 
     private func note(for name: String, focus: String, adjustment: String?) -> String {

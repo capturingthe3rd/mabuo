@@ -13,12 +13,14 @@ struct TrainingProgramPlannerView: View {
     let coachService: CoachService
     @Binding var adjustmentNote: String
     var onApplyAdjustment: () -> Void
+    var onSaveCustomWorkout: (String, [CustomWorkoutExerciseDraft]) -> Void
     var onStartWorkout: () -> Void
     var onAopEvent: (AopOverlayEvent) -> Void
     var onAopAnchorVisibilityChanged: (Bool) -> Void
     var onExpandedSectionChanged: (String?) -> Void = { _ in }
 
     @State private var isShowingPreTrainingBubble = false
+    @State private var isShowingCustomWorkoutBuilder = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -64,12 +66,24 @@ struct TrainingProgramPlannerView: View {
                 )
                 .zIndex(5)
             }
+
+            if isShowingCustomWorkoutBuilder {
+                CustomWorkoutPopupBubble(
+                    onSave: { title, drafts in
+                        onSaveCustomWorkout(title, drafts)
+                        closeCustomWorkoutBuilder()
+                    },
+                    onClose: closeCustomWorkoutBuilder
+                )
+                .zIndex(6)
+            }
         }
         .animation(reduceMotion ? nil : AuroraTheme.motionStandard, value: isShowingPreTrainingBubble)
+        .animation(reduceMotion ? nil : AuroraTheme.motionStandard, value: isShowingCustomWorkoutBuilder)
     }
 
     private var plannerActionBar: some View {
-        HStack(spacing: 8) {
+        VStack(spacing: 8) {
             plannerButton(
                 title: "Pre-Training",
                 value: "Input",
@@ -78,6 +92,16 @@ struct TrainingProgramPlannerView: View {
                 accent: AuroraTheme.violet
             ) {
                 isShowingPreTrainingBubble = true
+            }
+
+            plannerButton(
+                title: "Custom",
+                value: "Workout",
+                symbolName: "square.and.pencil",
+                isActive: isShowingCustomWorkoutBuilder,
+                accent: AuroraTheme.cyan
+            ) {
+                isShowingCustomWorkoutBuilder = true
             }
         }
     }
@@ -167,6 +191,10 @@ struct TrainingProgramPlannerView: View {
 
     private func closePreTrainingBubble() {
         isShowingPreTrainingBubble = false
+    }
+
+    private func closeCustomWorkoutBuilder() {
+        isShowingCustomWorkoutBuilder = false
     }
 }
 
@@ -512,6 +540,240 @@ private struct CoachReasoningCard: View {
     }
 }
 
+private struct CustomWorkoutPopupBubble: View {
+    let onSave: (String, [CustomWorkoutExerciseDraft]) -> Void
+    let onClose: () -> Void
+
+    @State private var title = "Custom Workout"
+    @State private var drafts: [CustomWorkoutExerciseDraft] = [
+        CustomWorkoutExerciseDraft(name: "Back Squat", sets: 3, reps: 5, weight: 135, targetRPE: 7, restSeconds: 120),
+        CustomWorkoutExerciseDraft(name: "Bench Press", sets: 3, reps: 8, weight: 95, targetRPE: 7, restSeconds: 90),
+        CustomWorkoutExerciseDraft(name: "Incline Walk", sets: 1, reps: 20, weight: nil, targetRPE: 6, restSeconds: 30)
+    ]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "square.and.pencil")
+                    .font(.caption.weight(.black))
+                    .foregroundStyle(AuroraTheme.cyan)
+                    .frame(width: 32, height: 32)
+                    .background(AuroraTheme.cyan.opacity(0.14), in: Circle())
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Custom Workout")
+                        .font(.headline.weight(.black))
+                        .foregroundStyle(AuroraTheme.primaryText)
+                    Text("Build today’s session, then PAC runs it like any other workout.")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AuroraTheme.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: 0)
+
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.caption.weight(.black))
+                        .foregroundStyle(AuroraTheme.primaryText)
+                        .frame(width: 32, height: 32)
+                        .background(AuroraTheme.alabaster.opacity(0.10), in: Circle())
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 14)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    TextField("Workout name", text: $title)
+                        .font(.headline.weight(.black))
+                        .foregroundStyle(AuroraTheme.primaryText)
+                        .padding(12)
+                        .background(AuroraTheme.alabaster.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                    VStack(spacing: 10) {
+                        ForEach($drafts) { $draft in
+                            CustomWorkoutExerciseDraftRow(
+                                draft: $draft,
+                                canRemove: drafts.count > 1,
+                                onRemove: {
+                                    removeDraft(draft.id)
+                                }
+                            )
+                        }
+                    }
+
+                    HStack(spacing: 10) {
+                        Button {
+                            addDraft()
+                        } label: {
+                            Label("Add Move", systemImage: "plus.circle.fill")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(CustomWorkoutActionButtonStyle(accent: AuroraTheme.cyan.opacity(0.18)))
+
+                        Button {
+                            onSave(title, validDrafts)
+                        } label: {
+                            Label("Start", systemImage: "play.fill")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(CustomWorkoutActionButtonStyle(accent: AuroraTheme.mint.opacity(0.24)))
+                        .disabled(validDrafts.isEmpty)
+                        .opacity(validDrafts.isEmpty ? 0.55 : 1)
+                    }
+                    .font(.caption.weight(.black))
+                }
+                .padding(14)
+            }
+            .frame(maxHeight: 560)
+            .scrollIndicators(.hidden)
+        }
+        .background(AuroraTheme.obsidian.opacity(0.97), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .stroke(AuroraTheme.cyan.opacity(0.36), lineWidth: 1)
+        }
+        .shadow(color: AuroraTheme.cyan.opacity(0.18), radius: 20, y: 12)
+        .padding(.horizontal, 4)
+        .padding(.top, 74)
+        .transition(.asymmetric(
+            insertion: .opacity.combined(with: .scale(scale: 0.975, anchor: .top)),
+            removal: .opacity.combined(with: .scale(scale: 0.985, anchor: .top))
+        ))
+    }
+
+    private var validDrafts: [CustomWorkoutExerciseDraft] {
+        drafts.filter { $0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false }
+    }
+
+    private func addDraft() {
+        drafts.append(CustomWorkoutExerciseDraft(name: "New Movement"))
+    }
+
+    private func removeDraft(_ id: UUID) {
+        guard drafts.count > 1 else { return }
+        drafts.removeAll { $0.id == id }
+    }
+}
+
+private struct CustomWorkoutExerciseDraftRow: View {
+    @Binding var draft: CustomWorkoutExerciseDraft
+    let canRemove: Bool
+    let onRemove: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                TextField("Movement", text: $draft.name)
+                    .font(.subheadline.weight(.black))
+                    .foregroundStyle(AuroraTheme.primaryText)
+                    .lineLimit(1)
+
+                if canRemove {
+                    Button(action: onRemove) {
+                        Image(systemName: "minus.circle.fill")
+                            .font(.subheadline.weight(.black))
+                            .foregroundStyle(AuroraTheme.magenta.opacity(0.85))
+                            .frame(width: 28, height: 28)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Remove movement")
+                }
+            }
+
+            LazyVGrid(columns: columns, spacing: 8) {
+                draftStepper(title: "Sets", value: $draft.sets, range: 1...12)
+                draftStepper(title: "Reps", value: $draft.reps, range: 1...50)
+                draftStepper(title: "RPE", value: $draft.targetRPE, range: 1...10)
+                draftStepper(title: "Rest", value: $draft.restSeconds, range: 0...300, step: 15, suffix: "s")
+
+                HStack(spacing: 8) {
+                    Text("Load")
+                        .font(.caption2.weight(.black))
+                        .foregroundStyle(AuroraTheme.tertiaryText)
+                    TextField("Optional", value: $draft.weight, format: .number.precision(.fractionLength(0...1)))
+                        .keyboardType(.decimalPad)
+                        .font(.caption.weight(.black))
+                        .monospacedDigit()
+                        .multilineTextAlignment(.trailing)
+                        .foregroundStyle(AuroraTheme.primaryText)
+                }
+                .padding(9)
+                .background(AuroraTheme.alabaster.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .gridCellColumns(2)
+            }
+        }
+        .padding(12)
+        .background(AuroraTheme.graphite.opacity(0.46), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(AuroraTheme.alabaster.opacity(0.12), lineWidth: 1)
+        }
+    }
+
+    private var columns: [GridItem] {
+        [
+            GridItem(.flexible(), spacing: 8),
+            GridItem(.flexible(), spacing: 8)
+        ]
+    }
+
+    private func draftStepper(
+        title: String,
+        value: Binding<Int>,
+        range: ClosedRange<Int>,
+        step: Int = 1,
+        suffix: String = ""
+    ) -> some View {
+        HStack(spacing: 7) {
+            Text(title)
+                .font(.caption2.weight(.black))
+                .foregroundStyle(AuroraTheme.tertiaryText)
+
+            Spacer(minLength: 0)
+
+            Button {
+                value.wrappedValue = max(range.lowerBound, value.wrappedValue - step)
+            } label: {
+                Image(systemName: "minus")
+                    .frame(width: 18, height: 20)
+            }
+            .buttonStyle(.plain)
+
+            Text("\(value.wrappedValue)\(suffix)")
+                .font(.caption.weight(.black))
+                .monospacedDigit()
+                .foregroundStyle(AuroraTheme.primaryText)
+                .frame(minWidth: 24)
+
+            Button {
+                value.wrappedValue = min(range.upperBound, value.wrappedValue + step)
+            } label: {
+                Image(systemName: "plus")
+                    .frame(width: 18, height: 20)
+            }
+            .buttonStyle(.plain)
+        }
+        .foregroundStyle(AuroraTheme.primaryText)
+        .padding(9)
+        .background(AuroraTheme.alabaster.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+private struct CustomWorkoutActionButtonStyle: ButtonStyle {
+    let accent: Color
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(AuroraTheme.primaryText)
+            .frame(height: 42)
+            .background(accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .opacity(configuration.isPressed ? 0.76 : 1)
+    }
+}
+
 private extension View {
     @ViewBuilder
     func applyPreTrainingInputPresentation(_ style: PreTrainingInputCard.PresentationStyle) -> some View {
@@ -548,6 +810,7 @@ private extension View {
         coachService: CoachService(),
         adjustmentNote: .constant(""),
         onApplyAdjustment: {},
+        onSaveCustomWorkout: { _, _ in },
         onStartWorkout: {},
         onAopEvent: { _ in },
         onAopAnchorVisibilityChanged: { _ in }
