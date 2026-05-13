@@ -62,11 +62,17 @@ final class PACVoiceSessionController: ObservableObject {
 
     private let speaker: any PACSpeaking
     private let speechRecognizer: any PACSpeechRecognizing
+    private let routeService: any PACAudioRouting
     private var thinkingTask: Task<Void, Never>?
 
-    init(speaker: (any PACSpeaking)? = nil, speechRecognizer: (any PACSpeechRecognizing)? = nil) {
+    init(
+        speaker: (any PACSpeaking)? = nil,
+        speechRecognizer: (any PACSpeechRecognizing)? = nil,
+        routeService: (any PACAudioRouting)? = nil
+    ) {
         self.speaker = speaker ?? Self.sharedSpeaker
         self.speechRecognizer = speechRecognizer ?? SystemPACSpeechRecognizer()
+        self.routeService = routeService ?? PACAudioRouteService()
     }
 
     func startTapToTalk(policy: PACListeningPolicy) {
@@ -76,24 +82,37 @@ final class PACVoiceSessionController: ObservableObject {
             return
         }
 
+        routeService.configureForPACListening()
         presenceState = .listening
-        statusText = "Listening"
+        statusText = listeningStatusText
         lastTranscript = ""
         speechRecognizer.startListening { [weak self] transcript in
-            self?.lastTranscript = transcript
-            self?.statusText = transcript.isEmpty ? "Listening" : transcript
+            guard let self else { return }
+            self.lastTranscript = transcript
+            self.statusText = transcript.isEmpty ? self.listeningStatusText : transcript
         } onError: { [weak self] message in
             self?.presenceState = .online
             self?.statusText = message
+            self?.routeService.deactivatePACAudio()
         }
     }
 
     func stopTapToTalk() {
         thinkingTask?.cancel()
         speechRecognizer.stopListening()
+        routeService.deactivatePACAudio()
         if presenceState == .listening {
             presenceState = .online
             statusText = "Ready"
+        }
+    }
+
+    func handleAudioRouteChanged(_ status: PACAudioRouteStatus) {
+        if presenceState == .listening {
+            speechRecognizer.stopListening()
+            routeService.deactivatePACAudio()
+            presenceState = .online
+            statusText = status.headline
         }
     }
 
@@ -109,6 +128,7 @@ final class PACVoiceSessionController: ObservableObject {
         }
 
         speechRecognizer.stopListening()
+        routeService.deactivatePACAudio()
         presenceState = .thinking
         statusText = "Thinking"
         let resolvedTranscript = transcript.isEmpty ? lastTranscript : transcript
@@ -133,6 +153,7 @@ final class PACVoiceSessionController: ObservableObject {
             return
         }
         guard let text = PACVoiceCueRenderer.speechText(for: cue, voiceMode: voiceMode) else {
+            routeService.deactivatePACAudio()
             presenceState = .online
             statusText = "Ready"
             return
@@ -154,11 +175,13 @@ final class PACVoiceSessionController: ObservableObject {
         thinkingTask?.cancel()
         speechRecognizer.stopListening()
         speaker.stop()
+        routeService.deactivatePACAudio()
         presenceState = .muted
         statusText = "PAC is muted"
     }
 
     private func speakText(_ text: String) {
+        routeService.deactivatePACAudio()
         guard text.isEmpty == false else {
             presenceState = .online
             statusText = "Ready"
@@ -172,6 +195,10 @@ final class PACVoiceSessionController: ObservableObject {
             self?.presenceState = .online
             self?.statusText = "Ready"
         }
+    }
+
+    private var listeningStatusText: String {
+        routeService.status.isLikelyAirPods ? "Listening through AirPods" : "Listening"
     }
 }
 
@@ -328,7 +355,6 @@ private final class SystemPACSpeechRecognizer: PACSpeechRecognizing {
         recognitionRequest = nil
         recognitionTask?.cancel()
         recognitionTask = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
     private func startAuthorizedListening(generation: Int, onResult: @escaping (String) -> Void, onError: @escaping (String) -> Void) {
@@ -346,7 +372,6 @@ private final class SystemPACSpeechRecognizer: PACSpeechRecognizing {
         recognitionRequest = nil
         recognitionTask?.cancel()
         recognitionTask = nil
-        configureAudioSession()
 
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
@@ -378,15 +403,5 @@ private final class SystemPACSpeechRecognizer: PACSpeechRecognizing {
                 }
             }
         }
-    }
-
-    private func configureAudioSession() {
-        let audioSession = AVAudioSession.sharedInstance()
-        try? audioSession.setCategory(
-            .playAndRecord,
-            mode: .measurement,
-            options: [.duckOthers, .allowBluetooth, .defaultToSpeaker]
-        )
-        try? audioSession.setActive(true, options: .notifyOthersOnDeactivation)
     }
 }

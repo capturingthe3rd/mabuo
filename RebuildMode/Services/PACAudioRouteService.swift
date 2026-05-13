@@ -2,6 +2,13 @@ import AVFoundation
 import Combine
 import Foundation
 
+@MainActor
+protocol PACAudioRouting: AnyObject {
+    var status: PACAudioRouteStatus { get }
+    func configureForPACListening()
+    func deactivatePACAudio()
+}
+
 struct PACAudioRouteSnapshot: Equatable {
     var inputPortType: AVAudioSession.Port?
     var inputName: String?
@@ -116,3 +123,5 @@ final class PACAudioRouteService: ObservableObject {
         )
     }
 }
+
+extension PACAudioRouteService: PACAudioRouting {}

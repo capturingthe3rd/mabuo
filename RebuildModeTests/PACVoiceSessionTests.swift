@@ -1,3 +1,4 @@
+import AVFoundation
 import XCTest
 @testable import RebuildMode
 
@@ -123,6 +124,47 @@ final class PACVoiceSessionTests: XCTestCase {
         XCTAssertEqual(controller.presenceState, .online)
         XCTAssertEqual(controller.statusText, "Ready")
     }
+
+    func testTapToTalkUsesRouteStatusInListeningCopy() {
+        let speaker = SpyPACSpeaker()
+        let recognizer = SpyPACSpeechRecognizer(transcript: "")
+        let routeService = PACAudioRouteServiceStub(
+            status: PACAudioRouteStatus(snapshot: PACAudioRouteSnapshot(
+                inputPortType: .bluetoothHFP,
+                inputName: "Paolo's AirPods Pro",
+                outputPortType: .bluetoothA2DP,
+                outputName: "Paolo's AirPods Pro"
+            ))
+        )
+        let controller = PACVoiceSessionController(
+            speaker: speaker,
+            speechRecognizer: recognizer,
+            routeService: routeService
+        )
+
+        controller.startTapToTalk(policy: .tapToTalk)
+
+        XCTAssertEqual(controller.statusText, "Listening through AirPods")
+        XCTAssertTrue(routeService.didConfigureForListening)
+    }
+
+    func testRouteLossStopsListeningAndReturnsOnline() {
+        let speaker = SpyPACSpeaker()
+        let recognizer = SpyPACSpeechRecognizer(transcript: "")
+        let routeService = PACAudioRouteServiceStub(status: PACAudioRouteStatus(snapshot: .phone))
+        let controller = PACVoiceSessionController(
+            speaker: speaker,
+            speechRecognizer: recognizer,
+            routeService: routeService
+        )
+
+        controller.startTapToTalk(policy: .tapToTalk)
+        controller.handleAudioRouteChanged(PACAudioRouteStatus(snapshot: .phone))
+
+        XCTAssertTrue(recognizer.didStopListening)
+        XCTAssertEqual(controller.presenceState, .online)
+        XCTAssertEqual(controller.statusText, "Phone audio active")
+    }
 }
 
 @MainActor
@@ -154,5 +196,24 @@ private final class SpyPACSpeechRecognizer: PACSpeechRecognizing {
 
     func stopListening() {
         didStopListening = true
+    }
+}
+
+@MainActor
+private final class PACAudioRouteServiceStub: PACAudioRouting {
+    var status: PACAudioRouteStatus
+    private(set) var didConfigureForListening = false
+    private(set) var didDeactivate = false
+
+    init(status: PACAudioRouteStatus) {
+        self.status = status
+    }
+
+    func configureForPACListening() {
+        didConfigureForListening = true
+    }
+
+    func deactivatePACAudio() {
+        didDeactivate = true
     }
 }
