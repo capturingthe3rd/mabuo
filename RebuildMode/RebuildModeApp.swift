@@ -13,7 +13,8 @@ struct RebuildModeApp: App {
             WorkoutSession.self,
             TrainingProgram.self,
             DailyTrainingAdjustment.self,
-            MealScan.self
+            MealScan.self,
+            FoodMemory.self
         ])
     }
 }

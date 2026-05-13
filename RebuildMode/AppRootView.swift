@@ -4,18 +4,19 @@ enum AppRootTab: Hashable {
     case today
     case coach
     case meal
+    // Legacy route kept for compatibility; Avatar Dashboard is no longer a primary destination.
     case avatar
     case progress
 
-    static let allCases: [AppRootTab] = [.today, .coach, .meal, .avatar, .progress]
+    static let allCases: [AppRootTab] = [.today, .coach, .meal, .progress]
 
     var title: String {
         switch self {
         case .today: "Today"
         case .coach: "Train"
-        case .meal: "Nutrition"
-        case .avatar: "Aop"
-        case .progress: "Stats"
+        case .meal: "Fuel"
+        case .avatar: "Legacy"
+        case .progress: "Progress"
         }
     }
 
@@ -74,7 +75,7 @@ enum AppRootSheet: String, CaseIterable, Identifiable, Equatable {
         case .menu: "Mabuo System"
         case .versionStatus: "Mabuo 0.1 MVP"
         case .notifications: "Signal Center"
-        case .coachCommand: "Coach Command"
+        case .coachCommand: "PAC Command"
         case .recoveryCheckIn: "Recovery Reset"
         case .habitCheckIn: "Discipline Stack"
         }
@@ -96,11 +97,11 @@ enum AppRootSheet: String, CaseIterable, Identifiable, Equatable {
         case .menu:
             "System controls for the athlete OS: settings, Apple Health, Apple Music, notifications, build status, and future integrations."
         case .versionStatus:
-            "Local-first simulator MVP. CloudKit, real AI, HealthKit, MusicKit, videos, and Rebuild Circles are staged for later lanes."
+            "Local-first beta with live AI meal scan routing staged through a private backend. HealthKit, MusicKit, videos, and Rebuild Circles are next lanes."
         case .notifications:
             "Upcoming reminders will watch training, meals, water, posture resets, and recovery guardrails without nagging."
         case .coachCommand:
-            "Tell Mabuo what is true today: soreness, time, equipment, mood, or food situation. The coach will adjust the next move."
+            "Tell PAC what is true today: soreness, time, equipment, mood, or food situation. PAC will help choose the next move."
         case .recoveryCheckIn:
             "First-class reset lane for posture, breathing, water, shoulder care, and low-ego recovery decisions."
         case .habitCheckIn:
@@ -117,7 +118,7 @@ enum AppRootSheet: String, CaseIterable, Identifiable, Equatable {
         case .notifications:
             "Open Today Command"
         case .coachCommand:
-            "Open Train"
+            ""
         case .recoveryCheckIn:
             "Open Proof Queue"
         case .habitCheckIn:
@@ -134,7 +135,7 @@ enum AppRootSheet: String, CaseIterable, Identifiable, Equatable {
         case .notifications:
             .tab(.today)
         case .coachCommand:
-            .tab(.coach)
+            nil
         case .recoveryCheckIn, .habitCheckIn:
             .tab(.today)
         }
@@ -156,7 +157,7 @@ enum AppRootRoute: Equatable {
         case .habits:
             return .sheet(.habitCheckIn)
         case .coachCommand:
-            return .sheet(.coachCommand)
+            return .tab(.today)
         }
     }
 }
@@ -218,13 +219,16 @@ enum AppRootTransitionStyle: String, CaseIterable, Identifiable {
 }
 
 struct AppRootView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedTab: AppRootTab = .today
     @State private var previousTab: AppRootTab = .today
     @State private var activeSheet: AppRootSheet?
     @State private var aopState = AopOverlayState()
     @State private var anchoredAopVisible = false
     @State private var isFocusedModePresented = false
-    @AppStorage("mabuo.transitionStyle") private var transitionStyleRaw = AppRootTransitionStyle.liquidBlurSwap.rawValue
+    @GestureState private var hiddenTabDragOffset: CGFloat = 0
+    @AppStorage("mabuo.transitionStyle") private var transitionStyleRaw = AppRootTransitionStyle.containedSlide.rawValue
+    private let hiddenTabSwipeThreshold: CGFloat = 42
 
     var body: some View {
         ZStack {
@@ -235,7 +239,7 @@ struct AppRootView: View {
                 .ignoresSafeArea(.keyboard, edges: .bottom)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     if !isFocusedModePresented {
-                        MabuoGradientTabBar(selectedTab: selectedTab, onSelectTab: selectTab)
+                        bottomNavigationSurface
                             .padding(.horizontal, 20)
                             .padding(.top, 4)
                             .padding(.bottom, 6)
@@ -248,11 +252,11 @@ struct AppRootView: View {
                     state: aopState,
                     edgeOverride: selectedTab.hasAnchoredAop ? .bottomTrailing : nil
                 )
-                .transition(.scale(scale: 0.75).combined(with: .opacity))
+                .transition(.opacity.combined(with: .scale(scale: 0.92)))
             }
         }
         .background(AuroraPageBackground())
-        .animation(transitionStyle.animation, value: selectedTab)
+        .animation(reduceMotion ? nil : AuroraTheme.motionStandard, value: selectedTab)
         .sheet(item: $activeSheet) { sheet in
             MabuoPlaceholderSheet(
                 sheet: sheet,
@@ -266,6 +270,7 @@ struct AppRootView: View {
             handleAopEvent(.pageChanged(selectedTab.aopPage))
         }
         .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { now in
+            guard shouldShowFloatingAop else { return }
             aopState.tick(now: now)
         }
     }
@@ -290,7 +295,7 @@ struct AppRootView: View {
 
     private var pageStack: some View {
         ZStack {
-            ForEach(AppRootTab.allCases, id: \.self) { tab in
+            ForEach(renderedTabs, id: \.self) { tab in
                 pageView(for: tab)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(AuroraPageBackground())
@@ -309,6 +314,34 @@ struct AppRootView: View {
         }
     }
 
+    private var renderedTabs: [AppRootTab] {
+        selectedTab == previousTab ? [selectedTab] : [previousTab, selectedTab]
+    }
+
+    @ViewBuilder
+    private var bottomNavigationSurface: some View {
+        HiddenTabSwitcherHandle(
+            selectedTab: selectedTab,
+            dragOffset: hiddenTabDragOffset,
+            onTap: selectNextTabFromHandle
+        )
+        .simultaneousGesture(hiddenTabSwitcherGesture)
+        .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .bottom)))
+    }
+
+    private var hiddenTabSwitcherGesture: some Gesture {
+        DragGesture(minimumDistance: 12, coordinateSpace: .local)
+            .updating($hiddenTabDragOffset) { value, state, _ in
+                state = max(-46, min(46, value.translation.width * 0.34))
+            }
+            .onEnded { value in
+                let projectedTravel = value.predictedEndTranslation.width
+                let travel = abs(projectedTravel) > abs(value.translation.width) ? projectedTravel : value.translation.width
+                guard abs(travel) >= hiddenTabSwipeThreshold else { return }
+                selectAdjacentTab(direction: travel < 0 ? 1 : -1)
+            }
+    }
+
     @ViewBuilder
     private func pageView(for tab: AppRootTab) -> some View {
         switch tab {
@@ -319,7 +352,9 @@ struct AppRootView: View {
             )
         case .coach:
             CoachView(
-                onAopEvent: handleAopEvent,
+                onAopEvent: { event in
+                    handleScopedAopEvent(event, from: .coach)
+                },
                 onAopAnchorVisibilityChanged: { isVisible in
                     guard selectedTab == .coach else { return }
                     handleAopAnchorVisibilityChanged(isVisible)
@@ -331,7 +366,9 @@ struct AppRootView: View {
             )
         case .meal:
             MealScanView(
-                onAopEvent: handleAopEvent,
+                onAopEvent: { event in
+                    handleScopedAopEvent(event, from: .meal)
+                },
                 onAopAnchorVisibilityChanged: { isVisible in
                     guard selectedTab == .meal else { return }
                     handleAopAnchorVisibilityChanged(isVisible)
@@ -354,13 +391,18 @@ struct AppRootView: View {
     }
 
     private func handleAopEvent(_ event: AopOverlayEvent) {
-        withAnimation(.snappy) {
+        withAnimation(AuroraTheme.motionQuick) {
             aopState.react(to: event)
         }
     }
 
+    private func handleScopedAopEvent(_ event: AopOverlayEvent, from tab: AppRootTab) {
+        guard selectedTab == tab else { return }
+        handleAopEvent(event)
+    }
+
     private var shouldShowFloatingAop: Bool {
-        !isFocusedModePresented && (!selectedTab.hasAnchoredAop || !anchoredAopVisible)
+        false
     }
 
     private func handleAopAnchorVisibilityChanged(_ isVisible: Bool) {
@@ -368,7 +410,7 @@ struct AppRootView: View {
             return
         }
 
-        withAnimation(.snappy) {
+        withAnimation(AuroraTheme.motionQuick) {
             anchoredAopVisible = isVisible
         }
     }
@@ -376,8 +418,40 @@ struct AppRootView: View {
     private func handleFocusedModeChanged(_ isPresented: Bool) {
         guard isFocusedModePresented != isPresented else { return }
 
-        withAnimation(.spring(response: 0.28, dampingFraction: 0.9)) {
+        withAnimation(AuroraTheme.motionStandard) {
             isFocusedModePresented = isPresented
+        }
+    }
+
+    private func selectAdjacentTab(direction: Int) {
+        guard
+            let currentIndex = AppRootTab.allCases.firstIndex(of: selectedTab),
+            !AppRootTab.allCases.isEmpty
+        else { return }
+
+        let lastIndex = AppRootTab.allCases.count - 1
+        let nextIndex = min(max(currentIndex + direction, 0), lastIndex)
+        guard nextIndex != currentIndex else {
+            UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.45)
+            return
+        }
+
+        UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.78)
+        withAnimation(AuroraTheme.motionStandard) {
+            selectTab(AppRootTab.allCases[nextIndex])
+        }
+    }
+
+    private func selectNextTabFromHandle() {
+        guard
+            let currentIndex = AppRootTab.allCases.firstIndex(of: selectedTab),
+            !AppRootTab.allCases.isEmpty
+        else { return }
+
+        let nextIndex = (currentIndex + 1) % AppRootTab.allCases.count
+        UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.62)
+        withAnimation(AuroraTheme.motionStandard) {
+            selectTab(AppRootTab.allCases[nextIndex])
         }
     }
 
@@ -406,7 +480,6 @@ private struct MabuoRootPageLayerModifier: ViewModifier {
             content
                 .offset(x: horizontalOffset(width: proxy.size.width))
                 .scaleEffect(scale, anchor: .center)
-                .blur(radius: blurRadius)
                 .opacity(opacity)
         }
     }
@@ -465,19 +538,6 @@ private struct MabuoRootPageLayerModifier: ViewModifier {
         }
     }
 
-    private var blurRadius: CGFloat {
-        guard !isSelected else { return 0 }
-
-        switch style {
-        case .liquidBlurSwap:
-            return isPrevious ? 12 : 10
-        case .tabFlow:
-            return isPrevious ? 3 : 5
-        case .instantSoftCut, .crossDissolve, .containedSlide, .depthPush:
-            return 0
-        }
-    }
-
     private var scale: CGFloat {
         guard !isSelected else { return 1 }
 
@@ -516,6 +576,93 @@ private struct MabuoGradientTabBar: View {
                 .stroke(.white.opacity(0.12), lineWidth: 1)
         }
         .shadow(color: .black.opacity(0.14), radius: 9, y: 5)
+    }
+}
+
+private struct HiddenTabSwitcherHandle: View {
+    let selectedTab: AppRootTab
+    let dragOffset: CGFloat
+    let onTap: () -> Void
+
+    private var previewTab: AppRootTab? {
+        guard abs(dragOffset) > 12 else { return nil }
+        return selectedTab.adjacentTab(direction: dragOffset < 0 ? 1 : -1)
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            sideHint(direction: -1)
+
+            HStack(spacing: 8) {
+                Image(systemName: selectedTab.symbolName)
+                    .font(.caption.weight(.black))
+                    .contentTransition(.symbolEffect(.replace))
+
+                Text(previewTab?.title ?? selectedTab.title)
+                    .font(.caption.weight(.black))
+                    .contentTransition(.numericText())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.78)
+
+                Image(systemName: "arrow.left.and.right")
+                    .font(.caption2.weight(.black))
+            }
+            .foregroundStyle(AuroraTheme.primaryText)
+            .padding(.horizontal, 14)
+            .frame(height: 36)
+            .background(.black.opacity(0.40), in: Capsule())
+            .overlay {
+                Capsule()
+                    .stroke(handleStroke, lineWidth: 1)
+            }
+            .shadow(color: handleAccent.opacity(0.16), radius: 14, y: 5)
+            .offset(x: dragOffset)
+            .scaleEffect(abs(dragOffset) > 18 ? 1.025 : 1)
+
+            sideHint(direction: 1)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 2)
+        .background(.black.opacity(0.08), in: Capsule())
+        .contentShape(Capsule())
+        .simultaneousGesture(TapGesture().onEnded(onTap))
+        .accessibilityLabel("Swipe between Mabuo pages")
+        .accessibilityHint("Tap to move to the next page. Swipe left or right to change pages.")
+        .animation(AuroraTheme.motionQuick, value: dragOffset)
+        .animation(AuroraTheme.motionQuick, value: selectedTab)
+    }
+
+    private func sideHint(direction: Int) -> some View {
+        let tab = selectedTab.adjacentTab(direction: direction)
+        return Image(systemName: tab?.symbolName ?? "circle")
+            .font(.caption2.weight(.black))
+            .foregroundStyle(tab == nil ? AuroraTheme.tertiaryText.opacity(0.18) : AuroraTheme.tertiaryText.opacity(0.58))
+            .frame(width: 22, height: 22)
+            .background(AuroraTheme.alabaster.opacity(tab == nil ? 0.025 : 0.07), in: Circle())
+            .opacity(abs(dragOffset) > 6 ? 1 : 0.72)
+    }
+
+    private var handleAccent: Color {
+        previewTab.map { $0.gradientColors.first ?? AuroraTheme.cyan } ?? AuroraTheme.alabaster
+    }
+
+    private var handleStroke: Color {
+        previewTab == nil ? AuroraTheme.alabaster.opacity(0.14) : handleAccent.opacity(0.42)
+    }
+}
+
+private extension AppRootTab {
+    func adjacentTab(direction: Int) -> AppRootTab? {
+        guard let currentIndex = AppRootTab.allCases.firstIndex(of: self) else {
+            return nil
+        }
+
+        let nextIndex = currentIndex + direction
+        guard AppRootTab.allCases.indices.contains(nextIndex) else {
+            return nil
+        }
+
+        return AppRootTab.allCases[nextIndex]
     }
 }
 
@@ -607,6 +754,26 @@ private extension AppRootRoute {
 
 private struct MabuoSystemPanelView: View {
     let onRoute: (AppRootRoute) -> Void
+    @AppStorage("mabuo.pacVoiceMode") private var pacVoiceModeRaw = PACVoiceMode.defaultMode.rawValue
+    @AppStorage("mabuo.pacListeningPolicy") private var pacListeningPolicyRaw = PACListeningPolicy.defaultPolicy.rawValue
+    @AppStorage("mabuo.aiProviderPreference") private var aiProviderPreferenceRaw = MealAIProviderPreference.auto.rawValue
+    @AppStorage("mabuo.aiBackendURL") private var aiBackendURL = "https://mabuo-ai-backend.vercel.app/api/meal-estimate"
+
+    private var pacVoiceMode: PACVoiceMode {
+        PACVoiceMode(rawValue: pacVoiceModeRaw) ?? .defaultMode
+    }
+
+    private var pacListeningPolicy: PACListeningPolicy {
+        PACListeningPolicy(rawValue: pacListeningPolicyRaw) ?? .defaultPolicy
+    }
+
+    private var aiProviderPreference: MealAIProviderPreference {
+        MealAIProviderPreference(rawValue: aiProviderPreferenceRaw) ?? .auto
+    }
+
+    private var localAISnapshot: LocalAIModelSnapshot {
+        LocalAIModelManager().snapshot()
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -632,6 +799,10 @@ private struct MabuoSystemPanelView: View {
                 symbolName: "heart.text.square.fill",
                 accent: AuroraTheme.mint
             )
+
+            pacControlsPanel
+
+            aiProviderPanel
 
             systemRow(
                 title: "Apple Music",
@@ -671,6 +842,187 @@ private struct MabuoSystemPanelView: View {
         .overlay {
             RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .stroke(.white.opacity(0.12), lineWidth: 1)
+        }
+    }
+
+    private var pacControlsPanel: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            PACStatusRow(
+                cue: PACCommandCue(
+                    context: .settings,
+                    state: pacListeningPolicy == .muted ? .muted : .online,
+                    headline: "PAC voice controls",
+                    detail: "\(pacVoiceMode.title). \(pacListeningPolicy.title)."
+                ),
+                compact: true
+            )
+
+            Text("PAC is being prepared as Mabuo's voice-native coach system. This version keeps listening explicit and user-controlled.")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(AuroraTheme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+
+            pacVoiceModePicker
+            pacListeningPolicyPicker
+        }
+        .padding(10)
+        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(AuroraTheme.cyan.opacity(0.18), lineWidth: 1)
+        }
+    }
+
+    private var pacVoiceModePicker: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Voice Mode")
+                .font(.caption.weight(.black))
+                .foregroundStyle(AuroraTheme.primaryText)
+
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2), spacing: 8) {
+                ForEach(PACVoiceMode.allCases) { mode in
+                    Button {
+                        pacVoiceModeRaw = mode.rawValue
+                    } label: {
+                        Text(mode.title)
+                            .font(.caption2.weight(.black))
+                            .foregroundStyle(pacVoiceMode == mode ? .black : AuroraTheme.primaryText)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 30)
+                            .background(pacVoiceMode == mode ? AuroraTheme.cyan : .white.opacity(0.08), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private var pacListeningPolicyPicker: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Listening")
+                .font(.caption.weight(.black))
+                .foregroundStyle(AuroraTheme.primaryText)
+
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2), spacing: 8) {
+                ForEach(PACListeningPolicy.allCases) { policy in
+                    Button {
+                        pacListeningPolicyRaw = policy.rawValue
+                    } label: {
+                        Text(policy.title)
+                            .font(.caption2.weight(.black))
+                            .foregroundStyle(pacListeningPolicy == policy ? .black : AuroraTheme.primaryText)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 30)
+                            .background(pacListeningPolicy == policy ? AuroraTheme.cyan : .white.opacity(0.08), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private var aiProviderPanel: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Image(systemName: "brain.head.profile")
+                    .font(.headline.weight(.bold))
+                    .foregroundStyle(AuroraTheme.cyan)
+                    .frame(width: 34, height: 34)
+                    .background(AuroraTheme.cyan.opacity(0.13), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Meal AI")
+                        .font(.subheadline.weight(.black))
+                        .foregroundStyle(AuroraTheme.primaryText)
+                    Text("Auto checks Food Memory first, then Anthropic, with OpenAI as optional fallback.")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(AuroraTheme.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2), spacing: 8) {
+                ForEach(MealAIProviderPreference.allCases) { preference in
+                    Button {
+                        aiProviderPreferenceRaw = preference.rawValue
+                    } label: {
+                        Text(preference.title)
+                            .font(.caption.weight(.black))
+                            .foregroundStyle(aiProviderPreference == preference ? .black : AuroraTheme.primaryText)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 32)
+                            .background(aiProviderPreference == preference ? AuroraTheme.cyan : .white.opacity(0.08), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            TextField("Vercel endpoint", text: $aiBackendURL)
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(AuroraTheme.primaryText)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .keyboardType(.URL)
+                .padding(.horizontal, 10)
+                .frame(height: 34)
+                .background(.black.opacity(0.18), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(.white.opacity(0.10), lineWidth: 1)
+                }
+
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: localAIStatusSymbol)
+                    .font(.caption.weight(.black))
+                    .foregroundStyle(localAIStatusColor)
+                    .frame(width: 24, height: 24)
+                    .background(localAIStatusColor.opacity(0.12), in: Circle())
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(localAISnapshot.status.title)
+                        .font(.caption.weight(.black))
+                        .foregroundStyle(AuroraTheme.primaryText)
+                    Text("\(localAISnapshot.modelName). \(localAISnapshot.status.detail)")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(AuroraTheme.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(9)
+            .background(.black.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+            Text(aiBackendURL.isEmpty ? "Backend not set" : "Backend connected when your Vercel URL is live.")
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(AuroraTheme.tertiaryText)
+                .lineLimit(2)
+        }
+        .padding(10)
+        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(AuroraTheme.cyan.opacity(0.18), lineWidth: 1)
+        }
+    }
+
+    private var localAIStatusColor: Color {
+        switch localAISnapshot.status {
+        case .ready:
+            return AuroraTheme.mint
+        case .missingModel:
+            return AuroraTheme.gold
+        case .runtimeUnavailable:
+            return AuroraTheme.magenta
+        }
+    }
+
+    private var localAIStatusSymbol: String {
+        switch localAISnapshot.status {
+        case .ready:
+            return "checkmark.seal.fill"
+        case .missingModel:
+            return "arrow.down.circle.fill"
+        case .runtimeUnavailable:
+            return "exclamationmark.triangle.fill"
         }
     }
 

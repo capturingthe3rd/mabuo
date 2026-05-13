@@ -362,4 +362,100 @@ final class CoachServiceTests: XCTestCase {
         XCTAssertEqual(workout.completedSetTotal, 1)
         XCTAssertFalse(workout.isComplete)
     }
+
+    func testMovePlannedExerciseReordersWorkoutWithoutDroppingLoggedSets() throws {
+        let service = CoachService(exercises: SampleData.exercises)
+        let first = PlannedExercise(exercise: makeExercise(name: "Squat"), targetSets: 1, targetReps: 5)
+        let second = PlannedExercise(exercise: makeExercise(name: "Bench"), targetSets: 1, targetReps: 8)
+        let third = PlannedExercise(exercise: makeExercise(name: "Walk"), targetSets: 1, targetReps: 20)
+        let workout = WorkoutSession(title: "Reorder", plannedExercises: [first, second, third])
+
+        service.logActualSet(for: second, in: workout, actualReps: 8, actualWeight: 95, actualRPE: 7)
+        service.movePlannedExercise(second.id, to: 0, in: workout)
+
+        XCTAssertEqual(workout.plannedExercises.map(\.id), [second.id, first.id, third.id])
+        XCTAssertEqual(workout.loggedSets[second.id]?.count, 1)
+    }
+
+    func testEditPlannedExerciseUpdatesPrescriptionButKeepsIdentityAndHistory() throws {
+        let service = CoachService(exercises: SampleData.exercises)
+        let planned = PlannedExercise(exercise: makeExercise(), targetSets: 2, targetReps: 8, suggestedWeight: 95)
+        let workout = WorkoutSession(title: "Edit", plannedExercises: [planned])
+
+        service.logActualSet(for: planned, in: workout, actualReps: 8, actualWeight: 95, actualRPE: 7)
+        service.editPlannedExercise(
+            planned.id,
+            in: workout,
+            targetSets: 3,
+            targetReps: 10,
+            suggestedWeight: 105,
+            targetRPE: 8,
+            restSeconds: 75,
+            coachNote: "Adjusted on the floor."
+        )
+
+        let edited = try XCTUnwrap(workout.plannedExercises.first)
+        XCTAssertEqual(edited.id, planned.id)
+        XCTAssertEqual(edited.targetSets, 3)
+        XCTAssertEqual(edited.targetReps, 10)
+        XCTAssertEqual(edited.suggestedWeight, 105)
+        XCTAssertEqual(edited.targetRPE, 8)
+        XCTAssertEqual(edited.restSeconds, 75)
+        XCTAssertEqual(edited.coachNote, "Adjusted on the floor.")
+        XCTAssertEqual(workout.loggedSets[planned.id]?.count, 1)
+    }
+
+    func testReplacePlannedExercisePreservesRowIdentityForExistingActualHistory() throws {
+        let service = CoachService(exercises: SampleData.exercises)
+        let planned = PlannedExercise(exercise: makeExercise(name: "Bench"), targetSets: 2, targetReps: 8, suggestedWeight: 95)
+        let replacement = makeExercise(name: "DB Press")
+        let workout = WorkoutSession(title: "Replace", plannedExercises: [planned])
+
+        service.logActualSet(for: planned, in: workout, actualReps: 9, actualWeight: 95, actualRPE: 8)
+        service.replacePlannedExercise(planned.id, with: replacement, in: workout, coachNote: "Swap kept shoulder calm.")
+
+        let updated = try XCTUnwrap(workout.plannedExercises.first)
+        XCTAssertEqual(updated.id, planned.id)
+        XCTAssertEqual(updated.exercise.name, "DB Press")
+        XCTAssertEqual(updated.targetSets, planned.targetSets)
+        XCTAssertEqual(updated.targetReps, planned.targetReps)
+        XCTAssertEqual(updated.suggestedWeight, planned.suggestedWeight)
+        XCTAssertEqual(updated.coachNote, "Swap kept shoulder calm.")
+        XCTAssertEqual(workout.loggedSets[planned.id]?.first?.actualReps, 9)
+    }
+
+    func testRemoveLatestLoggedSetLetsWorkoutReturnToInProgress() throws {
+        let service = CoachService(exercises: SampleData.exercises)
+        let planned = PlannedExercise(exercise: makeExercise(name: "Bench"), targetSets: 1, targetReps: 8, suggestedWeight: 95)
+        let workout = WorkoutSession(title: "Undo Set", plannedExercises: [planned])
+
+        service.logActualSet(for: planned, in: workout, actualReps: 8, actualWeight: 95, actualRPE: 7)
+        XCTAssertTrue(workout.isComplete)
+        XCTAssertNotNil(workout.completedAt)
+
+        let removed = service.removeLatestLoggedSet(for: planned, in: workout)
+
+        XCTAssertTrue(removed)
+        XCTAssertEqual(workout.loggedSets[planned.id], [])
+        XCTAssertFalse(workout.isComplete)
+        XCTAssertNil(workout.completedAt)
+        XCTAssertEqual(workout.completionRatio, 0)
+    }
+
+    func testWorkoutWeightUnitConvertsKilogramsAndPounds() {
+        XCTAssertEqual(WorkoutWeightUnit.kilograms.displayValue(fromPounds: 220.46226218)!, 100, accuracy: 0.0001)
+        XCTAssertEqual(WorkoutWeightUnit.kilograms.pounds(fromDisplayValue: 100)!, 220.46226218, accuracy: 0.0001)
+        XCTAssertEqual(WorkoutWeightUnit.pounds.displayValue(fromPounds: 135), 135)
+        XCTAssertEqual(WorkoutWeightUnit.pounds.pounds(fromDisplayValue: 135), 135)
+    }
+
+    func testWorkoutPreviewStateDoesNotStartSessionTimer() {
+        let workout = WorkoutSession(title: "Preview", plannedExercises: [])
+
+        workout.recordPreviewOpened()
+
+        XCTAssertFalse(workout.sessionTimerIsRunning)
+        XCTAssertNil(workout.sessionStartedAt)
+        XCTAssertEqual(workout.elapsedSessionSeconds(), 0)
+    }
 }

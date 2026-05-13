@@ -90,6 +90,19 @@ final class RewardEngineTests: XCTestCase {
         XCTAssertEqual(profile.bodyRebuiltPercent, 1)
     }
 
+    func testUndoQuestRemovesCompletionXPAndBodyProgress() {
+        let profile = RebuildProfile()
+        let quest = DailyQuest(title: "Move 8,000 Steps", detail: "Engine rebuild", stat: .engine, xpReward: 25)
+        let engine = RewardEngine()
+
+        engine.completeQuest(quest, for: profile)
+        engine.undoQuest(quest, for: profile)
+
+        XCTAssertFalse(quest.isCompleted)
+        XCTAssertEqual(profile.engineXP, 0)
+        XCTAssertEqual(profile.bodyRebuiltPercent, 0)
+    }
+
     func testMealAwardIsIdempotentPerMealScan() {
         let profile = RebuildProfile()
         let meal = MealAnalysisService().analyzeMeal(imageData: Data([1]))

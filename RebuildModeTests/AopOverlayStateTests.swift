@@ -181,7 +181,7 @@ final class AopOverlayStateTests: XCTestCase {
 
         XCTAssertEqual(coachState.pose, .coach)
         XCTAssertEqual(coachState.edge, .bottomTrailing)
-        XCTAssertEqual(coachState.bubble, "AI Aop open. Pick the next move.")
+        XCTAssertEqual(coachState.bubble, "PAC open. Pick the next move.")
         XCTAssertFalse(coachState.blocksPrimaryControls)
     }
 
@@ -192,7 +192,7 @@ final class AopOverlayStateTests: XCTestCase {
 
         XCTAssertEqual(state.pose, .celebrate)
         XCTAssertEqual(state.edge, .bottomTrailing)
-        XCTAssertEqual(state.bubble, "Training Wraps unlocked. Aop upgraded.")
+        XCTAssertEqual(state.bubble, "Training Wraps unlocked. PAC upgraded.")
 
         state.react(to: .formAdvanced(form: .training), now: start.addingTimeInterval(AopOverlayState.defaultEventTTL + 1))
 
@@ -218,7 +218,7 @@ final class AopOverlayStateTests: XCTestCase {
         state.react(to: .unlockEarned(name: "Fuel Scout"), now: start)
 
         XCTAssertEqual(state.pose, .celebrate)
-        XCTAssertEqual(state.bubble, "Fuel Scout unlocked. Aop upgraded.")
+        XCTAssertEqual(state.bubble, "Fuel Scout unlocked. PAC upgraded.")
     }
 
     func testMVPEventsNeverUseCenterPlacement() {

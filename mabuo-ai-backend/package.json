@@ -1,0 +1,16 @@
+{
+  "name": "mabuo-ai-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vercel dev",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^20.12.12",
+    "@vercel/node": "^3.2.20",
+    "typescript": "^5.4.5",
+    "vercel": "^53.4.0"
+  }
+}

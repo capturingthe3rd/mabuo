@@ -28,10 +28,62 @@ struct WorkoutCardView: View {
     }
 
     var body: some View {
+        if onStartWorkout != nil {
+            compactPreviewCard
+        } else {
+            focusedWorkoutCard
+        }
+    }
+
+    private var compactPreviewCard: some View {
+        MabuoPrimaryActionCard(
+            title: workout.title.replacingOccurrences(of: "Rebuild", with: "Mabuo"),
+            subtitle: protocolSummary,
+            actionTitle: "Start Workout",
+            symbolName: "figure.strengthtraining.traditional",
+            accent: AuroraTheme.trainingAccent,
+            action: {
+                onAopEvent(.workoutStarted(title: workout.title.replacingOccurrences(of: "Rebuild", with: "Mabuo")))
+                onStartWorkout?()
+            },
+            content: {
+                if workout.plannedExercises.isEmpty {
+                    fallbackWorkoutRow
+                } else {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Label("Workout Preview", systemImage: "doc.text.magnifyingglass")
+                                .font(.caption.weight(.black))
+                                .textCase(.uppercase)
+                                .foregroundStyle(AuroraTheme.tertiaryText)
+
+                            Spacer()
+
+                            Text("Timer off")
+                                .font(.caption2.weight(.black))
+                                .foregroundStyle(AuroraTheme.mint)
+                                .padding(.horizontal, 8)
+                                .frame(height: 22)
+                                .background(AuroraTheme.mint.opacity(0.14), in: Capsule())
+                        }
+
+                        ForEach(workout.plannedExercises) { plannedExercise in
+                            CompactMovementPreviewRow(plannedExercise: plannedExercise)
+                        }
+                    }
+                }
+            }
+        )
+        .onAppear {
+            workout.recordPreviewOpened()
+        }
+    }
+
+    private var focusedWorkoutCard: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(onStartWorkout == nil ? "Next Training" : "Today's Protocol")
+                    Text("Next Training")
                         .font(.caption.weight(.black))
                         .foregroundStyle(AuroraTheme.tertiaryText)
                     Text(workout.title.replacingOccurrences(of: "Rebuild", with: "Mabuo"))
@@ -53,18 +105,11 @@ struct WorkoutCardView: View {
                 fallbackWorkoutRow
             } else {
                 VStack(alignment: .leading, spacing: 8) {
-                    if onStartWorkout != nil {
-                        Text(protocolSummary)
-                            .font(.subheadline)
-                            .foregroundStyle(AuroraTheme.secondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-
                     ForEach(workout.plannedExercises) { plannedExercise in
                         ExerciseSetRow(
                             plannedExercise: plannedExercise,
                             completedSets: coachService.completedSetCount(for: plannedExercise, in: workout),
-                            showsLogButton: onStartWorkout == nil
+                            showsLogButton: true
                         ) {
                             coachService.logNextSet(
                                 for: plannedExercise,
@@ -81,30 +126,23 @@ struct WorkoutCardView: View {
                 }
             }
 
-            if onStartWorkout == nil {
-                WorkoutTimerPanel(timer: $timer, workoutTitle: workout.title.replacingOccurrences(of: "Rebuild", with: "Mabuo"), onAopEvent: onAopEvent)
-            }
+            WorkoutTimerPanel(timer: $timer, workoutTitle: workout.title.replacingOccurrences(of: "Rebuild", with: "Mabuo"), onAopEvent: onAopEvent)
 
             Button {
                 withAnimation(.smooth(duration: 0.34, extraBounce: 0)) {
-                    if let onStartWorkout {
-                        onAopEvent(.workoutStarted(title: workout.title.replacingOccurrences(of: "Rebuild", with: "Mabuo")))
-                        onStartWorkout()
-                    } else {
-                        if workout.completedAt == nil {
-                            workout.markComplete()
-                        }
-                        if let profile {
-                            rewardEngine.awardWorkout(workout, to: profile)
-                        }
-                        let strengthXP = 20 + workout.loggedSets.values.flatMap { $0 }.filter(\.isComplete).count * 3
-                        rewardMessage = workout.hasAwardedWorkoutXP ? "+Strength XP · Discipline combo moved" : "Workout already banked"
-                        onAopEvent(.workoutCompleted(title: workout.title.replacingOccurrences(of: "Rebuild", with: "Mabuo"), xp: strengthXP))
-                        onWorkoutChanged()
+                    if workout.completedAt == nil {
+                        workout.markComplete()
                     }
+                    if let profile {
+                        rewardEngine.awardWorkout(workout, to: profile)
+                    }
+                    let strengthXP = 20 + workout.loggedSets.values.flatMap { $0 }.filter(\.isComplete).count * 3
+                    rewardMessage = workout.hasAwardedWorkoutXP ? "+Strength XP · Discipline combo moved" : "Workout already banked"
+                    onAopEvent(.workoutCompleted(title: workout.title.replacingOccurrences(of: "Rebuild", with: "Mabuo"), xp: strengthXP))
+                    onWorkoutChanged()
                 }
             } label: {
-                Label(primaryButtonTitle, systemImage: onStartWorkout == nil ? "flag.checkered" : "play.fill")
+                Label(primaryButtonTitle, systemImage: "flag.checkered")
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(AuroraTheme.primaryText)
                     .frame(maxWidth: .infinity)
@@ -119,8 +157,8 @@ struct WorkoutCardView: View {
                     )
             }
             .buttonStyle(.plain)
-            .disabled(onStartWorkout == nil && workout.hasAwardedWorkoutXP)
-            .opacity(onStartWorkout == nil && workout.hasAwardedWorkoutXP ? 0.58 : 1)
+            .disabled(workout.hasAwardedWorkoutXP)
+            .opacity(workout.hasAwardedWorkoutXP ? 0.58 : 1)
 
             if let rewardMessage {
                 Label(rewardMessage, systemImage: "sparkles")
@@ -137,9 +175,6 @@ struct WorkoutCardView: View {
     }
 
     private var primaryButtonTitle: String {
-        if onStartWorkout != nil {
-            return "Start Workout"
-        }
         if workout.hasAwardedWorkoutXP {
             return "Workout Logged"
         }
@@ -172,6 +207,55 @@ struct WorkoutCardView: View {
         }
         .padding(12)
         .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+}
+
+private struct CompactMovementPreviewRow: View {
+    let plannedExercise: PlannedExercise
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: symbolName)
+                .font(.caption.weight(.black))
+                .foregroundStyle(AuroraTheme.trainingAccent)
+                .frame(width: 28, height: 28)
+                .background(AuroraTheme.alabaster.opacity(0.08), in: Circle())
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(plannedExercise.exercise.name)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(AuroraTheme.primaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.78)
+
+                Text(targetSummary)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AuroraTheme.secondaryText)
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(10)
+        .background(AuroraTheme.alabaster.opacity(0.065), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    private var targetSummary: String {
+        if let targetDurationSeconds = plannedExercise.targetDurationSeconds {
+            return "\(targetDurationSeconds / 60) min · RPE \(plannedExercise.targetRPE)"
+        }
+        return "\(plannedExercise.targetSets)x\(plannedExercise.targetReps) · RPE \(plannedExercise.targetRPE)"
+    }
+
+    private var symbolName: String {
+        switch plannedExercise.exercise.category {
+        case .cardio, .conditioning:
+            return "waveform.path.ecg"
+        case .mobility, .posture, .breathing, .recovery:
+            return "figure.cooldown"
+        case .strength, .skill:
+            return "dumbbell.fill"
+        }
     }
 }
 

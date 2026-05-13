@@ -23,6 +23,18 @@ struct RewardEngine {
     }
 
     @discardableResult
+    func undoQuest(_ quest: DailyQuest, for profile: RebuildProfile) -> RewardDelta {
+        let before = snapshot(profile)
+        guard quest.isCompleted else { return delta(from: before, to: profile, awardedXP: 0) }
+        quest.isCompleted = false
+        profile.addXP(-quest.xpReward, to: quest.stat)
+        profile.addBodyRebuildProgress(-max(1, quest.xpReward / 25))
+        recalculateRank(for: profile)
+        recalculateAvatarForm(for: profile)
+        return delta(from: before, to: profile, awardedXP: -quest.xpReward)
+    }
+
+    @discardableResult
     func awardMeal(_ meal: MealScan, to profile: RebuildProfile) -> RewardDelta {
         let before = snapshot(profile)
         guard meal.hasAwardedFuelXP == false else { return delta(from: before, to: profile, awardedXP: 0) }

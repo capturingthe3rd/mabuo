@@ -13,7 +13,8 @@ struct CoachPromptBuilder {
         - Mabuo is the training, nutrition, recovery, and craft system for the rebuild.
         - Mabuo makes invisible compounding visible.
         - Paolo is a pro athlete out of shape who wants to build with AI and build himself with AI.
-        - Aop is the companion avatar who reflects the work stacking up.
+        - PAC is the professional coach intelligence running through Mabuo's command system.
+        - Keep PAC guidance concise, specific, and low-interruption by default.
 
         Goal:
         - Target 168-175 lb at 9-10% body fat by December 31, 2026 if feasible.

@@ -35,7 +35,6 @@ struct QuestRow: View {
         }
         }
         .buttonStyle(.plain)
-        .disabled(quest.isCompleted)
     }
 }
 

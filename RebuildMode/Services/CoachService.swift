@@ -296,6 +296,96 @@ struct CoachService {
         workout.plannedExercises = plannedExercises
     }
 
+    func movePlannedExercise(_ plannedExerciseID: UUID, to destinationIndex: Int, in workout: WorkoutSession) {
+        var plannedExercises = workout.plannedExercises
+        guard let sourceIndex = plannedExercises.firstIndex(where: { $0.id == plannedExerciseID }) else {
+            return
+        }
+
+        let exercise = plannedExercises.remove(at: sourceIndex)
+        let clampedDestination = min(max(0, destinationIndex), plannedExercises.count)
+        plannedExercises.insert(exercise, at: clampedDestination)
+        workout.plannedExercises = plannedExercises
+    }
+
+    func editPlannedExercise(
+        _ plannedExerciseID: UUID,
+        in workout: WorkoutSession,
+        targetSets: Int? = nil,
+        targetReps: Int? = nil,
+        suggestedWeight: Double? = nil,
+        targetRPE: Int? = nil,
+        restSeconds: Int? = nil,
+        coachNote: String? = nil
+    ) {
+        var plannedExercises = workout.plannedExercises
+        guard let index = plannedExercises.firstIndex(where: { $0.id == plannedExerciseID }) else {
+            return
+        }
+
+        if let targetSets {
+            plannedExercises[index].targetSets = max(0, targetSets)
+        }
+        if let targetReps {
+            plannedExercises[index].targetReps = max(0, targetReps)
+        }
+        plannedExercises[index].suggestedWeight = suggestedWeight
+        if let targetRPE {
+            plannedExercises[index].targetRPE = min(10, max(1, targetRPE))
+        }
+        if let restSeconds {
+            plannedExercises[index].restSeconds = max(0, restSeconds)
+        }
+        if let coachNote {
+            plannedExercises[index].coachNote = coachNote
+        }
+        workout.plannedExercises = plannedExercises
+        completeWorkoutIfNeeded(workout)
+    }
+
+    func replacePlannedExercise(
+        _ plannedExerciseID: UUID,
+        with exercise: Exercise,
+        in workout: WorkoutSession,
+        coachNote: String? = nil
+    ) {
+        var plannedExercises = workout.plannedExercises
+        guard let index = plannedExercises.firstIndex(where: { $0.id == plannedExerciseID }) else {
+            return
+        }
+
+        plannedExercises[index] = PlannedExercise(
+            id: plannedExercises[index].id,
+            exercise: exercise,
+            targetSets: plannedExercises[index].targetSets,
+            targetReps: plannedExercises[index].targetReps,
+            suggestedWeight: plannedExercises[index].suggestedWeight,
+            targetRPE: plannedExercises[index].targetRPE,
+            restSeconds: plannedExercises[index].restSeconds,
+            targetDurationSeconds: plannedExercises[index].targetDurationSeconds,
+            coachNote: coachNote ?? plannedExercises[index].coachNote
+        )
+        workout.plannedExercises = plannedExercises
+    }
+
+    @discardableResult
+    func removeLatestLoggedSet(for plannedExercise: PlannedExercise, in workout: WorkoutSession) -> Bool {
+        var loggedSets = workout.loggedSets
+        var sets = loggedSets[plannedExercise.id, default: []]
+        guard sets.isEmpty == false else { return false }
+
+        sets.removeLast()
+        loggedSets[plannedExercise.id] = sets
+        workout.loggedSets = loggedSets
+
+        if workout.completedAt != nil, workout.completedSetTotal < workout.targetSetTotal {
+            workout.completedAt = nil
+            workout.hasAwardedWorkoutXP = false
+        }
+
+        return true
+    }
+
     func logNextSet(
         for plannedExercise: PlannedExercise,
         in workout: WorkoutSession,

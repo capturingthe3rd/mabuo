@@ -18,7 +18,11 @@ struct TrainingCockpitView: View {
     @State private var expandedExerciseID: UUID?
     @State private var timer = WorkoutTimerState(phase: .idle, remainingSeconds: 0, workSeconds: 180)
     @State private var isPaused = false
+    @State private var showsEndSessionConfirmation = false
     @State private var localSessionElapsedSeconds = 0
+    @State private var didJustLogSet = false
+    @State private var logCueResetTask: Task<Void, Never>?
+    @AppStorage("mabuo.workoutWeightUnit") private var workoutWeightUnitRaw = WorkoutWeightUnit.pounds.rawValue
     private let rewardEngine = RewardEngine()
 
     var body: some View {
@@ -28,7 +32,7 @@ struct TrainingCockpitView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     cockpitHeader
-                    aopOperatorDock
+                    PACStatusRow(cue: workoutPACCommandCue, compact: true)
                     timerPanel
 
                     VStack(alignment: .leading, spacing: 10) {
@@ -44,15 +48,27 @@ struct TrainingCockpitView: View {
                                 .foregroundStyle(remainingSetTotal == 0 ? AuroraTheme.mint : AuroraTheme.cyan)
                         }
 
-                        ForEach(workout.plannedExercises) { plannedExercise in
+                        ForEach(Array(workout.plannedExercises.enumerated()), id: \.element.id) { index, plannedExercise in
                             CockpitExerciseRow(
                                 plannedExercise: plannedExercise,
                                 loggedSets: workout.loggedSets[plannedExercise.id, default: []],
                                 isExpanded: expandedExerciseID == plannedExercise.id,
+                                canMoveUp: index > 0,
+                                canMoveDown: index < workout.plannedExercises.count - 1,
                                 onToggle: {
                                     withAnimation(.snappy(duration: 0.22)) {
                                         expandedExerciseID = expandedExerciseID == plannedExercise.id ? nil : plannedExercise.id
                                     }
+                                },
+                                onQuickLog: {
+                                    coachService.logActualSet(
+                                        for: plannedExercise,
+                                        in: workout,
+                                        actualReps: plannedExercise.targetReps,
+                                        actualWeight: plannedExercise.suggestedWeight,
+                                        actualRPE: plannedExercise.targetRPE
+                                    )
+                                    persistLoggedSet()
                                 },
                                 onLogActualSet: { reps, weight, rpe in
                                     coachService.logActualSet(
@@ -62,13 +78,51 @@ struct TrainingCockpitView: View {
                                         actualWeight: weight,
                                         actualRPE: rpe
                                     )
-                                    timer.startRest(seconds: plannedExercise.restSeconds)
-                                    scheduleTimerFinishedNotification(seconds: plannedExercise.restSeconds, phase: "Rest")
-                                    persistChange()
+                                    persistLoggedSet()
                                 },
                                 onAddSet: {
                                     coachService.addExtraSet(for: plannedExercise, in: workout)
+                                    persistLoggedSet()
+                                },
+                                onUndoLastSet: {
+                                    if coachService.removeLatestLoggedSet(for: plannedExercise, in: workout) {
+                                        persistChange()
+                                    }
+                                },
+                                onApplyEdit: { sets, reps, weight, rpe, rest, note in
+                                    coachService.editPlannedExercise(
+                                        plannedExercise.id,
+                                        in: workout,
+                                        targetSets: sets,
+                                        targetReps: reps,
+                                        suggestedWeight: weight,
+                                        targetRPE: rpe,
+                                        restSeconds: rest,
+                                        coachNote: note
+                                    )
                                     persistChange()
+                                },
+                                onReplaceWithSubstitution: {
+                                    let replacement = plannedExercise.replacementExercise()
+                                    coachService.replacePlannedExercise(
+                                        plannedExercise.id,
+                                        with: replacement,
+                                        in: workout,
+                                        coachNote: "Replaced on the floor. Keep the same intent and log actuals cleanly."
+                                    )
+                                    persistChange()
+                                },
+                                onMoveUp: {
+                                    coachService.movePlannedExercise(plannedExercise.id, to: index - 1, in: workout)
+                                    persistChange()
+                                },
+                                onMoveDown: {
+                                    coachService.movePlannedExercise(plannedExercise.id, to: index + 1, in: workout)
+                                    persistChange()
+                                },
+                                weightUnit: weightUnit,
+                                onWeightUnitChanged: { newUnit in
+                                    workoutWeightUnitRaw = newUnit.rawValue
                                 }
                             )
                         }
@@ -84,17 +138,11 @@ struct TrainingCockpitView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
-            if workout.completedAt == nil {
-                workout.startSessionTimer()
-                persistChange()
-            }
             localSessionElapsedSeconds = workout.elapsedSessionSeconds()
-            onAopAnchorVisibilityChanged(true)
-            onAopEvent(.workoutStarted(title: workout.title))
         }
         .onDisappear {
+            logCueResetTask?.cancel()
             persistChange()
-            onAopAnchorVisibilityChanged(false)
         }
         .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in
             timer.tick()
@@ -147,46 +195,6 @@ struct TrainingCockpitView: View {
         .auroraGlassCard(cornerRadius: 24, opacity: 0.13)
     }
 
-    private var aopOperatorDock: some View {
-        HStack(spacing: 12) {
-            AopSpritePod(
-                pose: isPaused ? .coach : .strengthTraining,
-                label: "Aop",
-                size: 58,
-                onVisibilityChanged: onAopAnchorVisibilityChanged
-            )
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Edge Operator")
-                    .font(.caption.weight(.black))
-                    .textCase(.uppercase)
-                    .foregroundStyle(AuroraTheme.tertiaryText)
-
-                Text(operatorSignalText)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AuroraTheme.primaryText)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: 0)
-
-            Image(systemName: "scope")
-                .font(.title3.weight(.bold))
-                .foregroundStyle(AuroraTheme.cyan)
-                .frame(width: 40, height: 40)
-                .background(AuroraTheme.cyan.opacity(0.16), in: Circle())
-        }
-        .padding(12)
-        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(alignment: .trailing) {
-            Capsule()
-                .fill(AuroraTheme.mint.opacity(0.72))
-                .frame(width: 4)
-                .padding(.vertical, 14)
-        }
-    }
-
     private var timerPanel: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
@@ -204,12 +212,16 @@ struct TrainingCockpitView: View {
                 if timer.isRunning {
                     timer.pause()
                     timerNotificationScheduler.cancelTimerNotifications()
+                    workout.stopSessionTimer()
                     isPaused = true
+                    persistChange()
                 } else if timer.phase == .paused {
+                    startSessionIfNeeded()
                     timer.resume()
                     isPaused = false
                     scheduleTimerFinishedNotification(seconds: timer.remainingSeconds, phase: timer.phaseLabel)
                 } else {
+                    startSessionIfNeeded()
                     timer.startWork(seconds: 180)
                     isPaused = false
                     scheduleTimerFinishedNotification(seconds: 180, phase: "Work")
@@ -217,6 +229,7 @@ struct TrainingCockpitView: View {
             }
 
             timerButton(systemName: "timer", label: "Rest") {
+                startSessionIfNeeded()
                 timer.startRest(seconds: suggestedRestSeconds)
                 isPaused = false
                 scheduleTimerFinishedNotification(seconds: suggestedRestSeconds, phase: "Rest")
@@ -236,7 +249,9 @@ struct TrainingCockpitView: View {
             Button {
                 timer.pause()
                 timerNotificationScheduler.cancelTimerNotifications()
+                workout.stopSessionTimer()
                 isPaused = true
+                persistChange()
             } label: {
                 Label("Pause", systemImage: "pause.fill")
                     .frame(maxWidth: .infinity)
@@ -244,14 +259,7 @@ struct TrainingCockpitView: View {
             .buttonStyle(CockpitControlButtonStyle(accent: AuroraTheme.cyan.opacity(0.24)))
 
             Button {
-                if workout.completedAt == nil {
-                    workout.markComplete()
-                }
-                timerNotificationScheduler.cancelTimerNotifications()
-                let delta = rewardEngine.awardWorkout(workout, to: profile)
-                persistChange()
-                onAopEvent(.workoutCompleted(title: workout.title, xp: delta.awardedXP))
-                closeCockpit()
+                showsEndSessionConfirmation = true
             } label: {
                 Label(workout.hasAwardedWorkoutXP ? "Session Banked" : "End Session", systemImage: "flag.checkered")
                     .frame(maxWidth: .infinity)
@@ -269,6 +277,18 @@ struct TrainingCockpitView: View {
             .buttonStyle(CockpitControlButtonStyle(accent: AuroraTheme.magenta.opacity(0.20)))
         }
         .font(.caption.weight(.bold))
+        .confirmationDialog(
+            "End this workout?",
+            isPresented: $showsEndSessionConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("End and bank session") {
+                endSession()
+            }
+            Button("Keep training", role: .cancel) {}
+        } message: {
+            Text("Log anything still in your hands first. Mabuo will bank the work exactly as it stands.")
+        }
     }
 
     private var suggestedRestSeconds: Int {
@@ -291,6 +311,15 @@ struct TrainingCockpitView: View {
         max(0, workout.targetSetTotal - workout.completedSetTotal)
     }
 
+    private var workoutPACCommandCue: PACCommandCue {
+        PACCommandCue.workout(
+            completedSets: workout.completedSetTotal,
+            targetSets: workout.targetSetTotal,
+            timerPhase: timer.phaseLabel,
+            didJustLogSet: didJustLogSet
+        )
+    }
+
     private var lockInStatusText: String {
         if workout.isComplete {
             return "Session complete. Actual set history is banked and ready for review."
@@ -301,14 +330,8 @@ struct TrainingCockpitView: View {
         return "\(remainingSetTotal) sets remain. Suggested work stays visible while actual performance drives the log."
     }
 
-    private var operatorSignalText: String {
-        if isPaused {
-            return "Aop is holding the edge while the session is paused."
-        }
-        if timer.phase == .rest {
-            return "Rest clock active. Next set stays queued."
-        }
-        return "Watching suggested versus actual sets from the cockpit edge."
+    private var weightUnit: WorkoutWeightUnit {
+        WorkoutWeightUnit(rawValue: workoutWeightUnitRaw) ?? .pounds
     }
 
     private func lockInMetric(title: String, value: String, accent: Color) -> some View {
@@ -354,13 +377,32 @@ struct TrainingCockpitView: View {
         onWorkoutChanged()
     }
 
+    private func persistLoggedSet() {
+        persistChange()
+        didJustLogSet = true
+        logCueResetTask?.cancel()
+        logCueResetTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2))
+            guard Task.isCancelled == false else { return }
+            didJustLogSet = false
+            logCueResetTask = nil
+        }
+    }
+
     private func scheduleTimerFinishedNotification(seconds: Int, phase: String) {
         guard seconds > 0 else { return }
         timerNotificationScheduler.scheduleTimerFinishedNotification(
             title: "\(phase) timer complete",
-            body: "Mabuo is ready for your next move.",
+            body: "PAC is ready for your next move.",
             secondsFromNow: seconds
         )
+    }
+
+    private func startSessionIfNeeded() {
+        guard workout.completedAt == nil else { return }
+        workout.startSessionTimer()
+        localSessionElapsedSeconds = workout.elapsedSessionSeconds()
+        persistChange()
     }
 
     private func closeCockpit() {
@@ -370,37 +412,92 @@ struct TrainingCockpitView: View {
         onExit()
         dismiss()
     }
+
+    private func endSession() {
+        if workout.completedAt == nil {
+            workout.markComplete()
+        }
+        timerNotificationScheduler.cancelTimerNotifications()
+        let delta = rewardEngine.awardWorkout(workout, to: profile)
+        persistChange()
+        onAopEvent(.workoutCompleted(title: workout.title, xp: delta.awardedXP))
+        closeCockpit()
+    }
 }
 
 private struct CockpitExerciseRow: View {
     let plannedExercise: PlannedExercise
     let loggedSets: [LoggedSet]
     let isExpanded: Bool
+    let canMoveUp: Bool
+    let canMoveDown: Bool
     let onToggle: () -> Void
+    let onQuickLog: () -> Void
     let onLogActualSet: (Int, Double?, Int?) -> Void
     let onAddSet: () -> Void
+    let onUndoLastSet: () -> Void
+    let onApplyEdit: (Int, Int, Double?, Int, Int, String) -> Void
+    let onReplaceWithSubstitution: () -> Void
+    let onMoveUp: () -> Void
+    let onMoveDown: () -> Void
+    let weightUnit: WorkoutWeightUnit
+    let onWeightUnitChanged: (WorkoutWeightUnit) -> Void
 
     @State private var actualReps: Int
     @State private var actualWeight: Double?
     @State private var actualRPE: Int
+    @State private var editSets: Int
+    @State private var editReps: Int
+    @State private var editWeight: Double?
+    @State private var editRPE: Int
+    @State private var editRestSeconds: Int
+    @State private var editNote: String
+    @State private var showsEditPanel = false
+    @State private var showsNotes = false
 
     init(
         plannedExercise: PlannedExercise,
         loggedSets: [LoggedSet],
         isExpanded: Bool,
+        canMoveUp: Bool,
+        canMoveDown: Bool,
         onToggle: @escaping () -> Void,
+        onQuickLog: @escaping () -> Void,
         onLogActualSet: @escaping (Int, Double?, Int?) -> Void,
-        onAddSet: @escaping () -> Void
+        onAddSet: @escaping () -> Void,
+        onUndoLastSet: @escaping () -> Void,
+        onApplyEdit: @escaping (Int, Int, Double?, Int, Int, String) -> Void,
+        onReplaceWithSubstitution: @escaping () -> Void,
+        onMoveUp: @escaping () -> Void,
+        onMoveDown: @escaping () -> Void,
+        weightUnit: WorkoutWeightUnit,
+        onWeightUnitChanged: @escaping (WorkoutWeightUnit) -> Void
     ) {
         self.plannedExercise = plannedExercise
         self.loggedSets = loggedSets
         self.isExpanded = isExpanded
+        self.canMoveUp = canMoveUp
+        self.canMoveDown = canMoveDown
         self.onToggle = onToggle
+        self.onQuickLog = onQuickLog
         self.onLogActualSet = onLogActualSet
         self.onAddSet = onAddSet
+        self.onUndoLastSet = onUndoLastSet
+        self.onApplyEdit = onApplyEdit
+        self.onReplaceWithSubstitution = onReplaceWithSubstitution
+        self.onMoveUp = onMoveUp
+        self.onMoveDown = onMoveDown
+        self.weightUnit = weightUnit
+        self.onWeightUnitChanged = onWeightUnitChanged
         _actualReps = State(initialValue: plannedExercise.targetReps)
         _actualWeight = State(initialValue: plannedExercise.suggestedWeight)
         _actualRPE = State(initialValue: plannedExercise.targetRPE)
+        _editSets = State(initialValue: plannedExercise.targetSets)
+        _editReps = State(initialValue: plannedExercise.targetReps)
+        _editWeight = State(initialValue: plannedExercise.suggestedWeight)
+        _editRPE = State(initialValue: plannedExercise.targetRPE)
+        _editRestSeconds = State(initialValue: plannedExercise.restSeconds)
+        _editNote = State(initialValue: plannedExercise.coachNote)
     }
 
     var body: some View {
@@ -421,6 +518,13 @@ private struct CockpitExerciseRow: View {
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.78)
                         }
+                        if let executionGhostText {
+                            Text(executionGhostText)
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(AuroraTheme.gold.opacity(0.9))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.78)
+                        }
                     }
 
                     Spacer()
@@ -436,29 +540,75 @@ private struct CockpitExerciseRow: View {
             }
             .buttonStyle(.plain)
 
-            if isExpanded == false {
-                Button(action: onToggle) {
-                    Label(nextSetButtonTitle, systemImage: "plus.circle.fill")
+            HStack(spacing: 8) {
+                splitActionButton(title: "Log", systemName: "checkmark.circle.fill", accent: AuroraTheme.mint) {
+                    if completedCount >= plannedExercise.targetSets {
+                        onAddSet()
+                    } else {
+                        onQuickLog()
+                    }
+                }
+
+                splitActionButton(title: "Edit", systemName: "slider.horizontal.3", accent: AuroraTheme.gold) {
+                    withAnimation(.snappy(duration: 0.22)) {
+                        showsEditPanel.toggle()
+                        if showsEditPanel { showsNotes = false }
+                    }
+                }
+
+                Menu {
+                    Button("Move earlier", systemImage: "arrow.up") {
+                        onMoveUp()
+                    }
+                    .disabled(!canMoveUp)
+
+                    Button("Move later", systemImage: "arrow.down") {
+                        onMoveDown()
+                    }
+                    .disabled(!canMoveDown)
+                } label: {
+                    Label("Move", systemImage: "arrow.up.arrow.down")
                         .font(.caption.weight(.black))
                         .foregroundStyle(AuroraTheme.primaryText)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 38)
-                        .background(AuroraTheme.cyan.opacity(0.18), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                        .frame(height: 34)
+                        .background(AuroraTheme.violet.opacity(0.18), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
-                .buttonStyle(.plain)
+
+                splitActionButton(title: "Notes", systemName: "text.bubble.fill", accent: AuroraTheme.cyan) {
+                    withAnimation(.snappy(duration: 0.22)) {
+                        showsNotes.toggle()
+                        if showsNotes { showsEditPanel = false }
+                    }
+                }
+            }
+
+            if showsNotes {
+                Text(plannedExercise.coachNote)
+                    .font(.caption)
+                    .foregroundStyle(AuroraTheme.tertiaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+
+            if showsEditPanel {
+                editPanel
+                    .transition(.move(edge: .top).combined(with: .opacity))
             }
 
             if isExpanded {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(plannedExercise.coachNote)
-                        .font(.caption)
-                        .foregroundStyle(AuroraTheme.tertiaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-
                     HStack(spacing: 10) {
-                        StepperField(title: "Actual Reps", value: $actualReps, range: 0...50)
-                        WeightField(weight: $actualWeight)
-                        StepperField(title: "Actual RPE", value: $actualRPE, range: 1...10)
+                        CompactStepperControl(title: "Reps", value: $actualReps, range: 0...50)
+                        WeightField(
+                            weightInPounds: $actualWeight,
+                            unit: weightUnit,
+                            onUnitChanged: onWeightUnitChanged
+                        )
+                        CompactStepperControl(title: "RPE", value: $actualRPE, range: 1...10)
                     }
                     .onChange(of: loggedSets.count) { _, _ in
                         resetActualInputs()
@@ -466,12 +616,28 @@ private struct CockpitExerciseRow: View {
 
                     if loggedSets.isEmpty == false {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Actual history")
-                                .font(.caption2.weight(.black))
-                                .foregroundStyle(AuroraTheme.tertiaryText)
+                            HStack {
+                                Text("Actual history")
+                                    .font(.caption2.weight(.black))
+                                    .foregroundStyle(AuroraTheme.tertiaryText)
+
+                                Spacer()
+
+                                Button {
+                                    onUndoLastSet()
+                                } label: {
+                                    Label("Undo last", systemImage: "arrow.uturn.backward")
+                                        .font(.caption2.weight(.black))
+                                        .foregroundStyle(AuroraTheme.gold)
+                                        .padding(.horizontal, 9)
+                                        .frame(height: 24)
+                                        .background(AuroraTheme.gold.opacity(0.13), in: Capsule())
+                                }
+                                .buttonStyle(.plain)
+                            }
 
                             ForEach(loggedSets.indices, id: \.self) { index in
-                                LoggedActualSetRow(index: index + 1, loggedSet: loggedSets[index])
+                                LoggedActualSetRow(index: index + 1, loggedSet: loggedSets[index], weightUnit: weightUnit)
                             }
                         }
                     } else {
@@ -511,6 +677,55 @@ private struct CockpitExerciseRow: View {
         }
     }
 
+    private var editPanel: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                CompactStepperControl(title: "Sets", value: $editSets, range: 0...12)
+                CompactStepperControl(title: "Reps", value: $editReps, range: 0...50)
+                CompactStepperControl(title: "RPE", value: $editRPE, range: 1...10)
+            }
+
+            HStack(spacing: 10) {
+                WeightField(weightInPounds: $editWeight, unit: weightUnit, onUnitChanged: onWeightUnitChanged)
+                CompactStepperControl(title: "Rest", value: $editRestSeconds, range: 0...300, step: 15, suffix: "s")
+            }
+
+            TextField("Notes", text: $editNote, axis: .vertical)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(AuroraTheme.primaryText)
+                .lineLimit(2...3)
+                .padding(10)
+                .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+            HStack(spacing: 8) {
+                Button {
+                    onApplyEdit(editSets, editReps, editWeight, editRPE, editRestSeconds, editNote)
+                    withAnimation(.snappy(duration: 0.22)) {
+                        showsEditPanel = false
+                    }
+                } label: {
+                    Label("Save", systemImage: "checkmark")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(CockpitMiniButtonStyle(accent: AuroraTheme.mint.opacity(0.22)))
+
+                Button {
+                    onReplaceWithSubstitution()
+                    withAnimation(.snappy(duration: 0.22)) {
+                        showsEditPanel = false
+                    }
+                } label: {
+                    Label("Replace", systemImage: "arrow.triangle.2.circlepath")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(CockpitMiniButtonStyle(accent: AuroraTheme.gold.opacity(0.20)))
+            }
+            .font(.caption.weight(.black))
+        }
+        .padding(12)
+        .background(.white.opacity(0.065), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
     private var completedCount: Int {
         min(plannedExercise.targetSets, loggedSets.filter(\.isComplete).count)
     }
@@ -526,7 +741,7 @@ private struct CockpitExerciseRow: View {
         guard let latestSet = loggedSets.last else { return nil }
         var parts = ["Last \(latestSet.actualReps ?? latestSet.reps) reps"]
         if let weight = latestSet.actualWeight ?? latestSet.weight {
-            parts.append("\(Int(weight)) lb")
+            parts.append(weightUnit.format(pounds: weight))
         }
         if let actualRPE = latestSet.actualRPE {
             parts.append("RPE \(actualRPE)")
@@ -534,10 +749,31 @@ private struct CockpitExerciseRow: View {
         return parts.joined(separator: " · ")
     }
 
+    private var executionGhostText: String? {
+        guard let latestSet = loggedSets.last else { return nil }
+        let plannedReps = latestSet.suggestedReps ?? plannedExercise.targetReps
+        let actualReps = latestSet.actualReps ?? latestSet.reps
+        let plannedWeight = latestSet.suggestedWeight ?? plannedExercise.suggestedWeight
+        let actualWeight = latestSet.actualWeight ?? latestSet.weight
+        let repsChanged = plannedReps != actualReps
+        let weightChanged = abs((plannedWeight ?? 0) - (actualWeight ?? 0)) >= 0.5
+        guard repsChanged || weightChanged else { return nil }
+
+        var planned = "\(plannedReps) reps"
+        var actual = "\(actualReps) reps"
+        if let plannedWeight {
+            planned += " @ \(weightUnit.format(pounds: plannedWeight))"
+        }
+        if let actualWeight {
+            actual += " @ \(weightUnit.format(pounds: actualWeight))"
+        }
+        return "Planned \(planned) -> Actual \(actual)"
+    }
+
     private var prescriptionText: String {
         var parts = ["Suggested \(plannedExercise.targetSets)x\(plannedExercise.targetReps)"]
         if let weight = plannedExercise.suggestedWeight {
-            parts.append("\(Int(weight)) lb")
+            parts.append(weightUnit.format(pounds: weight))
         }
         parts.append("RPE \(plannedExercise.targetRPE)")
         parts.append("\(plannedExercise.restSeconds)s rest")
@@ -549,11 +785,24 @@ private struct CockpitExerciseRow: View {
         actualWeight = plannedExercise.suggestedWeight
         actualRPE = plannedExercise.targetRPE
     }
+
+    private func splitActionButton(title: String, systemName: String, accent: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemName)
+                .font(.caption.weight(.black))
+                .foregroundStyle(AuroraTheme.primaryText)
+                .frame(maxWidth: .infinity)
+                .frame(height: 34)
+                .background(accent.opacity(0.17), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
 }
 
 private struct LoggedActualSetRow: View {
     let index: Int
     let loggedSet: LoggedSet
+    let weightUnit: WorkoutWeightUnit
 
     var body: some View {
         HStack(spacing: 8) {
@@ -585,7 +834,7 @@ private struct LoggedActualSetRow: View {
     private var actualText: String {
         var parts = ["\(loggedSet.actualReps ?? loggedSet.reps) reps"]
         if let weight = loggedSet.actualWeight ?? loggedSet.weight {
-            parts.append("\(Int(weight)) lb")
+            parts.append(weightUnit.format(pounds: weight))
         }
         if let actualRPE = loggedSet.actualRPE {
             parts.append("RPE \(actualRPE)")
@@ -607,43 +856,199 @@ private struct LoggedActualSetRow: View {
     }
 }
 
-private struct StepperField: View {
+enum WorkoutWeightUnit: String, CaseIterable, Identifiable {
+    case pounds = "lb"
+    case kilograms = "kg"
+
+    var id: String { rawValue }
+    var title: String { rawValue }
+
+    func displayValue(fromPounds pounds: Double?) -> Double? {
+        guard let pounds else { return nil }
+        switch self {
+        case .pounds:
+            return pounds
+        case .kilograms:
+            return pounds / 2.2046226218
+        }
+    }
+
+    func pounds(fromDisplayValue value: Double?) -> Double? {
+        guard let value else { return nil }
+        switch self {
+        case .pounds:
+            return value
+        case .kilograms:
+            return value * 2.2046226218
+        }
+    }
+
+    func format(pounds: Double) -> String {
+        switch self {
+        case .pounds:
+            return "\(Int(pounds.rounded())) lb"
+        case .kilograms:
+            let kilograms = displayValue(fromPounds: pounds) ?? 0
+            return "\(kilograms.formatted(.number.precision(.fractionLength(0...1)))) kg"
+        }
+    }
+}
+
+private struct CompactStepperControl: View {
     let title: String
     @Binding var value: Int
     let range: ClosedRange<Int>
+    var step: Int = 1
+    var suffix: String = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(.caption2.weight(.bold))
                 .foregroundStyle(AuroraTheme.tertiaryText)
-            Stepper(value: $value, in: range) {
-                Text("\(value)")
+
+            HStack(spacing: 6) {
+                Button {
+                    value = max(range.lowerBound, value - step)
+                } label: {
+                    Image(systemName: "minus")
+                        .frame(width: 24, height: 24)
+                }
+                .buttonStyle(.plain)
+
+                Text("\(value)\(suffix)")
                     .font(.caption.weight(.black))
+                    .monospacedDigit()
                     .foregroundStyle(AuroraTheme.primaryText)
+                    .frame(minWidth: 28)
+
+                Button {
+                    value = min(range.upperBound, value + step)
+                } label: {
+                    Image(systemName: "plus")
+                        .frame(width: 24, height: 24)
+                }
+                .buttonStyle(.plain)
             }
+            .foregroundStyle(AuroraTheme.primaryText)
         }
         .padding(9)
+        .frame(maxWidth: .infinity)
         .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 
 private struct WeightField: View {
-    @Binding var weight: Double?
+    @Binding var weightInPounds: Double?
+    let unit: WorkoutWeightUnit
+    let onUnitChanged: (WorkoutWeightUnit) -> Void
+    @State private var displayWeight: Double?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text("Actual Weight")
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Load")
                 .font(.caption2.weight(.bold))
                 .foregroundStyle(AuroraTheme.tertiaryText)
-            TextField("0", value: $weight, format: .number)
-                .keyboardType(.decimalPad)
-                .font(.caption.weight(.black))
-                .foregroundStyle(AuroraTheme.primaryText)
-                .frame(height: 28)
+
+            HStack(spacing: 6) {
+                Button {
+                    adjustDisplayWeight(by: -increment)
+                } label: {
+                    Image(systemName: "minus")
+                        .frame(width: 24, height: 24)
+                }
+                .buttonStyle(.plain)
+
+                TextField("0", value: $displayWeight, format: .number.precision(.fractionLength(0...1)))
+                    .keyboardType(.decimalPad)
+                    .font(.caption.weight(.black))
+                    .monospacedDigit()
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(AuroraTheme.primaryText)
+                    .frame(minWidth: 34, maxWidth: 54)
+                    .onChange(of: displayWeight) { _, newValue in
+                        weightInPounds = unit.pounds(fromDisplayValue: newValue)
+                    }
+
+                Button {
+                    toggleUnit()
+                } label: {
+                    Text(unit.title)
+                        .font(.caption2.weight(.black))
+                        .foregroundStyle(AuroraTheme.obsidian)
+                        .frame(width: 28, height: 24)
+                        .background(AuroraTheme.primaryText, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Switch weight unit")
+
+                Button {
+                    adjustDisplayWeight(by: increment)
+                } label: {
+                    Image(systemName: "plus")
+                        .frame(width: 24, height: 24)
+                }
+                .buttonStyle(.plain)
+            }
+            .foregroundStyle(AuroraTheme.primaryText)
         }
         .padding(9)
+        .frame(maxWidth: .infinity)
         .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .onAppear {
+            displayWeight = unit.displayValue(fromPounds: weightInPounds)
+        }
+        .onChange(of: unit) { oldUnit, newUnit in
+            let pounds = oldUnit.pounds(fromDisplayValue: displayWeight)
+            weightInPounds = pounds
+            displayWeight = newUnit.displayValue(fromPounds: pounds)
+        }
+        .onChange(of: weightInPounds) { _, newValue in
+            displayWeight = unit.displayValue(fromPounds: newValue)
+        }
+    }
+
+    private var increment: Double {
+        unit == .pounds ? 5 : 2.5
+    }
+
+    private func adjustDisplayWeight(by delta: Double) {
+        let current = displayWeight ?? 0
+        displayWeight = max(0, current + delta)
+        weightInPounds = unit.pounds(fromDisplayValue: displayWeight)
+    }
+
+    private func toggleUnit() {
+        let newUnit: WorkoutWeightUnit = unit == .pounds ? .kilograms : .pounds
+        onUnitChanged(newUnit)
+    }
+}
+
+private struct CockpitMiniButtonStyle: ButtonStyle {
+    let accent: Color
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(AuroraTheme.primaryText)
+            .frame(height: 36)
+            .background(accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .opacity(configuration.isPressed ? 0.76 : 1)
+    }
+}
+
+private extension PlannedExercise {
+    func replacementExercise() -> Exercise {
+        let replacementName = exercise.substitutions.first ?? "\(exercise.name) Variant"
+        return Exercise(
+            name: replacementName,
+            category: exercise.category,
+            primaryMuscles: exercise.primaryMuscles,
+            equipment: exercise.equipment,
+            difficulty: exercise.difficulty,
+            movementPattern: exercise.movementPattern,
+            cues: exercise.cues,
+            substitutions: exercise.substitutions
+        )
     }
 }
 

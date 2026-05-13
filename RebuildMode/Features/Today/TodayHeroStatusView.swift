@@ -77,10 +77,10 @@ struct TodayHeroStatusView: View {
                 .frame(maxWidth: 210, alignment: .trailing)
             }
             .padding(14)
-            .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(AuroraTheme.alabaster.opacity(0.055), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .stroke(.white.opacity(0.12), lineWidth: 1)
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(AuroraTheme.alabaster.opacity(0.10), lineWidth: 1)
             }
 
             ProgressView(value: Double(profile.bodyRebuiltPercent), total: 100)
@@ -96,10 +96,10 @@ struct TodayHeroStatusView: View {
             .foregroundStyle(AuroraTheme.secondaryText)
             .padding(.horizontal, 8)
             .frame(height: 24)
-            .background(.white.opacity(0.08), in: Capsule())
+            .background(AuroraTheme.alabaster.opacity(0.055), in: Capsule())
             .overlay {
                 Capsule()
-                    .stroke(.white.opacity(0.10), lineWidth: 1)
+                    .stroke(AuroraTheme.alabaster.opacity(0.09), lineWidth: 1)
             }
     }
 }

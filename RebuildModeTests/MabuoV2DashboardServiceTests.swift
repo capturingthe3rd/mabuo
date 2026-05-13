@@ -17,7 +17,7 @@ final class MabuoV2DashboardServiceTests: XCTestCase {
         XCTAssertTrue(summary.reason.localizedCaseInsensitiveContains("recovery"))
     }
 
-    func testActivityDockDefaultsToQuestsWhenUnfinishedProofExists() {
+    func testActivityDockDefaultsToHealthWhenOnlyUnfinishedProofExists() {
         let service = MabuoV2DashboardService(calendar: calendar)
 
         let summary = service.chooseTodayDockMode(
@@ -26,8 +26,8 @@ final class MabuoV2DashboardServiceTests: XCTestCase {
             recoveryReadinessScore: 76
         )
 
-        XCTAssertEqual(summary.mode, .quests)
-        XCTAssertTrue(summary.reason.localizedCaseInsensitiveContains("proof"))
+        XCTAssertEqual(summary.mode, .health)
+        XCTAssertTrue(summary.reason.localizedCaseInsensitiveContains("health"))
     }
 
     func testActivityDockDefaultsToActivityAfterRewardEvent() {
@@ -193,6 +193,52 @@ final class MabuoV2DashboardServiceTests: XCTestCase {
         XCTAssertTrue(PerformanceBoardMetric.bestSignal.explanation.localizedCaseInsensitiveContains("highest"))
         XCTAssertTrue(PerformanceBoardMetric.correction.explanation.localizedCaseInsensitiveContains("lowest"))
         XCTAssertTrue(PerformanceBoardMetric.streak.explanation.localizedCaseInsensitiveContains("daily proof"))
+    }
+
+    func testComebackSignalExposesProofRippleForStatsBoard() {
+        let service = MabuoV2DashboardService(calendar: calendar)
+        let day = calendar.date(from: DateComponents(year: 2026, month: 5, day: 8))!
+        let profile = RebuildProfile(bodyRebuiltPercent: 24, currentStreak: 3)
+        let quests = [
+            makeQuest(stat: .discipline, daysBefore: 0, from: day),
+            makeQuest(stat: .recovery, daysBefore: 1, from: day)
+        ]
+        let meals = [makeMeal(slot: .lunch, protein: 32, date: day)]
+        let workouts = [makeWorkout(title: "Strength", daysBefore: 0, from: day)]
+
+        let signal = service.comebackSignal(
+            profile: profile,
+            quests: quests,
+            meals: meals,
+            workouts: workouts,
+            calendar: calendar,
+            now: day
+        )
+
+        XCTAssertEqual(signal.proofRippleCount, 4)
+        XCTAssertTrue(signal.proofRippleText.localizedCaseInsensitiveContains("4 proof ripples"))
+    }
+
+    func testComebackSignalBuildsCorrectionMomentumAndMilestoneCopy() {
+        let service = MabuoV2DashboardService(calendar: calendar)
+        let day = calendar.date(from: DateComponents(year: 2026, month: 5, day: 8))!
+        let profile = RebuildProfile(bodyRebuiltPercent: 38, currentStreak: 2)
+        let meals = [makeMeal(slot: .breakfast, protein: 35, date: day)]
+        let workouts = [makeWorkout(title: "Strength", daysBefore: 0, from: day)]
+
+        let signal = service.comebackSignal(
+            profile: profile,
+            quests: [],
+            meals: meals,
+            workouts: workouts,
+            calendar: calendar,
+            now: day
+        )
+
+        XCTAssertTrue(signal.todayCorrectionTitle.localizedCaseInsensitiveContains(signal.weakestLane.rawValue))
+        XCTAssertFalse(signal.momentumLabel.isEmpty)
+        XCTAssertTrue(signal.bestProofText.localizedCaseInsensitiveContains(signal.strongestLane.rawValue))
+        XCTAssertTrue(signal.nextMilestoneText.localizedCaseInsensitiveContains("2%"))
     }
 
     func testRecompReadinessPrioritizesProteinAndMealCompletion() {

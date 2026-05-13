@@ -254,6 +254,10 @@ final class WorkoutSession {
         sessionTimerIsRunning = false
     }
 
+    func recordPreviewOpened() {
+        // Previewing details is deliberately inert: only the cockpit play/rest controls start time.
+    }
+
     func elapsedSessionSeconds(at date: Date = .now) -> Int {
         guard sessionTimerIsRunning, let sessionStartedAt else {
             return max(0, accumulatedSessionSeconds)

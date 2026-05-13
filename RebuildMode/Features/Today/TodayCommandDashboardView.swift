@@ -1,19 +1,23 @@
 import SwiftUI
 
 struct TodayCommandDashboardView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let profile: RebuildProfile?
     let quests: [DailyQuest]
     let coachBrief: CoachBrief?
     let nextWorkout: WorkoutSession?
     let nutritionSummary: DailyNutritionSummary?
+    let healthSnapshot: HealthDailySnapshot?
     let latestReward: String?
     let dockSummary: TodayActivityDockSummary?
+    let pacCue: PACCommandCue
     let isHeroBooting: Bool
     let onQuickAction: (TodayQuickAction) -> Void
     let onCommandIntent: (TodayCommandIntent) -> Void
     let onTopAction: (AppRootSheet) -> Void
     let onHeroBootComplete: () -> Void
-    let onCompleteQuest: (DailyQuest) -> Void
+    let onToggleQuest: (DailyQuest) -> Void
+    @State private var isAopCommandExpanded = false
 
     var body: some View {
         ZStack {
@@ -21,51 +25,71 @@ struct TodayCommandDashboardView: View {
                 .fill(AuroraTheme.dashboardBackground)
                 .ignoresSafeArea()
 
-            Rectangle()
-                .fill(AuroraTheme.auroraWash)
-                .ignoresSafeArea()
-
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    TodayTopControlBar(onAction: onTopAction)
+                ZStack {
+                    VStack(alignment: .leading, spacing: 14) {
+                        TodayTopControlBar(onAction: onTopAction)
 
-                    if let profile {
-                        TodayCommandBar(coachBrief: coachBrief) {
-                            onCommandIntent(.quickAction(.coachCommand))
-                        }
+                        if let profile {
+                            TodayPACCommandBar(cue: pacCue, coachBrief: coachBrief, isExpanded: isAopCommandExpanded) {
+                                withAnimation(reduceMotion ? nil : AuroraTheme.motionStandard) {
+                                    isAopCommandExpanded.toggle()
+                                }
+                                onCommandIntent(.quickAction(.coachCommand))
+                            }
 
-                        TodayQuickActionChips(onSelect: onQuickAction)
+                            TodayQuickActionChips(onSelect: onQuickAction)
 
-                        if let nextWorkout {
-                            TodayNextTrainingCard(workout: nextWorkout) {
-                                onCommandIntent(.nextTrainingPreview(title: nextWorkout.title))
+                            if let nextWorkout {
+                                TodayNextTrainingCard(workout: nextWorkout) {
+                                    onCommandIntent(.nextTrainingPreview(title: nextWorkout.title))
+                                }
+                            }
+
+                            if let dockSummary {
+                                TodayActivityDock(
+                                    summary: dockSummary,
+                                    quests: quests,
+                                    profile: profile,
+                                    nutritionSummary: nutritionSummary,
+                                    healthSnapshot: healthSnapshot,
+                                    latestReward: latestReward,
+                                    onToggleQuest: onToggleQuest,
+                                    onDockAction: { mode in
+                                        onCommandIntent(.dockMode(mode))
+                                    }
+                                )
                             }
                         }
 
-                        if let dockSummary {
-                            TodayActivityDock(
-                                summary: dockSummary,
-                                quests: quests,
-                                profile: profile,
-                                nutritionSummary: nutritionSummary,
-                                latestReward: latestReward,
-                                onCompleteQuest: onCompleteQuest,
-                                onDockAction: { mode in
-                                    onCommandIntent(.dockMode(mode))
-                                }
-                            )
+                        if let latestReward {
+                            Label(latestReward, systemImage: "sparkles")
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(AuroraTheme.gold)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .auroraGlassCard(cornerRadius: 16, opacity: 0.09)
+                                .transition(.opacity.combined(with: .scale(scale: 0.985, anchor: .top)))
                         }
                     }
 
-                    if let latestReward {
-                        Label(latestReward, systemImage: "sparkles")
-                            .font(.subheadline.weight(.bold))
-                            .foregroundStyle(AuroraTheme.gold)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .auroraGlassCard(cornerRadius: 18, opacity: 0.12)
-                            .transition(.move(edge: .top).combined(with: .opacity))
+                    if isAopCommandExpanded {
+                        TodayPACInlineCommandPanel(
+                            cue: pacCue,
+                            coachBrief: coachBrief,
+                            onSelectPrompt: { prompt in
+                                withAnimation(reduceMotion ? nil : AuroraTheme.motionQuick) {
+                                    isAopCommandExpanded = false
+                                }
+                                onCommandIntent(prompt.intent)
+                            },
+                            onClose: {
+                                withAnimation(reduceMotion ? nil : AuroraTheme.motionQuick) {
+                                    isAopCommandExpanded = false
+                                }
+                            }
+                        )
+                        .zIndex(5)
                     }
-
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
@@ -76,6 +100,7 @@ struct TodayCommandDashboardView: View {
                 .onChange(of: isHeroBooting) { _, _ in
                     completeBootIfNeeded()
                 }
+                .animation(reduceMotion ? nil : AuroraTheme.motionStandard, value: isAopCommandExpanded)
             }
 
         }
@@ -102,7 +127,7 @@ enum TodayQuickAction: String, CaseIterable, Identifiable {
         case .mealScan: "Meal scan"
         case .recovery: "Recovery"
         case .habits: "Habits"
-        case .coachCommand: "Coach"
+        case .coachCommand: "PAC"
         }
     }
 
@@ -171,7 +196,7 @@ enum TodayCommandIntent: Equatable {
             )
         case .coachCommand:
             return TodayCommandResponse(
-                rewardText: "Coach command ready. Tell Mabuo what is true today.",
+                rewardText: "PAC ready. Tell Mabuo what is true today.",
                 aopEvent: .coachCommandOpened,
                 route: AppRootRoute.quickActionRoute(for: action)
             )
@@ -206,6 +231,55 @@ enum TodayCommandIntent: Equatable {
     }
 }
 
+enum TodayPACCommandPrompt: String, CaseIterable, Identifiable {
+    case adjustTraining
+    case quickFuel
+    case recoveryReset
+    case smallestProof
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .adjustTraining: "Adjust training"
+        case .quickFuel: "Quick fuel"
+        case .recoveryReset: "Recovery reset"
+        case .smallestProof: "Smallest proof"
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .adjustTraining: "Time, equipment, soreness"
+        case .quickFuel: "Protein anchor or meal scan"
+        case .recoveryReset: "Downshift without losing the day"
+        case .smallestProof: "One honest rep for the queue"
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .adjustTraining: "figure.strengthtraining.traditional"
+        case .quickFuel: "fork.knife"
+        case .recoveryReset: "lungs.fill"
+        case .smallestProof: "checkmark.seal.fill"
+        }
+    }
+
+    var intent: TodayCommandIntent {
+        switch self {
+        case .adjustTraining:
+            .quickAction(.train)
+        case .quickFuel:
+            .quickAction(.mealScan)
+        case .recoveryReset:
+            .quickAction(.recovery)
+        case .smallestProof:
+            .quickAction(.habits)
+        }
+    }
+}
+
 private struct TodayTopControlBar: View {
     let onAction: (AppRootSheet) -> Void
 
@@ -220,10 +294,10 @@ private struct TodayTopControlBar: View {
                     .labelStyle(.titleAndIcon)
                     .padding(.horizontal, 12)
                     .frame(height: 38)
-                    .background(.white.opacity(0.14), in: Capsule())
+                    .background(AuroraTheme.alabaster.opacity(0.09), in: Capsule())
                     .overlay {
                         Capsule()
-                            .stroke(AuroraTheme.cyan.opacity(0.28), lineWidth: 1)
+                            .stroke(AuroraTheme.alabaster.opacity(0.12), lineWidth: 1)
                     }
             }
             .buttonStyle(.plain)
@@ -239,17 +313,17 @@ private struct TodayTopControlBar: View {
                         .font(.caption2.weight(.black))
                         .padding(.horizontal, 7)
                         .padding(.vertical, 3)
-                        .background(AuroraTheme.violet.opacity(0.30), in: Capsule())
+                        .background(AuroraTheme.alabaster.opacity(0.08), in: Capsule())
                     Image(systemName: "chevron.down")
                         .font(.caption.weight(.bold))
                 }
                 .foregroundStyle(AuroraTheme.secondaryText)
                 .padding(.horizontal, 14)
                 .frame(height: 38)
-                .background(.white.opacity(0.08), in: Capsule())
+                .background(AuroraTheme.alabaster.opacity(0.06), in: Capsule())
                 .overlay {
                     Capsule()
-                        .stroke(.white.opacity(0.12), lineWidth: 1)
+                        .stroke(AuroraTheme.alabaster.opacity(0.10), lineWidth: 1)
                 }
             }
             .buttonStyle(.plain)
@@ -262,7 +336,7 @@ private struct TodayTopControlBar: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AuroraTheme.secondaryText)
                     .frame(width: 38, height: 38)
-                    .background(.white.opacity(0.08), in: Circle())
+                    .background(AuroraTheme.alabaster.opacity(0.06), in: Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Open notifications")
@@ -274,38 +348,39 @@ private struct TodayTopControlBar: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AuroraTheme.secondaryText)
                     .frame(width: 38, height: 38)
-                    .background(.white.opacity(0.08), in: Circle())
+                    .background(AuroraTheme.alabaster.opacity(0.06), in: Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Open settings")
         }
         .frame(maxWidth: .infinity)
         .padding(5)
-        .background(.black.opacity(0.24), in: Capsule())
+        .background(AuroraTheme.alabaster.opacity(0.045), in: Capsule())
         .overlay {
             Capsule()
-                .stroke(.white.opacity(0.10), lineWidth: 1)
+                .stroke(AuroraTheme.alabaster.opacity(0.10), lineWidth: 1)
         }
         .padding(.horizontal, 10)
     }
 }
 
-private struct TodayCommandBar: View {
+private struct TodayPACCommandBar: View {
+    let cue: PACCommandCue
     let coachBrief: CoachBrief?
+    let isExpanded: Bool
     let onCommand: () -> Void
 
     var body: some View {
         Button(action: onCommand) {
             HStack(spacing: 10) {
-                Image(systemName: "sparkles")
-                    .foregroundStyle(AuroraTheme.cyan)
+                PACOrbView(state: cue.state, size: 34)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Coach Command")
+                    Text("PAC")
                         .font(.caption2.weight(.black))
                         .textCase(.uppercase)
                         .foregroundStyle(AuroraTheme.tertiaryText)
-                    Text(coachBrief?.headline ?? "Ask Mabuo or log what is true now")
+                    Text(coachBrief?.headline ?? cue.headline)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AuroraTheme.primaryText)
                         .lineLimit(1)
@@ -313,22 +388,131 @@ private struct TodayCommandBar: View {
 
                 Spacer()
 
-                Image(systemName: "plus")
+                Image(systemName: isExpanded ? "chevron.up" : "plus")
                     .font(.caption.weight(.black))
                     .foregroundStyle(AuroraTheme.primaryText)
                     .frame(width: 28, height: 28)
-                    .background(.white.opacity(0.16), in: Circle())
+                    .background(AuroraTheme.alabaster.opacity(0.08), in: Circle())
             }
             .padding(.horizontal, 14)
             .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
             .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
         .buttonStyle(.plain)
-        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(AuroraTheme.alabaster.opacity(0.055), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(.white.opacity(0.14), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .stroke(AuroraTheme.alabaster.opacity(0.10), lineWidth: 1)
         }
+    }
+}
+
+private struct TodayPACInlineCommandPanel: View {
+    let cue: PACCommandCue
+    let coachBrief: CoachBrief?
+    let onSelectPrompt: (TodayPACCommandPrompt) -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 10) {
+                PACOrbView(state: cue.state, size: 30)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("PAC Command")
+                        .font(.headline.weight(.black))
+                        .foregroundStyle(AuroraTheme.primaryText)
+                    Text(coachBrief?.message ?? "Tell PAC what changed: soreness, time, equipment, food, energy, or mood.")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AuroraTheme.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: 0)
+
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.caption.weight(.black))
+                        .foregroundStyle(AuroraTheme.primaryText)
+                        .frame(width: 32, height: 32)
+                        .background(AuroraTheme.alabaster.opacity(0.10), in: Circle())
+                }
+                .buttonStyle(.plain)
+            }
+
+            VStack(alignment: .leading, spacing: 10) {
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                    ForEach(TodayPACCommandPrompt.allCases) { prompt in
+                        promptButton(prompt)
+                    }
+                }
+
+                HStack(spacing: 10) {
+                    Text(coachBrief?.headline ?? "What is true right now?")
+                        .font(.subheadline.weight(.black))
+                        .foregroundStyle(AuroraTheme.primaryText)
+                        .lineLimit(2)
+
+                    Spacer(minLength: 0)
+
+                    Image(systemName: "arrow.up.right")
+                        .font(.caption.weight(.black))
+                        .foregroundStyle(AuroraTheme.onyx)
+                        .frame(width: 34, height: 34)
+                        .background(AuroraTheme.cyan, in: Circle())
+                }
+                .padding(12)
+                .background(AuroraTheme.alabaster.opacity(0.075), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+        }
+        .padding(14)
+        .background(AuroraTheme.obsidian.opacity(0.97), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(AuroraTheme.cyan.opacity(0.28), lineWidth: 1)
+        }
+        .shadow(color: Color.black.opacity(0.24), radius: 18, y: 10)
+        .transition(.asymmetric(
+            insertion: .opacity.combined(with: .scale(scale: 0.975, anchor: .center)),
+            removal: .opacity.combined(with: .scale(scale: 0.985, anchor: .center))
+        ))
+    }
+
+    private func promptButton(_ prompt: TodayPACCommandPrompt) -> some View {
+        Button {
+            onSelectPrompt(prompt)
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: prompt.symbolName)
+                    .font(.caption.weight(.black))
+                    .foregroundStyle(AuroraTheme.cyan)
+                    .frame(width: 24, height: 24)
+                    .background(AuroraTheme.cyan.opacity(0.12), in: Circle())
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(prompt.title)
+                        .font(.caption.weight(.black))
+                        .foregroundStyle(AuroraTheme.primaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.78)
+                    Text(prompt.subtitle)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(AuroraTheme.tertiaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.74)
+                }
+
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+            .background(AuroraTheme.alabaster.opacity(0.065), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(AuroraTheme.alabaster.opacity(0.10), lineWidth: 1)
+            }
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -347,10 +531,10 @@ private struct TodayQuickActionChips: View {
                             .foregroundStyle(AuroraTheme.secondaryText)
                             .padding(.horizontal, 12)
                             .frame(height: 36)
-                            .background(.white.opacity(0.08), in: Capsule())
+                            .background(AuroraTheme.alabaster.opacity(0.055), in: Capsule())
                             .overlay {
                                 Capsule()
-                                    .stroke(.white.opacity(0.10), lineWidth: 1)
+                                    .stroke(AuroraTheme.alabaster.opacity(0.09), lineWidth: 1)
                             }
                     }
                     .buttonStyle(.plain)
@@ -410,26 +594,15 @@ private struct TodayNextTrainingCard: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .background(.white.opacity(0.13), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(AuroraTheme.alabaster.opacity(0.07), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .stroke(.white.opacity(0.16), lineWidth: 1)
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .stroke(AuroraTheme.alabaster.opacity(0.10), lineWidth: 1)
             }
-            .shadow(color: .black.opacity(0.26), radius: 28, y: 16)
         }
         .buttonStyle(TodayTrainingCardButtonStyle())
-        .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .background {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [AuroraTheme.violet.opacity(0.32), AuroraTheme.cyan.opacity(0.12), .clear],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-        }
+        .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }
 

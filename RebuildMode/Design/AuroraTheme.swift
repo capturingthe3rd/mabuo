@@ -1,17 +1,30 @@
 import SwiftUI
 
 enum AuroraTheme {
-    static let backgroundBase = Color(red: 0.03, green: 0.03, blue: 0.07)
-    static let backgroundLift = Color(red: 0.09, green: 0.07, blue: 0.16)
-    static let primaryText = Color.white
-    static let secondaryText = Color.white.opacity(0.70)
-    static let tertiaryText = Color.white.opacity(0.52)
+    static let onyx = Color(red: 0.039, green: 0.039, blue: 0.039)
+    static let obsidian = Color(red: 0.075, green: 0.078, blue: 0.082)
+    static let graphite = Color(red: 0.16, green: 0.17, blue: 0.18)
+    static let blueSlate = Color(red: 0.325, green: 0.408, blue: 0.471)
+    static let chrome = Color(red: 0.76, green: 0.78, blue: 0.78)
+    static let alabaster = Color(red: 0.898, green: 0.894, blue: 0.886)
 
-    static let violet = Color(red: 0.57, green: 0.42, blue: 1.0)
-    static let cyan = Color(red: 0.25, green: 0.86, blue: 1.0)
-    static let magenta = Color(red: 1.0, green: 0.36, blue: 0.68)
-    static let gold = Color(red: 1.0, green: 0.78, blue: 0.32)
-    static let mint = Color(red: 0.34, green: 0.93, blue: 0.66)
+    static let backgroundBase = onyx
+    static let backgroundLift = Color(red: 0.11, green: 0.12, blue: 0.13)
+    static let primaryText = Color.white
+    static let secondaryText = alabaster.opacity(0.72)
+    static let tertiaryText = alabaster.opacity(0.50)
+
+    static let violet = Color(red: 0.58, green: 0.66, blue: 0.996)
+    static let cyan = Color(red: 0.0, green: 1.0, blue: 1.0)
+    static let magenta = Color(red: 1.0, green: 0.27, blue: 0.0)
+    static let gold = Color(red: 1.0, green: 0.843, blue: 0.0)
+    static let mint = Color(red: 0.85, green: 0.97, blue: 0.33)
+    static let burgundy = Color(red: 0.50, green: 0.0, blue: 0.125)
+    static let electricBlue = Color(red: 0.0, green: 0.0, blue: 1.0)
+
+    static let motionQuick = Animation.smooth(duration: 0.20, extraBounce: 0.0)
+    static let motionStandard = Animation.smooth(duration: 0.26, extraBounce: 0.0)
+    static let motionSettle = Animation.smooth(duration: 0.32, extraBounce: 0.01)
 
     static let trainingAccent = magenta
     static let engineAccent = cyan
@@ -22,7 +35,7 @@ enum AuroraTheme {
 
     static var dashboardBackground: some ShapeStyle {
         LinearGradient(
-            colors: [backgroundBase, backgroundLift, backgroundBase],
+            colors: [backgroundBase, backgroundLift, obsidian, backgroundBase],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
@@ -30,7 +43,7 @@ enum AuroraTheme {
 
     static var auroraWash: some ShapeStyle {
         RadialGradient(
-            colors: [violet.opacity(0.46), cyan.opacity(0.16), .clear],
+            colors: [blueSlate.opacity(0.34), chrome.opacity(0.09), .clear],
             center: .topLeading,
             startRadius: 20,
             endRadius: 520
@@ -56,12 +69,12 @@ struct AuroraGlassCard: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(16)
-            .background(.white.opacity(opacity), in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .background(AuroraTheme.alabaster.opacity(opacity), in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .stroke(.white.opacity(0.16), lineWidth: 1)
+                    .stroke(AuroraTheme.alabaster.opacity(0.14), lineWidth: 1)
             }
-            .shadow(color: .black.opacity(0.26), radius: 28, y: 16)
+            .shadow(color: .black.opacity(0.16), radius: 12, y: 6)
     }
 }
 
@@ -79,7 +92,7 @@ struct AuroraPageBackground: View {
             Rectangle()
                 .fill(AuroraTheme.auroraWash)
             RadialGradient(
-                colors: [AuroraTheme.magenta.opacity(0.22), .clear],
+                colors: [AuroraTheme.cyan.opacity(0.14), AuroraTheme.gold.opacity(0.05), .clear],
                 center: .bottomTrailing,
                 startRadius: 30,
                 endRadius: 520
@@ -118,7 +131,7 @@ struct AuroraPageHeader: View {
             }
 
             Text(title)
-                .font(.largeTitle.weight(.black))
+                .font(.title.weight(.black))
                 .foregroundStyle(AuroraTheme.primaryText)
                 .lineLimit(2)
                 .minimumScaleFactor(0.82)

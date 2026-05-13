@@ -20,10 +20,10 @@ struct StatProgressRow: View {
                 .tint(AuroraTheme.accent(for: stat))
         }
         .padding(13)
-        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(AuroraTheme.alabaster.opacity(0.055), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(.white.opacity(0.10), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .stroke(AuroraTheme.alabaster.opacity(0.09), lineWidth: 1)
         }
     }
 }

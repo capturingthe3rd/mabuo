@@ -31,10 +31,10 @@ struct PerformanceReportCardView: View {
                     .font(.caption.weight(.black))
                     .foregroundStyle(AuroraTheme.secondaryText)
                     .frame(width: 28, height: 28)
-                    .background(.white.opacity(0.07), in: Circle())
+                    .background(AuroraTheme.alabaster.opacity(0.055), in: Circle())
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .auroraGlassCard(cornerRadius: 22, opacity: 0.10)
+            .auroraGlassCard(cornerRadius: 8, opacity: 0.09)
         }
         .buttonStyle(.plain)
     }
@@ -112,7 +112,7 @@ struct PerformanceReportDetailSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .auroraGlassCard(cornerRadius: 20, opacity: 0.10)
+        .auroraGlassCard(cornerRadius: 8, opacity: 0.09)
     }
 }
 

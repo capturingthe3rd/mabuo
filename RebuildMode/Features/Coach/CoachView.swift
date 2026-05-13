@@ -20,36 +20,47 @@ struct CoachView: View {
             ZStack {
                 AuroraPageBackground()
 
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
-                        if let program, let workout {
-                            TrainingProgramPlannerView(
-                                summary: coachService.trainingProgramSummary(program: program, date: .now, workouts: [workout]),
-                                workout: workout,
-                                weekTiles: coachService.weekMap(program: program, date: .now, workouts: [workout], meals: []),
-                                reasoning: coachService.coachReasoning(for: workout, profile: activeProfile, adjustment: adjustment),
-                                profile: activeProfile,
-                                coachService: coachService,
-                                adjustmentNote: $adjustmentNote,
-                                onApplyAdjustment: saveAdjustment,
-                                onStartWorkout: {
-                                    withAnimation(coachModeAnimation) {
-                                        isShowingCockpit = true
+                ScrollViewReader { scrollProxy in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 18) {
+                            if let program, let workout {
+                                TrainingProgramPlannerView(
+                                    summary: coachService.trainingProgramSummary(program: program, date: .now, workouts: [workout]),
+                                    workout: workout,
+                                    weekTiles: coachService.weekMap(program: program, date: .now, workouts: [workout], meals: []),
+                                    reasoning: coachService.coachReasoning(for: workout, profile: activeProfile, adjustment: adjustment),
+                                    profile: activeProfile,
+                                    coachService: coachService,
+                                    adjustmentNote: $adjustmentNote,
+                                    onApplyAdjustment: saveAdjustment,
+                                    onStartWorkout: {
+                                        withAnimation(coachModeAnimation) {
+                                            isShowingCockpit = true
+                                        }
+                                    },
+                                    onAopEvent: onAopEvent,
+                                    onAopAnchorVisibilityChanged: onAopAnchorVisibilityChanged,
+                                    onExpandedSectionChanged: { scrollID in
+                                        guard let scrollID else { return }
+                                        Task { @MainActor in
+                                            try? await Task.sleep(for: .milliseconds(120))
+                                            withAnimation(.smooth(duration: 0.36, extraBounce: 0.02)) {
+                                                scrollProxy.scrollTo(scrollID, anchor: .top)
+                                            }
+                                        }
                                     }
-                                },
-                                onAopEvent: onAopEvent,
-                                onAopAnchorVisibilityChanged: onAopAnchorVisibilityChanged
-                            )
-                        } else {
-                            CoachBriefLoadingCard()
+                                )
+                            } else {
+                                CoachBriefLoadingCard()
+                            }
                         }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 8)
+                        .padding(.bottom, 34)
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
-                    .padding(.bottom, 34)
+                    .opacity(isShowingCockpit ? 0 : 1)
+                    .allowsHitTesting(!isShowingCockpit)
                 }
-                .opacity(isShowingCockpit ? 0 : 1)
-                .allowsHitTesting(!isShowingCockpit)
 
                 if isShowingCockpit, let workout {
                     TrainingCockpitView(
@@ -127,18 +138,13 @@ struct CoachAopOperatorCard: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
-            AopSpritePod(
-                pose: brief?.avatarPose ?? .strengthTraining,
-                label: "Coach",
-                size: 72,
-                onVisibilityChanged: onAopAnchorVisibilityChanged
-            )
+            PACOrbView(state: .online, size: 58)
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("Aop is tracking the floor")
+                Text("PAC is quietly present")
                     .font(.headline.weight(.bold))
                     .foregroundStyle(AuroraTheme.primaryText)
-                Text("Keep him near the edge: timer, set logging, and guardrails stay within reach while you train.")
+                Text("Session cues stay close: timing, set logging, and guardrails remain within reach while you train.")
                     .font(.caption)
                     .foregroundStyle(AuroraTheme.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
@@ -146,6 +152,12 @@ struct CoachAopOperatorCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .auroraGlassCard(cornerRadius: 24, opacity: 0.10)
+        .onAppear {
+            onAopAnchorVisibilityChanged(true)
+        }
+        .onDisappear {
+            onAopAnchorVisibilityChanged(false)
+        }
     }
 }
 

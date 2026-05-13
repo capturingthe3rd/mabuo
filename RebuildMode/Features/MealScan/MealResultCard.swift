@@ -1,20 +1,28 @@
 import SwiftUI
+import UIKit
 
 struct MealResultCard: View {
     let meal: MealScan
     var isCompact = false
     var onEdit: (() -> Void)?
+    var onPhotoTap: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(meal.title)
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(AuroraTheme.primaryText)
-                    Text("\(meal.mealSlot.displayName) · rank \(meal.rank) · \(meal.confidenceLabel)")
-                        .font(.subheadline)
-                        .foregroundStyle(AuroraTheme.secondaryText)
+                HStack(alignment: .top, spacing: 12) {
+                    photoThumb
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(meal.title)
+                            .font((isCompact ? Font.headline : Font.title3).weight(.semibold))
+                            .foregroundStyle(AuroraTheme.primaryText)
+                            .lineLimit(isCompact ? 2 : 3)
+                            .minimumScaleFactor(0.82)
+                        Text("\(meal.mealSlot.displayName) · rank \(meal.rank) · \(meal.confidenceLabel)")
+                            .font(isCompact ? .caption : .subheadline)
+                            .foregroundStyle(AuroraTheme.secondaryText)
+                    }
                 }
 
                 Spacer()
@@ -67,6 +75,38 @@ struct MealResultCard: View {
         .auroraGlassCard(cornerRadius: 24, opacity: 0.12)
     }
 
+    @ViewBuilder
+    private var photoThumb: some View {
+        if let photoData = meal.photoData, let uiImage = UIImage(data: photoData) {
+            Button {
+                onPhotoTap?()
+            } label: {
+                ZStack(alignment: .bottomTrailing) {
+                    Image(uiImage: uiImage)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: isCompact ? 58 : 66, height: isCompact ? 58 : 66)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+
+                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                        .font(.caption2.weight(.black))
+                        .foregroundStyle(.black)
+                        .frame(width: 20, height: 20)
+                        .background(AuroraTheme.cyan, in: Circle())
+                        .padding(5)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Preview \(meal.title) photo")
+        } else {
+            Image(systemName: "fork.knife")
+                .font(.headline.weight(.black))
+                .foregroundStyle(AuroraTheme.cyan)
+                .frame(width: isCompact ? 58 : 66, height: isCompact ? 58 : 66)
+                .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+    }
+
     private func macroPill(title: String, value: String) -> some View {
         VStack(spacing: 2) {
             Text(value)
@@ -89,6 +129,61 @@ struct MealResultCard: View {
             Text(text)
                 .font(.subheadline)
                 .foregroundStyle(AuroraTheme.primaryText)
+        }
+    }
+}
+
+struct MealPhotoPreviewPayload: Identifiable {
+    let id = UUID()
+    let title: String
+    let imageData: Data
+}
+
+struct MealPhotoPreviewSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let preview: MealPhotoPreviewPayload
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+
+            if let uiImage = UIImage(data: preview.imageData) {
+                Image(uiImage: uiImage)
+                    .resizable()
+                    .scaledToFit()
+                    .padding(.horizontal, 12)
+            }
+
+            VStack {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Meal Photo")
+                            .font(.caption.weight(.black))
+                            .foregroundStyle(AuroraTheme.cyan)
+                        Text(preview.title)
+                            .font(.headline.weight(.bold))
+                            .foregroundStyle(.white)
+                            .lineLimit(2)
+                    }
+
+                    Spacer()
+
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.headline.weight(.bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 40, height: 40)
+                            .background(.white.opacity(0.14), in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, 18)
+                .padding(.top, 18)
+
+                Spacer()
+            }
         }
     }
 }

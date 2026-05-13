@@ -227,7 +227,7 @@ struct AopOverlayState: Equatable {
                 event: event,
                 pose: .coach,
                 edge: .bottomTrailing,
-                bubble: "AI Aop open. Pick the next move.",
+                bubble: "PAC open. Pick the next move.",
                 priority: .normal,
                 now: now
             )
@@ -236,7 +236,7 @@ struct AopOverlayState: Equatable {
                 event: event,
                 pose: .celebrate,
                 edge: .bottomTrailing,
-                bubble: "\(name) unlocked. Aop upgraded.",
+                bubble: "\(name) unlocked. PAC upgraded.",
                 priority: .celebration,
                 now: now
             )

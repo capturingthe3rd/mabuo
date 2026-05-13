@@ -75,6 +75,9 @@
 		010000000000000000000043 /* TrainingPhaseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000045 /* TrainingPhaseView.swift */; };
 		010000000000000000000044 /* AopOverlayAnimation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000046 /* AopOverlayAnimation.swift */; };
 		010000000000000000000045 /* AopOverlayAnimationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000047 /* AopOverlayAnimationTests.swift */; };
+		010000000000000000000046 /* PACCommandPresenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000048 /* PACCommandPresenceTests.swift */; };
+		010000000000000000000047 /* PACCommandPresence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000049 /* PACCommandPresence.swift */; };
+		010000000000000000000048 /* PACOrbView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02000000000000000000004A /* PACOrbView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -158,6 +161,9 @@
 		020000000000000000000045 /* TrainingPhaseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainingPhaseView.swift; sourceTree = "<group>"; };
 		020000000000000000000046 /* AopOverlayAnimation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AopOverlayAnimation.swift; sourceTree = "<group>"; };
 		020000000000000000000047 /* AopOverlayAnimationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AopOverlayAnimationTests.swift; sourceTree = "<group>"; };
+		020000000000000000000048 /* PACCommandPresenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PACCommandPresenceTests.swift; sourceTree = "<group>"; };
+		020000000000000000000049 /* PACCommandPresence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PACCommandPresence.swift; sourceTree = "<group>"; };
+		02000000000000000000004A /* PACOrbView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PACOrbView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -211,6 +217,7 @@
 				02000000000000000000000E /* DailyQuest.swift */,
 				02000000000000000000000F /* Exercise.swift */,
 				020000000000000000000010 /* MealScan.swift */,
+				020000000000000000000049 /* PACCommandPresence.swift */,
 				020000000000000000000011 /* RebuildProfile.swift */,
 				020000000000000000000012 /* WorkoutSession.swift */,
 			);
@@ -240,6 +247,7 @@
 				060000000000000000000008 /* MealScan */,
 				060000000000000000000009 /* Avatar */,
 				06000000000000000000000E /* AopOverlay */,
+				06000000000000000000000F /* PAC */,
 				06000000000000000000000C /* Progress */,
 			);
 			path = Features;
@@ -314,6 +322,7 @@
 				020000000000000000000047 /* AopOverlayAnimationTests.swift */,
 				020000000000000000000035 /* MabuoV2DashboardServiceTests.swift */,
 				02000000000000000000003C /* TodayBootCoordinatorTests.swift */,
+				020000000000000000000048 /* PACCommandPresenceTests.swift */,
 			);
 			path = RebuildModeTests;
 			sourceTree = "<group>";
@@ -356,6 +365,14 @@
 				020000000000000000000030 /* AopOverlayView.swift */,
 			);
 			path = AopOverlay;
+			sourceTree = "<group>";
+		};
+		06000000000000000000000F /* PAC */ = {
+			isa = PBXGroup;
+			children = (
+				02000000000000000000004A /* PACOrbView.swift */,
+			);
+			path = PAC;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -404,7 +421,7 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 1540;
-				LastUpgradeCheck = 1540;
+				LastUpgradeCheck = 2640;
 				TargetAttributes = {
 					070000000000000000000001 = {
 						CreatedOnToolsVersion = 15.4;
@@ -421,7 +438,6 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
-				Base,
 			);
 			mainGroup = 060000000000000000000001;
 			productRefGroup = 06000000000000000000000B /* Products */;
@@ -514,6 +530,8 @@
 				010000000000000000000042 /* RebuildWeekMapView.swift in Sources */,
 				010000000000000000000043 /* TrainingPhaseView.swift in Sources */,
 				010000000000000000000044 /* AopOverlayAnimation.swift in Sources */,
+				010000000000000000000047 /* PACCommandPresence.swift in Sources */,
+				010000000000000000000048 /* PACOrbView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -531,6 +549,7 @@
 				010000000000000000000045 /* AopOverlayAnimationTests.swift in Sources */,
 				010000000000000000000033 /* MabuoV2DashboardServiceTests.swift in Sources */,
 				01000000000000000000003A /* TodayBootCoordinatorTests.swift in Sources */,
+				010000000000000000000046 /* PACCommandPresenceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -548,15 +567,19 @@
 		0C0000000000000000000001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = RebuildMode/RebuildMode.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = JNVBX67TTM;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Mabuo;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Mabuo uses the camera to capture meal photos for fuel logging.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Mabuo reads Apple Health activity, sleep, and recovery signals to personalize readiness and daily coaching.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Mabuo can save approved workout and body metrics to Apple Health in a later build.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -573,14 +596,18 @@
 		0C0000000000000000000002 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = RebuildMode/RebuildMode.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = JNVBX67TTM;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Mabuo;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Mabuo uses the camera to capture meal photos for fuel logging.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Mabuo reads Apple Health activity, sleep, and recovery signals to personalize readiness and daily coaching.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Mabuo can save approved workout and body metrics to Apple Health in a later build.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -644,6 +671,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
@@ -676,6 +704,7 @@
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -695,6 +724,7 @@
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
@@ -704,6 +734,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
@@ -736,6 +767,7 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -748,6 +780,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
 			};

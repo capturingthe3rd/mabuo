@@ -4,7 +4,7 @@ struct AopCoreChamberView: View {
     let profile: RebuildProfile
     var recentRewards: [String] = ["Workout proof logged", "Fuel XP banked", "Streak signal held"]
     var onAopAnchorVisibilityChanged: (Bool) -> Void = { _ in }
-    @State private var isShowingTrajectoryDetail = false
+    @State private var isShowingPetDetails = false
     @State private var chamberPath: [AopChamberRoute] = []
 
     private let service = MabuoV2DashboardService()
@@ -20,27 +20,21 @@ struct AopCoreChamberView: View {
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
-                        NavigationLink(value: AopChamberRoute.loadoutLab) {
-                            AopChamberHero(
-                                profile: profile,
-                                snapshot: snapshot,
-                                onAopAnchorVisibilityChanged: onAopAnchorVisibilityChanged
-                            )
-                        }
-                        .buttonStyle(.plain)
+                        AopPetHero(
+                            profile: profile,
+                            snapshot: snapshot,
+                            onAopAnchorVisibilityChanged: onAopAnchorVisibilityChanged
+                        )
 
-                        Button {
-                            isShowingTrajectoryDetail = true
-                        } label: {
-                            AopTrajectoryCard(profile: profile, rewards: snapshot.recentRewards, isCompact: true)
-                        }
-                        .buttonStyle(.plain)
+                        AopPetActionRow(
+                            onOpenLoadout: { chamberPath = [.loadoutLab] },
+                            onOpenVault: { chamberPath = [.unlockVault] },
+                            onOpenDetails: { isShowingPetDetails = true }
+                        )
 
-                        AopEvolutionPathView(steps: snapshot.evolutionPath)
+                        AopNextUnlockCard(profile: profile, unlock: snapshot.nextUnlock)
 
-                        AopStatNodeGrid(profile: profile)
-
-                        AopOperatorSkillStrip(skills: snapshot.operatorSkills)
+                        AopRecentProofCard(rewards: snapshot.recentRewards)
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 12)
@@ -64,8 +58,8 @@ struct AopCoreChamberView: View {
                     )
                 }
             }
-            .fullScreenCover(isPresented: $isShowingTrajectoryDetail) {
-                AopTrajectoryDetailView(profile: profile, rewards: snapshot.recentRewards)
+            .sheet(isPresented: $isShowingPetDetails) {
+                AopPetDetailsSheet(profile: profile, snapshot: snapshot)
             }
         }
     }
@@ -76,7 +70,7 @@ private enum AopChamberRoute: Hashable {
     case unlockVault
 }
 
-private struct AopChamberHero: View {
+private struct AopPetHero: View {
     let profile: RebuildProfile
     let snapshot: AopGrowthSnapshot
     let onAopAnchorVisibilityChanged: (Bool) -> Void
@@ -85,13 +79,13 @@ private struct AopChamberHero: View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .top, spacing: 14) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Aop Core Chamber")
+                    Text("Aop")
                         .font(.system(size: 34, weight: .black, design: .rounded))
                         .foregroundStyle(AuroraTheme.primaryText)
                         .lineLimit(2)
                         .minimumScaleFactor(0.82)
 
-                    Text("The same Aop moving through Mabuo upgrades from Paolo's real proof.")
+                    Text("Your progress pet is growing from the proof you keep showing.")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AuroraTheme.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -106,13 +100,6 @@ private struct AopChamberHero: View {
                     .frame(height: 30)
                     .background(.white.opacity(0.10), in: Capsule())
             }
-
-            Label("Tap chamber to open Loadout Lab", systemImage: "slider.horizontal.3")
-                .font(.caption.weight(.black))
-                .foregroundStyle(AuroraTheme.cyan)
-                .padding(.horizontal, 10)
-                .frame(height: 30)
-                .background(AuroraTheme.cyan.opacity(0.12), in: Capsule())
 
             HStack(alignment: .center, spacing: 16) {
                 AopSpritePod(
@@ -133,20 +120,10 @@ private struct AopChamberHero: View {
                         .font(.headline.weight(.heavy))
                         .foregroundStyle(AuroraTheme.cyan)
 
-                    if let nextUnlock = snapshot.nextUnlock {
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text("Next unlock")
-                                .font(.caption2.weight(.black))
-                                .textCase(.uppercase)
-                                .foregroundStyle(AuroraTheme.tertiaryText)
-                            Text(nextUnlock.name)
-                                .font(.subheadline.weight(.black))
-                                .foregroundStyle(AuroraTheme.primaryText)
-                            Text("\(profile.xp(for: nextUnlock.requiredStat))/\(nextUnlock.requiredXP) \(nextUnlock.requiredStat.rawValue) XP")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(AuroraTheme.secondaryText)
-                        }
-                    }
+                    Text(moodLine)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AuroraTheme.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
@@ -164,6 +141,123 @@ private struct AopChamberHero: View {
                     )
                 )
         }
+    }
+
+    private var moodLine: String {
+        if let reward = snapshot.recentRewards.first {
+            return "Aop is still glowing from: \(reward)."
+        }
+
+        if snapshot.rebuiltPercent >= 70 {
+            return "Aop looks steady, proud, and ready for the next proof."
+        }
+
+        return "Aop is awake and waiting for the next small win."
+    }
+}
+
+private struct AopPetActionRow: View {
+    let onOpenLoadout: () -> Void
+    let onOpenVault: () -> Void
+    let onOpenDetails: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            actionButton(title: "Loadout", symbol: "slider.horizontal.3", accent: AuroraTheme.cyan, action: onOpenLoadout)
+            actionButton(title: "Vault", symbol: "shippingbox.and.arrow.backward.fill", accent: AuroraTheme.gold, action: onOpenVault)
+            actionButton(title: "Details", symbol: "list.bullet.rectangle.portrait.fill", accent: AuroraTheme.violet, action: onOpenDetails)
+        }
+    }
+
+    private func actionButton(title: String, symbol: String, accent: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 7) {
+                Image(systemName: symbol)
+                    .font(.headline.weight(.black))
+                Text(title)
+                    .font(.caption.weight(.black))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.78)
+            }
+            .foregroundStyle(AuroraTheme.primaryText)
+            .frame(maxWidth: .infinity)
+            .frame(height: 70)
+            .background(accent.opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .stroke(accent.opacity(0.24), lineWidth: 1)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private struct AopNextUnlockCard: View {
+    let profile: RebuildProfile
+    let unlock: AvatarUnlock?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Next unlock", systemImage: "sparkles")
+                .font(.headline.weight(.black))
+                .foregroundStyle(AuroraTheme.primaryText)
+
+            if let unlock {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(unlock.name)
+                        .font(.title3.weight(.black))
+                        .foregroundStyle(AuroraTheme.primaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Text(unlock.description)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AuroraTheme.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    let currentXP = min(profile.xp(for: unlock.requiredStat), unlock.requiredXP)
+                    Text("\(currentXP)/\(unlock.requiredXP) \(unlock.requiredStat.rawValue) XP")
+                        .font(.caption.weight(.black))
+                        .foregroundStyle(AuroraTheme.cyan)
+
+                    SwiftUI.ProgressView(value: Double(currentXP), total: Double(unlock.requiredXP))
+                        .tint(AuroraTheme.cyan)
+                }
+            } else {
+                Text("Aop has every listed unlock online. Keep feeding the streak so the next arc has something real to honor.")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AuroraTheme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .auroraGlassCard(cornerRadius: 8, opacity: 0.10)
+    }
+}
+
+private struct AopRecentProofCard: View {
+    let rewards: [String]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Recent proof", systemImage: "checkmark.seal.fill")
+                .font(.headline.weight(.black))
+                .foregroundStyle(AuroraTheme.primaryText)
+
+            ForEach(rewards.prefix(3), id: \.self) { reward in
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "heart.fill")
+                        .font(.caption.weight(.black))
+                        .foregroundStyle(AuroraTheme.mint)
+                        .frame(width: 22, height: 22)
+                        .background(AuroraTheme.mint.opacity(0.12), in: Circle())
+
+                    Text(reward)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AuroraTheme.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .auroraGlassCard(cornerRadius: 8, opacity: 0.10)
     }
 }
 
@@ -277,10 +371,10 @@ private struct AopTrajectoryCard: View {
     }
 }
 
-private struct AopTrajectoryDetailView: View {
+private struct AopPetDetailsSheet: View {
     @Environment(\.dismiss) private var dismiss
     let profile: RebuildProfile
-    let rewards: [String]
+    let snapshot: AopGrowthSnapshot
 
     var body: some View {
         NavigationStack {
@@ -290,13 +384,19 @@ private struct AopTrajectoryDetailView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         AuroraPageHeader(
-                            eyebrow: "Aop Signal",
-                            title: "Growth Trajectory",
-                            subtitle: "A fuller read on how today’s proof is compounding into Aop’s upgrades.",
-                            symbolName: "chart.xyaxis.line"
+                            eyebrow: "Progress Pet",
+                            title: "Aop Details",
+                            subtitle: "The deeper unlocks, skills, stats, and evolution path live here when you want to check them.",
+                            symbolName: "pawprint.fill"
                         )
 
-                        AopTrajectoryCard(profile: profile, rewards: rewards, isCompact: false)
+                        AopTrajectoryCard(profile: profile, rewards: snapshot.recentRewards, isCompact: false)
+
+                        AopEvolutionPathView(steps: snapshot.evolutionPath)
+
+                        AopStatNodeGrid(profile: profile)
+
+                        AopOperatorSkillStrip(skills: snapshot.operatorSkills)
 
                         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                             trajectoryMetric(title: "Rebuilt", value: "\(profile.bodyRebuiltPercent)%", symbol: "figure.run")
@@ -305,14 +405,14 @@ private struct AopTrajectoryDetailView: View {
                             trajectoryMetric(title: "Fuel", value: "\(profile.fuelXP) XP", symbol: AthleteStat.fuel.symbolName)
                         }
 
-                        AopTrajectoryReport(profile: profile, rewards: rewards)
+                        AopTrajectoryReport(profile: profile, rewards: snapshot.recentRewards)
 
                         VStack(alignment: .leading, spacing: 10) {
                             Text("Recent Proof")
                                 .font(.headline.weight(.black))
                                 .foregroundStyle(AuroraTheme.primaryText)
 
-                            ForEach(rewards, id: \.self) { reward in
+                            ForEach(snapshot.recentRewards, id: \.self) { reward in
                                 Label(reward, systemImage: "checkmark.seal.fill")
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(AuroraTheme.secondaryText)
@@ -327,6 +427,7 @@ private struct AopTrajectoryDetailView: View {
                     .padding(.bottom, 24)
                 }
             }
+            .presentationDetents([.large])
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {

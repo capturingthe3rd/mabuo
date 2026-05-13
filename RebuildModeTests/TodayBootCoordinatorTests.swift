@@ -61,12 +61,19 @@ final class TodayCommandIntentTests: XCTestCase {
         XCTAssertTrue(response.rewardText.contains("preview"))
     }
 
-    func testCoachCommandOpensCoachSheetWithReadyCopy() {
+    func testCoachCommandStaysInlineWithReadyCopy() {
         let response = TodayCommandIntent.quickAction(.coachCommand).response
 
-        XCTAssertEqual(response.route, .sheet(.coachCommand))
+        XCTAssertEqual(response.route, .tab(.today))
         XCTAssertEqual(response.aopEvent, .coachCommandOpened)
-        XCTAssertTrue(response.rewardText.contains("Coach command ready"))
+        XCTAssertTrue(response.rewardText.contains("PAC ready"))
+    }
+
+    func testInlinePACCommandPaletteOffersContextualPrompts() {
+        let prompts = TodayPACCommandPrompt.allCases
+
+        XCTAssertEqual(prompts.map(\.title), ["Adjust training", "Quick fuel", "Recovery reset", "Smallest proof"])
+        XCTAssertTrue(prompts.allSatisfy { $0.intent.response.route != .sheet(.coachCommand) })
     }
 
     func testDockActivityAndHealthModesHaveActionableRoutes() {

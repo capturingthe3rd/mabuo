@@ -77,6 +77,122 @@ final class MealScan {
     }
 }
 
+@Model
+final class FoodMemory {
+    var id: UUID
+    var createdAt: Date
+    var updatedAt: Date
+    var lastUsedAt: Date
+    var title: String
+    var normalizedTitle: String
+    var calories: Int
+    var protein: Int
+    var carbs: Int
+    var fat: Int
+    var confidence: Double
+    var providerRawValue: String
+    var providerModel: String
+    var correctedCount: Int
+    var detectedFoodsData: Data
+    var assumptionsData: Data
+    var imageSignature: String
+
+    init(
+        id: UUID = UUID(),
+        createdAt: Date = .now,
+        updatedAt: Date = .now,
+        lastUsedAt: Date = .now,
+        title: String,
+        calories: Int,
+        protein: Int,
+        carbs: Int,
+        fat: Int,
+        confidence: Double,
+        provider: MealEstimateSource,
+        providerModel: String,
+        correctedCount: Int = 0,
+        detectedFoods: [String] = [],
+        assumptions: [String] = [],
+        imageSignature: String = ""
+    ) {
+        self.id = id
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+        self.lastUsedAt = lastUsedAt
+        self.title = title
+        self.normalizedTitle = FoodMemory.normalized(title)
+        self.calories = calories
+        self.protein = protein
+        self.carbs = carbs
+        self.fat = fat
+        self.confidence = min(1, max(0, confidence))
+        self.providerRawValue = provider.rawValue
+        self.providerModel = providerModel
+        self.correctedCount = max(0, correctedCount)
+        self.detectedFoodsData = (try? JSONEncoder().encode(detectedFoods.map(FoodMemory.normalized))) ?? Data()
+        self.assumptionsData = (try? JSONEncoder().encode(assumptions)) ?? Data()
+        self.imageSignature = imageSignature
+    }
+
+    var detectedFoods: [String] {
+        get { (try? JSONDecoder().decode([String].self, from: detectedFoodsData)) ?? [] }
+        set { detectedFoodsData = (try? JSONEncoder().encode(newValue.map(FoodMemory.normalized))) ?? Data() }
+    }
+
+    var assumptions: [String] {
+        get { (try? JSONDecoder().decode([String].self, from: assumptionsData)) ?? [] }
+        set { assumptionsData = (try? JSONEncoder().encode(newValue)) ?? Data() }
+    }
+
+    var provider: MealEstimateSource {
+        get { MealEstimateSource(rawValue: providerRawValue) ?? .localFallback }
+        set { providerRawValue = newValue.rawValue }
+    }
+
+    func visualEstimate() -> MealVisualEstimate {
+        MealVisualEstimate(
+            title: title,
+            calories: calories,
+            protein: protein,
+            carbs: carbs,
+            fat: fat,
+            confidence: confidence,
+            detectedFoods: detectedFoods,
+            assumptions: assumptions.isEmpty ? ["Matched from your saved Food Memory. Adjust portion if this plate is larger or smaller."] : assumptions,
+            provider: .foodMemory,
+            providerModel: providerModel.isEmpty ? "on-device-memory" : providerModel
+        )
+    }
+
+    func update(from meal: MealScan, detectedFoods: [String], assumptions: [String], provider: MealEstimateSource, providerModel: String, imageSignature: String) {
+        title = meal.title
+        normalizedTitle = FoodMemory.normalized(meal.title)
+        calories = meal.calories
+        protein = meal.protein
+        carbs = meal.carbs
+        fat = meal.fat
+        confidence = meal.isManuallyEdited ? 0.95 : max(confidence, 0.78)
+        self.provider = provider
+        self.providerModel = providerModel
+        correctedCount += meal.isManuallyEdited ? 1 : 0
+        self.detectedFoods = detectedFoods
+        self.assumptions = assumptions
+        if imageSignature.isEmpty == false {
+            self.imageSignature = imageSignature
+        }
+        updatedAt = .now
+        lastUsedAt = .now
+    }
+
+    static func normalized(_ value: String) -> String {
+        value
+            .lowercased()
+            .components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { $0.isEmpty == false }
+            .joined(separator: " ")
+    }
+}
+
 enum MealSlot: String, CaseIterable, Codable, Identifiable {
     case breakfast
     case lunch

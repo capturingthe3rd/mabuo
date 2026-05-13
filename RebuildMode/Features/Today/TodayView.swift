@@ -12,6 +12,7 @@ struct TodayView: View {
     @State private var coachBrief: CoachBrief?
     @State private var nextWorkout: WorkoutSession?
     @State private var nutritionSummary: DailyNutritionSummary?
+    @State private var healthSnapshot: HealthDailySnapshot?
     @State private var latestReward: String?
     @State private var bootCoordinator = TodayBootCoordinator()
     @State private var isHeroBooting = false
@@ -21,6 +22,7 @@ struct TodayView: View {
     private let coachService = CoachService()
     private let nutritionService = NutritionSummaryService()
     private let dashboardService = MabuoV2DashboardService()
+    private let healthProvider = SystemHealthSnapshotProvider()
 
     var body: some View {
         NavigationStack {
@@ -30,14 +32,21 @@ struct TodayView: View {
                 coachBrief: coachBrief,
                 nextWorkout: nextWorkout,
                 nutritionSummary: nutritionSummary,
+                healthSnapshot: healthSnapshot,
                 latestReward: latestReward,
                 dockSummary: dockSummary,
+                pacCue: PACCommandCue.today(
+                    readinessScore: healthSnapshot?.readinessScore,
+                    nextWorkoutTitle: nextWorkout?.title.replacingOccurrences(of: "Rebuild", with: "Mabuo"),
+                    mealCount: nutritionSummary?.mealCount ?? meals.count,
+                    rank: profile?.rank ?? "D"
+                ),
                 isHeroBooting: isHeroBooting,
                 onQuickAction: handleQuickAction,
                 onCommandIntent: handleCommandIntent,
                 onTopAction: { onRoute(.sheet($0)) },
                 onHeroBootComplete: handleHeroBootComplete,
-                onCompleteQuest: completeQuest
+                onToggleQuest: toggleQuest
             )
             .toolbar(.hidden, for: .navigationBar)
             .onAppear {
@@ -45,6 +54,7 @@ struct TodayView: View {
                 profile = PersistenceController.fetchOrCreateProfile(in: modelContext)
                 nextWorkout = PersistenceController.fetchOrCreateTodayWorkout(in: modelContext)
                 nutritionSummary = nutritionService.summary(for: meals, target: .defaultRecomp)
+                refreshHealthSnapshot()
                 bootCoordinator.hasBootedThisSession = hasBootedTodaySession
                 isHeroBooting = bootCoordinator.shouldBootOnAppear(now: .now)
                 hasBootedTodaySession = bootCoordinator.hasBootedThisSession
@@ -68,13 +78,18 @@ struct TodayView: View {
         }
     }
 
-    private func completeQuest(_ quest: DailyQuest) {
-        guard let profile, !quest.isCompleted else { return }
+    private func toggleQuest(_ quest: DailyQuest) {
+        guard let profile else { return }
 
         withAnimation(.snappy) {
-            rewardEngine.completeQuest(quest, for: profile)
-            latestReward = "+\(quest.xpReward) \(quest.stat.rawValue) XP"
-            onAopEvent(.questCompleted(stat: quest.stat, xp: quest.xpReward))
+            if quest.isCompleted {
+                rewardEngine.undoQuest(quest, for: profile)
+                latestReward = "Proof unchecked"
+            } else {
+                rewardEngine.completeQuest(quest, for: profile)
+                latestReward = "+\(quest.xpReward) \(quest.stat.rawValue) XP"
+                onAopEvent(.questCompleted(stat: quest.stat, xp: quest.xpReward))
+            }
         }
 
         try? modelContext.save()
@@ -93,7 +108,7 @@ struct TodayView: View {
         return dashboardService.chooseTodayDockMode(
             unfinishedQuestCount: unfinishedCount,
             recoveryGuardrailActive: false,
-            recoveryReadinessScore: 72,
+            recoveryReadinessScore: healthSnapshot?.readinessScore ?? 72,
             latestRewardText: latestReward,
             completedWorkoutCount: completedWorkouts,
             loggedMealCount: nutritionSummary?.mealCount ?? meals.count,
@@ -107,6 +122,15 @@ struct TodayView: View {
         hasBootedTodaySession = true
         withAnimation(.smooth(duration: 0.32)) {
             isHeroBooting = false
+        }
+    }
+
+    private func refreshHealthSnapshot() {
+        Task {
+            let snapshot = (try? await healthProvider.dailySnapshot(for: .now)) ?? HealthDailySnapshot(date: .now)
+            await MainActor.run {
+                healthSnapshot = snapshot
+            }
         }
     }
 

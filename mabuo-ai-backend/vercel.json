@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "api/meal-estimate.ts": {
+      "maxDuration": 30
+    }
+  }
+}

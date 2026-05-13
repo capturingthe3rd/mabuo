@@ -68,12 +68,12 @@ final class RebuildProfile {
 
     func addXP(_ amount: Int, to stat: AthleteStat) {
         switch stat {
-        case .strength: strengthXP += amount
-        case .engine: engineXP += amount
-        case .fuel: fuelXP += amount
-        case .recovery: recoveryXP += amount
-        case .discipline: disciplineXP += amount
-        case .craft: craftXP += amount
+        case .strength: strengthXP = max(0, strengthXP + amount)
+        case .engine: engineXP = max(0, engineXP + amount)
+        case .fuel: fuelXP = max(0, fuelXP + amount)
+        case .recovery: recoveryXP = max(0, recoveryXP + amount)
+        case .discipline: disciplineXP = max(0, disciplineXP + amount)
+        case .craft: craftXP = max(0, craftXP + amount)
         }
     }
 

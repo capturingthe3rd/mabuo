@@ -1,6 +1,7 @@
 import PhotosUI
 import SwiftUI
 import SwiftData
+import UIKit
 
 struct MealScanView: View {
     @Environment(\.modelContext) private var modelContext
@@ -14,7 +15,9 @@ struct MealScanView: View {
     @State private var selectedSlot: MealSlot = .snack
     @State private var analysisEntryMode: MealAnalysisEntryMode = .photoUpload
     @State private var isShowingScanChoices = false
+    @State private var isShowingCamera = false
     @State private var isShowingFuelAnalysis = false
+    @State private var previewingPhoto: MealPhotoPreviewPayload?
     var onAopEvent: (AopOverlayEvent) -> Void = { _ in }
     var onAopAnchorVisibilityChanged: (Bool) -> Void = { _ in }
     var onFocusedModeChanged: (Bool) -> Void = { _ in }
@@ -42,13 +45,18 @@ struct MealScanView: View {
                             onEditMeal: { editingMeal = $0 }
                         )
 
-                        if let result {
-                            MealResultCard(meal: result, onEdit: { editingMeal = result })
+                        if todaysHistory.isEmpty == false {
+                            TodayMealHistoryCarousel(
+                                meals: todaysHistory,
+                                latestMealID: result?.id,
+                                onEditMeal: { editingMeal = $0 },
+                                onPreviewPhoto: previewPhoto
+                            )
                         }
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
-                    .padding(.bottom, 34)
+                    .padding(.bottom, 96)
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
@@ -67,10 +75,23 @@ struct MealScanView: View {
         .sheet(isPresented: $isShowingScanChoices) {
             ScanMealChoiceSheet(
                 selectedItem: $selectedItem,
-                onTakePhoto: openCameraPlaceholderAnalysis
+                canUseCamera: UIImagePickerController.isSourceTypeAvailable(.camera),
+                onTakePhoto: openCameraCapture
             )
             .presentationDetents([.height(260)])
             .presentationDragIndicator(.visible)
+        }
+        .fullScreenCover(isPresented: $isShowingCamera) {
+            CameraCaptureView { image in
+                selectedImageData = image.jpegData(compressionQuality: 0.86)
+                analysisEntryMode = .photoUpload
+                isShowingCamera = false
+                isShowingFuelAnalysis = true
+                onAopEvent(.mealPhotoSelected)
+            } onCancel: {
+                isShowingCamera = false
+            }
+            .ignoresSafeArea()
         }
         .fullScreenCover(isPresented: $isShowingFuelAnalysis) {
             FuelAnalysisSheet(
@@ -89,6 +110,9 @@ struct MealScanView: View {
                     onAopEvent(.mealPhotoAnalyzing)
                 }
             )
+        }
+        .fullScreenCover(item: $previewingPhoto) { preview in
+            MealPhotoPreviewSheet(preview: preview)
         }
         .onChange(of: isShowingFuelAnalysis) { _, isPresented in
             onFocusedModeChanged(isPresented)
@@ -113,13 +137,17 @@ struct MealScanView: View {
         isShowingScanChoices = true
     }
 
-    private func openCameraPlaceholderAnalysis() {
+    private func openCameraCapture() {
         selectedItem = nil
         selectedImageData = nil
-        analysisEntryMode = .cameraPlaceholder
         isShowingScanChoices = false
-        onAopEvent(.mealPhotoAnalyzing)
-        isShowingFuelAnalysis = true
+        if UIImagePickerController.isSourceTypeAvailable(.camera) {
+            isShowingCamera = true
+        } else {
+            analysisEntryMode = .cameraPlaceholder
+            onAopEvent(.mealPhotoAnalyzing)
+            isShowingFuelAnalysis = true
+        }
     }
 
     private func saveFuelLog(_ scan: MealScan) {
@@ -141,6 +169,30 @@ struct MealScanView: View {
     private var fuelSummary: FuelDaySummary {
         service.fuelSummary(for: meals, target: .defaultRecomp)
     }
+
+    private var todaysHistory: [MealScan] {
+        var seenIDs = Set<UUID>()
+        var history = meals
+            .filter { Calendar.current.isDateInToday($0.createdAt) }
+            .sorted { $0.createdAt > $1.createdAt }
+
+        if let result, Calendar.current.isDateInToday(result.createdAt) {
+            history.insert(result, at: 0)
+        }
+
+        return history.filter { meal in
+            if seenIDs.contains(meal.id) {
+                return false
+            }
+            seenIDs.insert(meal.id)
+            return true
+        }
+    }
+
+    private func previewPhoto(for meal: MealScan) {
+        guard let photoData = meal.photoData else { return }
+        previewingPhoto = MealPhotoPreviewPayload(title: meal.title, imageData: photoData)
+    }
 }
 
 enum MealAnalysisEntryMode {
@@ -150,6 +202,7 @@ enum MealAnalysisEntryMode {
 
 private struct ScanMealChoiceSheet: View {
     @Binding var selectedItem: PhotosPickerItem?
+    let canUseCamera: Bool
     var onTakePhoto: () -> Void
 
     var body: some View {
@@ -167,7 +220,10 @@ private struct ScanMealChoiceSheet: View {
 
                 VStack(spacing: 10) {
                     Button(action: onTakePhoto) {
-                        choiceLabel(title: "Take Photo", symbolName: "camera.fill")
+                        choiceLabel(
+                            title: canUseCamera ? "Take Photo" : "Use Quick Estimate",
+                            symbolName: canUseCamera ? "camera.fill" : "camera.metering.unknown"
+                        )
                     }
                     .buttonStyle(.plain)
 
@@ -195,42 +251,109 @@ private struct ScanMealChoiceSheet: View {
     }
 }
 
-private struct DailyMacroProgressCard: View {
-    let summary: DailyNutritionSummary
+private struct CameraCaptureView: UIViewControllerRepresentable {
+    var onCapture: (UIImage) -> Void
+    var onCancel: () -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onCapture: onCapture, onCancel: onCancel)
+    }
+
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.sourceType = .camera
+        picker.cameraCaptureMode = .photo
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) {}
+
+    final class Coordinator: NSObject, UINavigationControllerDelegate, UIImagePickerControllerDelegate {
+        let onCapture: (UIImage) -> Void
+        let onCancel: () -> Void
+
+        init(onCapture: @escaping (UIImage) -> Void, onCancel: @escaping () -> Void) {
+            self.onCapture = onCapture
+            self.onCancel = onCancel
+        }
+
+        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+            if let image = info[.originalImage] as? UIImage {
+                onCapture(image)
+            } else {
+                onCancel()
+            }
+        }
+
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
+            onCancel()
+        }
+    }
+}
+
+private struct TodayMealHistoryCarousel: View {
+    let meals: [MealScan]
+    let latestMealID: UUID?
+    var onEditMeal: (MealScan) -> Void
+    var onPreviewPhoto: (MealScan) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Label("Today fuel", systemImage: "chart.pie.fill")
-                    .font(.headline)
-                    .foregroundStyle(AuroraTheme.primaryText)
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Today's Food")
+                        .font(.headline.weight(.black))
+                        .foregroundStyle(AuroraTheme.primaryText)
+                    Text("\(meals.count) logged · swipe history")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AuroraTheme.secondaryText)
+                }
+
                 Spacer()
-                Text(summary.mealText)
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(AuroraTheme.secondaryText)
+
+                Image(systemName: "arrow.left.and.right")
+                    .font(.caption.weight(.black))
+                    .foregroundStyle(AuroraTheme.cyan)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+                    .background(AuroraTheme.cyan.opacity(0.12), in: Capsule())
             }
 
-            progressRow(title: "Protein", value: summary.proteinText, progress: summary.proteinProgress, tint: AuroraTheme.mint)
-            progressRow(title: "Calories", value: "\(summary.calories)", progress: summary.calorieProgress, tint: AuroraTheme.gold)
-            progressRow(title: "Carbs", value: "\(summary.carbs)g", progress: summary.carbsProgress, tint: AuroraTheme.cyan)
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 12) {
+                    ForEach(meals, id: \.id) { meal in
+                        MealResultCard(
+                            meal: meal,
+                            isCompact: true,
+                            onEdit: { onEditMeal(meal) },
+                            onPhotoTap: { onPreviewPhoto(meal) }
+                        )
+                        .frame(width: cardWidth)
+                        .overlay(alignment: .topTrailing) {
+                            if meal.id == latestMealID {
+                                Text("Latest")
+                                    .font(.caption2.weight(.black))
+                                    .foregroundStyle(.black)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 5)
+                                    .background(AuroraTheme.gold, in: Capsule())
+                                    .padding(10)
+                            }
+                        }
+                    }
+                }
+                .scrollTargetLayout()
+                .padding(.trailing, 16)
+            }
+            .scrollIndicators(.hidden)
+            .scrollTargetBehavior(.viewAligned)
         }
-        .auroraGlassCard(cornerRadius: 24, opacity: 0.10)
+        .padding(.vertical, 4)
     }
 
-    private func progressRow(title: String, value: String, progress: Double, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack {
-                Text(title)
-                    .font(.caption.weight(.bold))
-                Spacer()
-                Text(value)
-                    .font(.caption.weight(.bold))
-            }
-            .foregroundStyle(AuroraTheme.secondaryText)
-
-            SwiftUI.ProgressView(value: progress)
-                .tint(tint)
-        }
+    private var cardWidth: CGFloat {
+        max(300, UIScreen.main.bounds.width - 52)
     }
 }
 

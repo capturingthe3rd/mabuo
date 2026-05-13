@@ -1,9 +1,9 @@
 import Foundation
 
 enum TodayActivityDockMode: String, CaseIterable, Identifiable, Codable {
-    case quests = "Quests"
-    case activity = "Activity"
     case health = "Health"
+    case activity = "Activity"
+    case quests = "Quests"
 
     var id: String { rawValue }
 }
@@ -62,6 +62,47 @@ struct ComebackSignalSummary: Equatable {
         if rebuildScore >= 70 { return "Breakthrough Mode" }
         if rebuildScore >= 40 { return "Builder Mode" }
         return "Comeback Mode"
+    }
+
+    var proofRippleCount: Int {
+        proofDays.reduce(0) { $0 + $1.completedLanes.count }
+    }
+
+    var proofRippleText: String {
+        let ripple = proofRippleCount == 1 ? "proof ripple" : "proof ripples"
+        return "\(proofRippleCount) \(ripple) across the seven-day board."
+    }
+
+    var todayCorrectionTitle: String {
+        "Fix \(weakestLane.rawValue)"
+    }
+
+    var momentumLabel: String {
+        let recentProofDays = proofDays.suffix(3).filter { $0.completedLanes.isEmpty == false }.count
+        if recentProofDays >= 3 { return "Momentum building" }
+        if recentProofDays == 2 { return "Momentum holding" }
+        if recentProofDays == 1 { return "Momentum needs a spark" }
+        return "Momentum reset"
+    }
+
+    var bestProofText: String {
+        let count = laneSummaries.first(where: { $0.stat == strongestLane })?.completedDays ?? 0
+        return "\(strongestLane.rawValue) proof leads the week at \(count)/7."
+    }
+
+    var nextMilestoneText: String {
+        let nextTarget: Int
+        switch rebuildScore {
+        case ..<40:
+            nextTarget = 40
+        case ..<70:
+            nextTarget = 70
+        case ..<100:
+            nextTarget = 100
+        default:
+            return "Max signal reached. Maintain the standard."
+        }
+        return "\(nextTarget - rebuildScore)% until the next rebuild tier."
     }
 }
 
@@ -142,15 +183,6 @@ struct MabuoV2DashboardService {
             || xpGainedToday > 0
             || newUnlockIDs.isEmpty == false
 
-        if unfinishedQuestCount > 0 && hasActivitySignal == false {
-            return TodayActivityDockSummary(
-                mode: .quests,
-                reason: "Daily proof is still open.",
-                activitySignal: "\(unfinishedQuestCount) proofs remaining",
-                unfinishedQuestCount: unfinishedQuestCount
-            )
-        }
-
         if hasActivitySignal {
             let signal = latestRewardText ?? activitySignalText(
                 completedWorkoutCount: completedWorkoutCount,
@@ -167,9 +199,9 @@ struct MabuoV2DashboardService {
         }
 
         return TodayActivityDockSummary(
-            mode: .quests,
-            reason: "Start with the smallest proof.",
-            activitySignal: "No reward event yet",
+            mode: .health,
+            reason: unfinishedQuestCount > 0 ? "Health stays first; proof can wait behind readiness." : "Start from readiness, then decide the next move.",
+            activitySignal: unfinishedQuestCount > 0 ? "\(unfinishedQuestCount) proofs waiting" : "No reward event yet",
             unfinishedQuestCount: unfinishedQuestCount
         )
     }

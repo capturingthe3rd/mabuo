@@ -1,14 +1,224 @@
 import Foundation
 
+enum MealEstimateSource: String, Codable, CaseIterable, Identifiable {
+    case localFallback
+    case foodMemory
+    case anthropic
+    case openAI
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .localFallback: "Local estimate"
+        case .foodMemory: "Remembered meal"
+        case .anthropic: "Anthropic cloud"
+        case .openAI: "OpenAI cloud"
+        }
+    }
+}
+
+enum MealAIProviderPreference: String, Codable, CaseIterable, Identifiable {
+    case auto
+    case local
+    case anthropic
+    case openAI
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .auto: "Auto"
+        case .local: "Local/Gemma"
+        case .anthropic: "Anthropic"
+        case .openAI: "OpenAI"
+        }
+    }
+
+    var backendValue: String {
+        switch self {
+        case .auto: "auto"
+        case .local: "local"
+        case .anthropic: "anthropic"
+        case .openAI: "openAI"
+        }
+    }
+
+    var cloudOrder: [MealEstimateSource] {
+        switch self {
+        case .auto:
+            return [.anthropic, .openAI]
+        case .anthropic:
+            return [.anthropic]
+        case .openAI:
+            return [.openAI]
+        case .local:
+            return []
+        }
+    }
+
+    var allowsCloud: Bool {
+        self != .local
+    }
+}
+
+struct MealVisualEstimate: Equatable, Sendable {
+    var title: String
+    var calories: Int
+    var protein: Int
+    var carbs: Int
+    var fat: Int
+    var confidence: Double
+    var detectedFoods: [String]
+    var assumptions: [String]
+    var provider: MealEstimateSource
+    var providerModel: String
+
+    init(
+        title: String,
+        calories: Int,
+        protein: Int,
+        carbs: Int,
+        fat: Int,
+        confidence: Double,
+        detectedFoods: [String],
+        assumptions: [String],
+        provider: MealEstimateSource = .localFallback,
+        providerModel: String = "local-template"
+    ) {
+        self.title = title
+        self.calories = calories
+        self.protein = protein
+        self.carbs = carbs
+        self.fat = fat
+        self.confidence = min(1, max(0, confidence))
+        self.detectedFoods = detectedFoods
+        self.assumptions = assumptions
+        self.provider = provider
+        self.providerModel = providerModel
+    }
+}
+
+enum LocalAIModelStatus: String, Equatable, Codable {
+    case ready
+    case missingModel
+    case runtimeUnavailable
+
+    var title: String {
+        switch self {
+        case .ready:
+            return "Gemma ready"
+        case .missingModel:
+            return "Model needed"
+        case .runtimeUnavailable:
+            return "Runtime needed"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .ready:
+            return "A local model file is installed. Mabuo can route local AI before cloud."
+        case .missingModel:
+            return "Add a supported Gemma/MediaPipe model file before local AI can replace the lightweight fallback."
+        case .runtimeUnavailable:
+            return "The app needs the on-device runtime package before Gemma can generate estimates."
+        }
+    }
+}
+
+struct LocalAIModelSnapshot: Equatable {
+    var status: LocalAIModelStatus
+    var modelPath: String?
+    var modelName: String
+}
+
+struct LocalAIModelManager {
+    private let supportedExtensions = ["bin", "task", "litertlm", "tflite", "mlmodelc"]
+
+    func snapshot(fileManager: FileManager = .default) -> LocalAIModelSnapshot {
+        if let bundledModel = firstModelFile(in: Bundle.main.resourceURL, fileManager: fileManager) {
+            return LocalAIModelSnapshot(
+                status: .runtimeUnavailable,
+                modelPath: bundledModel.path,
+                modelName: bundledModel.lastPathComponent
+            )
+        }
+
+        if let installedModel = firstModelFile(in: applicationSupportURL(fileManager: fileManager), fileManager: fileManager) {
+            return LocalAIModelSnapshot(
+                status: .runtimeUnavailable,
+                modelPath: installedModel.path,
+                modelName: installedModel.lastPathComponent
+            )
+        }
+
+        return LocalAIModelSnapshot(
+            status: .missingModel,
+            modelPath: nil,
+            modelName: "No local model installed"
+        )
+    }
+
+    func applicationSupportURL(fileManager: FileManager = .default) -> URL? {
+        guard let root = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
+            return nil
+        }
+        return root.appendingPathComponent("Mabuo/LocalModels", isDirectory: true)
+    }
+
+    private func firstModelFile(in directory: URL?, fileManager: FileManager) -> URL? {
+        guard let directory else { return nil }
+        guard let urls = try? fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) else {
+            return nil
+        }
+        return urls.first { supportedExtensions.contains($0.pathExtension.lowercased()) }
+    }
+}
+
+protocol LocalMealEstimateClient {
+    func estimateMeal(imageData: Data?, mealSlot: MealSlot) async throws -> MealVisualEstimate
+}
+
+enum LocalMealEstimateError: Error, LocalizedError {
+    case modelMissing
+    case runtimeUnavailable
+
+    var errorDescription: String? {
+        switch self {
+        case .modelMissing:
+            return "Local Gemma model is not installed."
+        case .runtimeUnavailable:
+            return "Local Gemma runtime is not linked in this build."
+        }
+    }
+}
+
+struct GemmaLocalMealEstimateClient: LocalMealEstimateClient {
+    var modelManager = LocalAIModelManager()
+
+    func estimateMeal(imageData: Data?, mealSlot: MealSlot) async throws -> MealVisualEstimate {
+        let snapshot = modelManager.snapshot()
+        switch snapshot.status {
+        case .missingModel:
+            throw LocalMealEstimateError.modelMissing
+        case .runtimeUnavailable, .ready:
+            throw LocalMealEstimateError.runtimeUnavailable
+        }
+    }
+}
+
 struct MealAnalysisService {
-    func analyzeMeal(imageData: Data?, mealSlot: MealSlot = .snack) -> MealScan {
+    func analyzeMeal(imageData: Data?, mealSlot: MealSlot = .snack, visualEstimate: MealVisualEstimate? = nil) -> MealScan {
         let hasImage = imageData?.isEmpty == false
-        let macros = mockMacros(hasImage: hasImage)
+        let macros = visualEstimate.map {
+            MockMacros(calories: $0.calories, protein: $0.protein, carbs: $0.carbs, fat: $0.fat)
+        } ?? mockMacros(hasImage: hasImage)
         let score = macroScore(for: macros, hasImage: hasImage)
-        let decision = analysisDecision(score: score, hasImage: hasImage)
+        let decision = analysisDecision(score: score, hasImage: hasImage, visualEstimate: visualEstimate)
 
         return MealScan(
-            title: hasImage ? "Balanced Power Bowl" : "Sample Recovery Plate",
+            title: visualEstimate?.title ?? (hasImage ? "Balanced Power Bowl" : "Sample Recovery Plate"),
             calories: macros.calories,
             protein: macros.protein,
             carbs: macros.carbs,
@@ -22,7 +232,7 @@ struct MealAnalysisService {
             fuelXP: decision.fuelXP,
             mealSlot: mealSlot,
             photoData: hasImage ? imageData : nil,
-            confidenceLabel: hasImage ? "photo-backed" : "template"
+            confidenceLabel: confidenceLabel(hasImage: hasImage, visualEstimate: visualEstimate)
         )
     }
 
@@ -101,6 +311,306 @@ struct MealAnalysisService {
     }
 }
 
+struct MealMemoryHint: Codable, Equatable {
+    var title: String
+    var detectedFoods: [String]
+    var calories: Int
+    var protein: Int
+    var carbs: Int
+    var fat: Int
+}
+
+struct MealAIBackendRequest: Codable, Equatable {
+    var imageBase64: String
+    var mealSlot: String
+    var preferredProvider: String
+    var memoryHints: [MealMemoryHint]
+}
+
+struct MealAIBackendResponse: Codable, Equatable {
+    var title: String
+    var detectedFoods: [String]
+    var calories: Int
+    var protein: Int
+    var carbs: Int
+    var fat: Int
+    var confidence: Double
+    var assumptions: [String]
+    var provider: String
+    var providerModel: String
+
+    func visualEstimate() -> MealVisualEstimate {
+        MealVisualEstimate(
+            title: title,
+            calories: calories,
+            protein: protein,
+            carbs: carbs,
+            fat: fat,
+            confidence: confidence,
+            detectedFoods: detectedFoods,
+            assumptions: assumptions,
+            provider: MealEstimateSource(rawValue: provider) ?? .localFallback,
+            providerModel: providerModel
+        )
+    }
+}
+
+enum MealAIAnalysisStatus: String, Equatable {
+    case checkingMemory = "Checking memory"
+    case cloudCheck = "Cloud check"
+    case aiEstimate = "AI estimate"
+    case needsCorrection = "Needs correction"
+    case rememberedMeal = "Remembered meal"
+    case localEstimate = "Local estimate"
+}
+
+struct MealAIAnalysisResult: Equatable {
+    var estimate: MealVisualEstimate?
+    var status: MealAIAnalysisStatus
+    var fallbackReason: String?
+    var matchedMemoryID: UUID?
+    var localModelStatus: LocalAIModelStatus?
+}
+
+protocol MealEstimateClient {
+    func estimateMeal(imageData: Data, mealSlot: MealSlot, preference: MealAIProviderPreference, memoryHints: [MealMemoryHint]) async throws -> MealVisualEstimate
+}
+
+struct VercelMealEstimateClient: MealEstimateClient {
+    var endpointURL: URL?
+    var session: URLSession = .shared
+
+    func estimateMeal(imageData: Data, mealSlot: MealSlot, preference: MealAIProviderPreference, memoryHints: [MealMemoryHint]) async throws -> MealVisualEstimate {
+        guard let endpointURL else {
+            throw URLError(.badURL)
+        }
+
+        var request = URLRequest(url: endpointURL)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.timeoutInterval = 30
+        request.httpBody = try JSONEncoder().encode(MealAIBackendRequest(
+            imageBase64: imageData.base64EncodedString(),
+            mealSlot: mealSlot.rawValue,
+            preferredProvider: preference.backendValue,
+            memoryHints: memoryHints
+        ))
+
+        let (data, response) = try await session.data(for: request)
+        guard let httpResponse = response as? HTTPURLResponse, (200..<300).contains(httpResponse.statusCode) else {
+            throw URLError(.badServerResponse)
+        }
+
+        return try JSONDecoder().decode(MealAIBackendResponse.self, from: data).visualEstimate()
+    }
+}
+
+struct MealAIAnalysisCoordinator {
+    var service = MealAnalysisService()
+
+    func analyze(
+        imageData: Data?,
+        mealSlot: MealSlot,
+        memories: [FoodMemory],
+        preference: MealAIProviderPreference,
+        client: MealEstimateClient?,
+        localClient: LocalMealEstimateClient? = GemmaLocalMealEstimateClient()
+    ) async -> MealAIAnalysisResult {
+        let localMeal = service.analyzeMeal(imageData: imageData, mealSlot: mealSlot)
+        let localEstimate = MealVisualEstimate(
+            title: localMeal.title,
+            calories: localMeal.calories,
+            protein: localMeal.protein,
+            carbs: localMeal.carbs,
+            fat: localMeal.fat,
+            confidence: imageData == nil ? 0.42 : 0.50,
+            detectedFoods: [],
+            assumptions: ["Local estimate used until cloud or Food Memory has a stronger read."],
+            provider: .localFallback,
+            providerModel: "mabuo-local-template"
+        )
+
+        if preference == .local {
+            do {
+                if let localClient {
+                    let localAI = try await localClient.estimateMeal(imageData: imageData, mealSlot: mealSlot)
+                    return MealAIAnalysisResult(
+                        estimate: localAI,
+                        status: localAI.confidence >= 0.70 ? .aiEstimate : .needsCorrection,
+                        localModelStatus: .ready
+                    )
+                }
+            } catch {
+                return MealAIAnalysisResult(
+                    estimate: localEstimate,
+                    status: .localEstimate,
+                    fallbackReason: error.localizedDescription,
+                    localModelStatus: LocalAIModelManager().snapshot().status
+                )
+            }
+        }
+
+        if let memory = FoodMemoryService().bestMatch(for: localEstimate, imageData: imageData, in: memories) {
+            memory.lastUsedAt = .now
+            return MealAIAnalysisResult(estimate: memory.visualEstimate(), status: .rememberedMeal, matchedMemoryID: memory.id)
+        }
+
+        if preference == .auto, let localClient {
+            do {
+                let localAI = try await localClient.estimateMeal(imageData: imageData, mealSlot: mealSlot)
+                if localAI.confidence >= 0.80 {
+                    return MealAIAnalysisResult(
+                        estimate: localAI,
+                        status: .aiEstimate,
+                        localModelStatus: .ready
+                    )
+                }
+            } catch {
+                // Local Gemma is optional in auto mode. If it is unavailable, Mabuo continues to cloud or lightweight local fallback.
+            }
+        }
+
+        guard let imageData, preference.allowsCloud, let client else {
+            return MealAIAnalysisResult(estimate: nil, status: .localEstimate, fallbackReason: "Cloud check unavailable.")
+        }
+
+        do {
+            let estimate = try await client.estimateMeal(
+                imageData: imageData,
+                mealSlot: mealSlot,
+                preference: preference,
+                memoryHints: FoodMemoryService().hints(from: memories)
+            )
+            let status: MealAIAnalysisStatus = estimate.confidence >= 0.70 ? .aiEstimate : .needsCorrection
+            return MealAIAnalysisResult(estimate: estimate, status: status)
+        } catch {
+            return MealAIAnalysisResult(estimate: nil, status: .localEstimate, fallbackReason: cloudFallbackReason(for: error))
+        }
+    }
+
+    private func cloudFallbackReason(for error: Error) -> String {
+        if let urlError = error as? URLError {
+            switch urlError.code {
+            case .timedOut:
+                return "Cloud check timed out. The local estimate is still saveable."
+            case .notConnectedToInternet, .networkConnectionLost:
+                return "Network connection dropped. The local estimate is still saveable."
+            case .badServerResponse:
+                return "Meal AI backend returned an error. The local estimate is still saveable."
+            case .badURL, .unsupportedURL, .cannotFindHost, .cannotConnectToHost:
+                return "Meal AI backend could not be reached. Check the endpoint in Meal AI settings."
+            default:
+                return "Cloud check failed (\(urlError.code.rawValue)). The local estimate is still saveable."
+            }
+        }
+        return error.localizedDescription
+    }
+}
+
+struct FoodMemoryService {
+    func bestMatch(for estimate: MealVisualEstimate, imageData: Data?, in memories: [FoodMemory]) -> FoodMemory? {
+        let signature = imageData.map(imageSignature) ?? ""
+        if signature.isEmpty == false,
+           let exactImageMatch = memories.first(where: { $0.imageSignature == signature && $0.confidence >= 0.70 }) {
+            return exactImageMatch
+        }
+
+        let normalizedTitle = FoodMemory.normalized(estimate.title)
+        let foods = Set(estimate.detectedFoods.map(FoodMemory.normalized))
+        return memories
+            .map { memory in (memory, score(memory: memory, normalizedTitle: normalizedTitle, foods: foods)) }
+            .filter { $0.1 >= 0.72 && $0.0.confidence >= 0.65 }
+            .sorted { $0.1 > $1.1 }
+            .first?.0
+    }
+
+    func remember(meal: MealScan, visualEstimate: MealVisualEstimate?, imageData: Data?, memories: [FoodMemory]) -> FoodMemory {
+        let detectedFoods = visualEstimate?.detectedFoods ?? []
+        let assumptions = visualEstimate?.assumptions ?? []
+        let provider = visualEstimate?.provider ?? .localFallback
+        let providerModel = visualEstimate?.providerModel ?? "manual"
+        let signature = imageData.map(imageSignature) ?? ""
+        let lookupEstimate = visualEstimate ?? MealVisualEstimate(
+            title: meal.title,
+            calories: meal.calories,
+            protein: meal.protein,
+            carbs: meal.carbs,
+            fat: meal.fat,
+            confidence: meal.isManuallyEdited ? 0.95 : 0.76,
+            detectedFoods: detectedFoods,
+            assumptions: assumptions,
+            provider: provider,
+            providerModel: providerModel
+        )
+
+        if let existing = bestMatch(for: lookupEstimate, imageData: imageData, in: memories) {
+            existing.update(
+                from: meal,
+                detectedFoods: detectedFoods,
+                assumptions: assumptions,
+                provider: provider,
+                providerModel: providerModel,
+                imageSignature: signature
+            )
+            return existing
+        }
+
+        return FoodMemory(
+            title: meal.title,
+            calories: meal.calories,
+            protein: meal.protein,
+            carbs: meal.carbs,
+            fat: meal.fat,
+            confidence: meal.isManuallyEdited ? 0.95 : max(visualEstimate?.confidence ?? 0.76, 0.76),
+            provider: provider,
+            providerModel: providerModel,
+            correctedCount: meal.isManuallyEdited ? 1 : 0,
+            detectedFoods: detectedFoods,
+            assumptions: assumptions,
+            imageSignature: signature
+        )
+    }
+
+    func hints(from memories: [FoodMemory]) -> [MealMemoryHint] {
+        memories.prefix(8).map {
+            MealMemoryHint(
+                title: $0.title,
+                detectedFoods: $0.detectedFoods,
+                calories: $0.calories,
+                protein: $0.protein,
+                carbs: $0.carbs,
+                fat: $0.fat
+            )
+        }
+    }
+
+    func imageSignature(for data: Data) -> String {
+        guard data.isEmpty == false else { return "" }
+        let hash = data.reduce(UInt64(14_695_981_039_346_656_037)) { partial, byte in
+            (partial ^ UInt64(byte)).multipliedReportingOverflow(by: 1_099_511_628_211).partialValue
+        }
+        return String(hash, radix: 16)
+    }
+
+    private func score(memory: FoodMemory, normalizedTitle: String, foods: Set<String>) -> Double {
+        var value = 0.0
+        if memory.normalizedTitle == normalizedTitle {
+            value += 0.70
+        } else if memory.normalizedTitle.contains(normalizedTitle) || normalizedTitle.contains(memory.normalizedTitle) {
+            value += 0.42
+        }
+
+        let memoryFoods = Set(memory.detectedFoods)
+        if memoryFoods.isEmpty == false && foods.isEmpty == false {
+            let overlap = memoryFoods.intersection(foods).count
+            let union = memoryFoods.union(foods).count
+            value += union == 0 ? 0 : Double(overlap) / Double(union) * 0.45
+        }
+
+        return min(1, value)
+    }
+}
+
 extension FuelDaySummary {
     var mealSlots: [MealSlot] {
         MealSlot.allCases
@@ -127,8 +637,67 @@ extension FuelDaySummary {
         return "Protein target is covered. Keep the next plate clean and useful."
     }
 
+    var nextBestMealTitle: String {
+        "Next Best Meal"
+    }
+
+    var nextBestMealInstruction: String {
+        if nextMealProteinTarget > 0 {
+            return "\(nextMealProteinTarget)g protein anchor, vegetables first, carbs based on training demand."
+        }
+        return "Protein is covered. Keep the next plate light, clean, and easy to digest."
+    }
+
+    var mealPaceLabel: String {
+        let expectedNow = expectedMealCountByNow
+        if loggedMealCount >= expectedMealCount {
+            return "Closed out"
+        }
+        if loggedMealCount >= expectedNow {
+            return "On pace"
+        }
+        if loggedMealCount + 1 == expectedNow {
+            return "Slightly behind"
+        }
+        return "Behind pace"
+    }
+
+    var recoveryFuelSignal: String {
+        if proteinProgress < 0.45 {
+            return "Protein first. Do not chase carbs until the anchor is handled."
+        }
+        if carbs < Int(Double(target.carbs) * 0.35) {
+            return "Carbs are useful if training is still ahead today."
+        }
+        if readiness.score >= 80 {
+            return "Recovery fuel is steady. Keep the next slot simple."
+        }
+        return "Fuel is moving. Finish the next slot without overthinking it."
+    }
+
+    var aopMealNudge: String {
+        if nextMealProteinTarget > 0 {
+            return "PAC can build a fast plate around \(nextMealProteinTarget)g protein."
+        }
+        return "PAC can help choose a light closeout meal."
+    }
+
     var fuelXPEarned: Int {
         mealsBySlot.values.reduce(0) { $0 + ($1.hasAwardedFuelXP ? $1.fuelXP : 0) }
+    }
+
+    private var expectedMealCountByNow: Int {
+        let hour = Calendar.current.component(.hour, from: date)
+        switch hour {
+        case ..<10:
+            return min(expectedMealCount, 1)
+        case ..<14:
+            return min(expectedMealCount, 2)
+        case ..<19:
+            return min(expectedMealCount, 3)
+        default:
+            return expectedMealCount
+        }
     }
 }
 
@@ -168,7 +737,7 @@ private extension MealAnalysisService {
         return score
     }
 
-    private func analysisDecision(score: Int, hasImage: Bool) -> AnalysisDecision {
+    private func analysisDecision(score: Int, hasImage: Bool, visualEstimate: MealVisualEstimate? = nil) -> AnalysisDecision {
         let rank: String
         switch score {
         case 90...:
@@ -182,6 +751,20 @@ private extension MealAnalysisService {
         }
 
         let fuelXP = max(12, min(50, score / 2))
+
+        if let visualEstimate {
+            let foods = visualEstimate.detectedFoods.isEmpty
+                ? "the visible plate"
+                : visualEstimate.detectedFoods.prefix(3).joined(separator: ", ")
+            let assumption = visualEstimate.assumptions.first ?? "Portions are estimated from the image and should be corrected if needed."
+            return AnalysisDecision(
+                rank: rank,
+                fuelXP: fuelXP,
+                upgradeSuggestion: "AI saw \(foods). \(assumption)",
+                bodyRecompositionGuidance: "AI photo read: \(visualEstimate.protein)g protein against \(visualEstimate.calories) calories. Use this as a fast estimate, then correct portions when the plate is unusual.",
+                nextBestMealSuggestion: "Tap correct if portions are off; Mabuo will use your edited macros for the day."
+            )
+        }
 
         if hasImage {
             return AnalysisDecision(
@@ -200,6 +783,23 @@ private extension MealAnalysisService {
             bodyRecompositionGuidance: "Template recomp plate: palm-plus lean protein, slow carb, colorful produce, and enough fat to stay satisfied.",
             nextBestMealSuggestion: "Next meal: anchor with lean protein, a slow carb, and a colorful side so the day keeps stacking."
         )
+    }
+
+    private func confidenceLabel(hasImage: Bool, visualEstimate: MealVisualEstimate?) -> String {
+        if let visualEstimate {
+            let percent = Int((min(1, max(0, visualEstimate.confidence)) * 100).rounded())
+            switch visualEstimate.provider {
+            case .foodMemory:
+                return "remembered \(percent)%"
+            case .anthropic:
+                return "anthropic \(percent)%"
+            case .openAI:
+                return "openai \(percent)%"
+            case .localFallback:
+                return "ai-estimate \(percent)%"
+            }
+        }
+        return hasImage ? "photo-backed" : "template"
     }
 }
 
