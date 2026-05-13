@@ -5,7 +5,7 @@ import XCTest
 final class PACVoiceSessionTests: XCTestCase {
     func testTapToTalkStartsListeningWhenPolicyAllowsIt() {
         let speaker = SpyPACSpeaker()
-        let controller = PACVoiceSessionController(speaker: speaker)
+        let controller = PACVoiceSessionController(speaker: speaker, speechRecognizer: SpyPACSpeechRecognizer(transcript: ""))
 
         controller.startTapToTalk(policy: .tapToTalk)
 
@@ -16,7 +16,7 @@ final class PACVoiceSessionTests: XCTestCase {
 
     func testTapToTalkStaysMutedWhenPolicyIsMuted() {
         let speaker = SpyPACSpeaker()
-        let controller = PACVoiceSessionController(speaker: speaker)
+        let controller = PACVoiceSessionController(speaker: speaker, speechRecognizer: SpyPACSpeechRecognizer(transcript: ""))
 
         controller.startTapToTalk(policy: .muted)
 
@@ -27,7 +27,7 @@ final class PACVoiceSessionTests: XCTestCase {
 
     func testResolvedCommandSpeaksConciseResponseAndReturnsOnline() async {
         let speaker = SpyPACSpeaker()
-        let controller = PACVoiceSessionController(speaker: speaker)
+        let controller = PACVoiceSessionController(speaker: speaker, speechRecognizer: SpyPACSpeechRecognizer(transcript: "what is next"))
         let baseCue = PACCommandCue.today(
             readinessScore: 82,
             nextWorkoutTitle: "Upper Mabuo",
@@ -54,7 +54,7 @@ final class PACVoiceSessionTests: XCTestCase {
 
     func testCoachModeAddsMoreGuidanceToSetRecordedCue() {
         let speaker = SpyPACSpeaker()
-        let controller = PACVoiceSessionController(speaker: speaker)
+        let controller = PACVoiceSessionController(speaker: speaker, speechRecognizer: SpyPACSpeechRecognizer(transcript: ""))
         let cue = PACCommandCue.workout(
             completedSets: 4,
             targetSets: 12,
@@ -73,7 +73,7 @@ final class PACVoiceSessionTests: XCTestCase {
 
     func testMinimalModeSuppressesNonEssentialDailyCue() {
         let speaker = SpyPACSpeaker()
-        let controller = PACVoiceSessionController(speaker: speaker)
+        let controller = PACVoiceSessionController(speaker: speaker, speechRecognizer: SpyPACSpeechRecognizer(transcript: ""))
         let cue = PACCommandCue.today(
             readinessScore: 72,
             nextWorkoutTitle: "Lower Mabuo",
@@ -85,6 +85,43 @@ final class PACVoiceSessionTests: XCTestCase {
 
         XCTAssertEqual(controller.presenceState, .online)
         XCTAssertTrue(speaker.spokenTexts.isEmpty)
+    }
+
+    func testWorkoutVoiceCommandParsesCoreHandsFreeCommands() {
+        XCTAssertEqual(PACWorkoutVoiceCommand.parse("start rest timer"), .startRestTimer)
+        XCTAssertEqual(PACWorkoutVoiceCommand.parse("log this set"), .logSet)
+        XCTAssertEqual(PACWorkoutVoiceCommand.parse("how many sets left"), .setsLeft)
+        XCTAssertEqual(PACWorkoutVoiceCommand.parse("end session"), .endSession)
+        XCTAssertEqual(PACWorkoutVoiceCommand.parse("what's next"), .whatsNext)
+        XCTAssertEqual(PACWorkoutVoiceCommand.parse("adjust today's workout"), .adjustWorkout)
+        XCTAssertEqual(PACWorkoutVoiceCommand.parse("how many reps"), .unknown("how many reps"))
+    }
+
+    func testTapToTalkStoresRecognizedTranscriptBeforeResolving() async {
+        let speaker = SpyPACSpeaker()
+        let recognizer = SpyPACSpeechRecognizer(transcript: "how many sets left")
+        let controller = PACVoiceSessionController(speaker: speaker, speechRecognizer: recognizer)
+
+        controller.startTapToTalk(policy: .tapToTalk)
+
+        try? await Task.sleep(for: .milliseconds(20))
+
+        XCTAssertEqual(controller.presenceState, .listening)
+        XCTAssertEqual(controller.lastTranscript, "how many sets left")
+        XCTAssertEqual(controller.statusText, "how many sets left")
+    }
+
+    func testStopTapToTalkStopsRecognizerAndReturnsOnline() {
+        let speaker = SpyPACSpeaker()
+        let recognizer = SpyPACSpeechRecognizer(transcript: "")
+        let controller = PACVoiceSessionController(speaker: speaker, speechRecognizer: recognizer)
+
+        controller.startTapToTalk(policy: .tapToTalk)
+        controller.stopTapToTalk()
+
+        XCTAssertTrue(recognizer.didStopListening)
+        XCTAssertEqual(controller.presenceState, .online)
+        XCTAssertEqual(controller.statusText, "Ready")
     }
 }
 
@@ -98,4 +135,24 @@ private final class SpyPACSpeaker: PACSpeaking {
     }
 
     func stop() {}
+}
+
+@MainActor
+private final class SpyPACSpeechRecognizer: PACSpeechRecognizing {
+    let transcript: String
+    private(set) var didStartListening = false
+    private(set) var didStopListening = false
+
+    init(transcript: String) {
+        self.transcript = transcript
+    }
+
+    func startListening(onResult: @escaping (String) -> Void, onError: @escaping (String) -> Void) {
+        didStartListening = true
+        onResult(transcript)
+    }
+
+    func stopListening() {
+        didStopListening = true
+    }
 }

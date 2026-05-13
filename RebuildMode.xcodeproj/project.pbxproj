@@ -582,9 +582,11 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Mabuo;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Mabuo uses the microphone only after you tap Talk to PAC so PAC can hear workout commands.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Mabuo uses the camera to capture meal photos for fuel logging.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Mabuo reads Apple Health activity, sleep, and recovery signals to personalize readiness and daily coaching.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Mabuo can save approved workout and body metrics to Apple Health in a later build.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Mabuo uses speech recognition only after you tap Talk to PAC to turn your words into workout commands.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
@@ -610,9 +612,11 @@
 				DEVELOPMENT_TEAM = JNVBX67TTM;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Mabuo;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Mabuo uses the microphone only after you tap Talk to PAC so PAC can hear workout commands.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Mabuo uses the camera to capture meal photos for fuel logging.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Mabuo reads Apple Health activity, sleep, and recovery signals to personalize readiness and daily coaching.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Mabuo can save approved workout and body metrics to Apple Health in a later build.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Mabuo uses speech recognition only after you tap Talk to PAC to turn your words into workout commands.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;

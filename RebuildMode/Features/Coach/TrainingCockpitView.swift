@@ -145,6 +145,7 @@ struct TrainingCockpitView: View {
             localSessionElapsedSeconds = workout.elapsedSessionSeconds()
         }
         .onDisappear {
+            pacVoice.stopTapToTalk()
             logCueResetTask?.cancel()
             persistChange()
         }
@@ -494,15 +495,69 @@ struct TrainingCockpitView: View {
 
     private func handlePACTalk() {
         if pacVoice.presenceState == .listening {
+            executeWorkoutVoiceCommand(PACWorkoutVoiceCommand.parse(pacVoice.lastTranscript))
+        } else {
+            pacVoice.startTapToTalk(policy: pacListeningPolicy)
+        }
+    }
+
+    private func executeWorkoutVoiceCommand(_ command: PACWorkoutVoiceCommand) {
+        switch command {
+        case .startRestTimer:
+            startSessionIfNeeded()
+            timer.startRest(seconds: suggestedRestSeconds)
+            isPaused = false
+            scheduleTimerFinishedNotification(seconds: suggestedRestSeconds, phase: "Rest")
+            pacVoice.speakResponse("Rest timer started for \(suggestedRestSeconds) seconds.", policy: pacListeningPolicy)
+        case .logSet:
+            quickLogNextAvailableSetFromPAC()
+        case .setsLeft:
+            let setWord = remainingSetTotal == 1 ? "set" : "sets"
+            pacVoice.speakResponse("\(remainingSetTotal) \(setWord) left.", policy: pacListeningPolicy)
+        case .endSession:
+            showsEndSessionConfirmation = true
+            pacVoice.speakResponse("Confirm on screen to end and bank this session.", policy: pacListeningPolicy)
+        case .whatsNext:
             pacVoice.resolveTapToTalk(
-                transcript: "what is next",
+                transcript: pacVoice.lastTranscript,
                 baseCue: workoutPACCommandCue,
                 voiceMode: pacVoiceMode,
                 policy: pacListeningPolicy
             )
-        } else {
-            pacVoice.startTapToTalk(policy: pacListeningPolicy)
+        case .adjustWorkout:
+            expandNextEditableExerciseFromPAC()
+        case .unknown:
+            pacVoice.speakResponse("I heard you, but I do not have that workout command yet.", policy: pacListeningPolicy)
         }
+    }
+
+    private func quickLogNextAvailableSetFromPAC() {
+        guard let plannedExercise = workout.plannedExercises.first(where: { workout.completedSetCount(for: $0) < $0.targetSets }) else {
+            pacVoice.speakResponse("All planned sets are already banked.", policy: pacListeningPolicy)
+            return
+        }
+
+        coachService.logActualSet(
+            for: plannedExercise,
+            in: workout,
+            actualReps: plannedExercise.targetReps,
+            actualWeight: plannedExercise.suggestedWeight,
+            actualRPE: plannedExercise.targetRPE
+        )
+        expandedExerciseID = plannedExercise.id
+        persistLoggedSet()
+    }
+
+    private func expandNextEditableExerciseFromPAC() {
+        guard let plannedExercise = workout.plannedExercises.first(where: { workout.completedSetCount(for: $0) < $0.targetSets }) else {
+            pacVoice.speakResponse("Workout adjustments are clear. All planned sets are already banked.", policy: pacListeningPolicy)
+            return
+        }
+
+        withAnimation(.snappy(duration: 0.22)) {
+            expandedExerciseID = plannedExercise.id
+        }
+        pacVoice.speakResponse("\(plannedExercise.exercise.name) is open. Adjust sets, reps, load, rest, or substitution from here.", policy: pacListeningPolicy)
     }
 
     private func closeCockpit() {

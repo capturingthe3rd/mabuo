@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import Speech
 
 @MainActor
 protocol PACSpeaking: AnyObject {
@@ -8,17 +9,64 @@ protocol PACSpeaking: AnyObject {
 }
 
 @MainActor
+protocol PACSpeechRecognizing: AnyObject {
+    func startListening(onResult: @escaping (String) -> Void, onError: @escaping (String) -> Void)
+    func stopListening()
+}
+
+enum PACWorkoutVoiceCommand: Equatable {
+    case startRestTimer
+    case logSet
+    case setsLeft
+    case endSession
+    case whatsNext
+    case adjustWorkout
+    case unknown(String)
+
+    static func parse(_ transcript: String) -> PACWorkoutVoiceCommand {
+        let normalized = transcript
+            .lowercased()
+            .replacingOccurrences(of: "'", with: "")
+            .replacingOccurrences(of: "?", with: "")
+            .replacingOccurrences(of: ".", with: "")
+
+        if normalized.contains("rest") && (normalized.contains("start") || normalized.contains("timer")) {
+            return .startRestTimer
+        }
+        if normalized.contains("log") && normalized.contains("set") {
+            return .logSet
+        }
+        if normalized.contains("sets left") || normalized.contains("how many sets") || normalized.contains("many sets remain") {
+            return .setsLeft
+        }
+        if normalized.contains("end") && (normalized.contains("session") || normalized.contains("workout")) {
+            return .endSession
+        }
+        if normalized.contains("whats next") || normalized.contains("what is next") || normalized == "next" {
+            return .whatsNext
+        }
+        if normalized.contains("adjust") || normalized.contains("change workout") || normalized.contains("modify workout") {
+            return .adjustWorkout
+        }
+        return .unknown(transcript)
+    }
+}
+
+@MainActor
 final class PACVoiceSessionController: ObservableObject {
     @Published private(set) var presenceState: PACPresenceState = .online
     @Published private(set) var statusText = "Ready"
+    @Published private(set) var lastTranscript = ""
 
     private static let sharedSpeaker = AVPACSpeaker()
 
     private let speaker: any PACSpeaking
+    private let speechRecognizer: any PACSpeechRecognizing
     private var thinkingTask: Task<Void, Never>?
 
-    init(speaker: (any PACSpeaking)? = nil) {
+    init(speaker: (any PACSpeaking)? = nil, speechRecognizer: (any PACSpeechRecognizing)? = nil) {
         self.speaker = speaker ?? Self.sharedSpeaker
+        self.speechRecognizer = speechRecognizer ?? SystemPACSpeechRecognizer()
     }
 
     func startTapToTalk(policy: PACListeningPolicy) {
@@ -30,6 +78,23 @@ final class PACVoiceSessionController: ObservableObject {
 
         presenceState = .listening
         statusText = "Listening"
+        lastTranscript = ""
+        speechRecognizer.startListening { [weak self] transcript in
+            self?.lastTranscript = transcript
+            self?.statusText = transcript.isEmpty ? "Listening" : transcript
+        } onError: { [weak self] message in
+            self?.presenceState = .online
+            self?.statusText = message
+        }
+    }
+
+    func stopTapToTalk() {
+        thinkingTask?.cancel()
+        speechRecognizer.stopListening()
+        if presenceState == .listening {
+            presenceState = .online
+            statusText = "Ready"
+        }
     }
 
     func resolveTapToTalk(
@@ -43,10 +108,12 @@ final class PACVoiceSessionController: ObservableObject {
             return
         }
 
+        speechRecognizer.stopListening()
         presenceState = .thinking
         statusText = "Thinking"
+        let resolvedTranscript = transcript.isEmpty ? lastTranscript : transcript
         let response = PACVoiceCueRenderer.commandResponse(
-            for: transcript,
+            for: resolvedTranscript,
             baseCue: baseCue,
             voiceMode: voiceMode
         )
@@ -74,8 +141,18 @@ final class PACVoiceSessionController: ObservableObject {
         speakText(text)
     }
 
+    func speakResponse(_ text: String, policy: PACListeningPolicy) {
+        thinkingTask?.cancel()
+        guard policy != .muted else {
+            mute()
+            return
+        }
+        speakText(text)
+    }
+
     private func mute() {
         thinkingTask?.cancel()
+        speechRecognizer.stopListening()
         speaker.stop()
         presenceState = .muted
         statusText = "PAC is muted"
@@ -88,6 +165,7 @@ final class PACVoiceSessionController: ObservableObject {
             return
         }
 
+        speechRecognizer.stopListening()
         presenceState = .speaking
         statusText = "Speaking"
         speaker.speak(text) { [weak self] in
@@ -212,5 +290,103 @@ private final class AVPACSpeaker: NSObject, PACSpeaking, AVSpeechSynthesizerDele
         let completion = completion
         self.completion = nil
         completion?()
+    }
+}
+
+@MainActor
+private final class SystemPACSpeechRecognizer: PACSpeechRecognizing {
+    private let audioEngine = AVAudioEngine()
+    private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
+    private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
+    private var recognitionTask: SFSpeechRecognitionTask?
+    private var listenGeneration = 0
+
+    func startListening(onResult: @escaping (String) -> Void, onError: @escaping (String) -> Void) {
+        stopListening()
+        listenGeneration += 1
+        let generation = listenGeneration
+
+        SFSpeechRecognizer.requestAuthorization { [weak self] status in
+            Task { @MainActor in
+                guard let self, self.listenGeneration == generation else { return }
+                guard status == .authorized else {
+                    onError("Speech permission needed")
+                    return
+                }
+                self.startAuthorizedListening(generation: generation, onResult: onResult, onError: onError)
+            }
+        }
+    }
+
+    func stopListening() {
+        listenGeneration += 1
+        if audioEngine.isRunning {
+            audioEngine.stop()
+            audioEngine.inputNode.removeTap(onBus: 0)
+        }
+        recognitionRequest?.endAudio()
+        recognitionRequest = nil
+        recognitionTask?.cancel()
+        recognitionTask = nil
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+
+    private func startAuthorizedListening(generation: Int, onResult: @escaping (String) -> Void, onError: @escaping (String) -> Void) {
+        guard listenGeneration == generation else { return }
+        guard let recognizer, recognizer.isAvailable else {
+            onError("Speech is unavailable")
+            return
+        }
+
+        if audioEngine.isRunning {
+            audioEngine.stop()
+            audioEngine.inputNode.removeTap(onBus: 0)
+        }
+        recognitionRequest?.endAudio()
+        recognitionRequest = nil
+        recognitionTask?.cancel()
+        recognitionTask = nil
+        configureAudioSession()
+
+        let request = SFSpeechAudioBufferRecognitionRequest()
+        request.shouldReportPartialResults = true
+        recognitionRequest = request
+
+        let inputNode = audioEngine.inputNode
+        let format = inputNode.outputFormat(forBus: 0)
+        inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
+            request.append(buffer)
+        }
+
+        audioEngine.prepare()
+        do {
+            try audioEngine.start()
+        } catch {
+            onError("Microphone unavailable")
+            stopListening()
+            return
+        }
+
+        recognitionTask = recognizer.recognitionTask(with: request) { [weak self] result, error in
+            Task { @MainActor in
+                guard let self, self.listenGeneration == generation else { return }
+                if let result {
+                    onResult(result.bestTranscription.formattedString)
+                } else if error != nil {
+                    onError("Could not hear that")
+                    self.stopListening()
+                }
+            }
+        }
+    }
+
+    private func configureAudioSession() {
+        let audioSession = AVAudioSession.sharedInstance()
+        try? audioSession.setCategory(
+            .playAndRecord,
+            mode: .measurement,
+            options: [.duckOthers, .allowBluetooth, .defaultToSpeaker]
+        )
+        try? audioSession.setActive(true, options: .notifyOthersOnDeactivation)
     }
 }

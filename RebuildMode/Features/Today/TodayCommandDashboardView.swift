@@ -110,6 +110,9 @@ struct TodayCommandDashboardView: View {
                 .onChange(of: isHeroBooting) { _, _ in
                     completeBootIfNeeded()
                 }
+                .onDisappear {
+                    pacVoice.stopTapToTalk()
+                }
                 .animation(reduceMotion ? nil : AuroraTheme.motionStandard, value: isAopCommandExpanded)
             }
 
@@ -142,7 +145,7 @@ struct TodayCommandDashboardView: View {
     private func handlePACTalk() {
         if pacVoice.presenceState == .listening {
             pacVoice.resolveTapToTalk(
-                transcript: "what is next",
+                transcript: pacVoice.lastTranscript,
                 baseCue: pacCue,
                 voiceMode: pacVoiceMode,
                 policy: pacListeningPolicy
