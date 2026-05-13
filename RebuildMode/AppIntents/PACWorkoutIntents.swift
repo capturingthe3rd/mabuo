@@ -7,7 +7,7 @@ struct StartPACWorkoutIntent: AppIntent {
     static var openAppWhenRun = true
 
     func perform() async throws -> some IntentResult {
-        .result(dialog: "Opening Mabuo. Start the next PAC workout when ready.")
+        .result(dialog: "Opening Mabuo. Start the next workout when ready.")
     }
 }
 
@@ -27,7 +27,7 @@ struct StartRestTimerIntent: AppIntent {
     static var openAppWhenRun = true
 
     func perform() async throws -> some IntentResult {
-        .result(dialog: "Opening Mabuo to the PAC rest timer.")
+        .result(dialog: "Opening Mabuo to the workout timer.")
     }
 }
 
@@ -37,7 +37,7 @@ struct LogWorkoutSetIntent: AppIntent {
     static var openAppWhenRun = true
 
     func perform() async throws -> some IntentResult {
-        .result(dialog: "Opening Mabuo to log your set with PAC.")
+        .result(dialog: "Opening Mabuo to log your set.")
     }
 }
 
@@ -47,7 +47,7 @@ struct GetSetsLeftIntent: AppIntent {
     static var openAppWhenRun = true
 
     func perform() async throws -> some IntentResult {
-        .result(dialog: "Opening Mabuo so PAC can check the session.")
+        .result(dialog: "Opening Mabuo to check the session.")
     }
 }
 
@@ -57,7 +57,7 @@ struct OpenWorkoutAdjustmentIntent: AppIntent {
     static var openAppWhenRun = true
 
     func perform() async throws -> some IntentResult {
-        .result(dialog: "Opening Mabuo workout adjustments.")
+        .result(dialog: "Opening workout adjustments.")
     }
 }
 

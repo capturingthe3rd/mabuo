@@ -7,6 +7,9 @@ final class PACWorkoutIntentTests: XCTestCase {
         let shortcuts = PACAppShortcutsProvider.appShortcuts
 
         XCTAssertFalse(shortcuts.isEmpty)
+        XCTAssertTrue(shortcuts.contains { shortcut in
+            String(describing: shortcut).localizedCaseInsensitiveContains("PAC")
+        })
     }
 
     func testIntentTitlesUsePACLanguage() {
