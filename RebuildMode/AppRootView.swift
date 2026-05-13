@@ -864,6 +864,7 @@ private struct MabuoSystemPanelView: View {
 
             pacVoiceModePicker
             pacListeningPolicyPicker
+            airPodsSiriGuidance
         }
         .padding(10)
         .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -919,6 +920,25 @@ private struct MabuoSystemPanelView: View {
                 }
             }
         }
+    }
+
+    private var airPodsSiriGuidance: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("AirPods + Siri")
+                .font(.caption.weight(.black))
+                .textCase(.uppercase)
+                .foregroundStyle(AuroraTheme.tertiaryText)
+
+            Text("For the most native flow, wear AirPods, start a Mabuo workout, then use Talk to PAC or Siri shortcuts like \"Start PAC workout\" and \"Log set in Mabuo.\" PAC does not use a custom wake word and only listens after an explicit action.")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(AuroraTheme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Label("Listening remains tap-to-talk by default.", systemImage: "mic.badge.plus")
+                .font(.caption.weight(.black))
+                .foregroundStyle(AuroraTheme.cyan)
+        }
+        .padding(.top, 2)
     }
 
     private var aiProviderPanel: some View {
