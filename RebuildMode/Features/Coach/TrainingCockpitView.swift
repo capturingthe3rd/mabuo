@@ -185,6 +185,7 @@ struct TrainingCockpitView: View {
     private var exerciseControlBubbleOverlay: some View {
         if let selectedExerciseSheet {
             GeometryReader { proxy in
+                let bubbleWidth = max(280, min(proxy.size.width - 56, 500))
                 ZStack(alignment: .bottom) {
                     Color.black.opacity(0.72)
                         .ignoresSafeArea()
@@ -194,10 +195,8 @@ struct TrainingCockpitView: View {
                         }
 
                     selectedExerciseSheetView(for: selectedExerciseSheet)
-                        .frame(
-                            maxWidth: min(proxy.size.width - 48, 500),
-                            maxHeight: min(proxy.size.height * 0.64, 560)
-                        )
+                        .frame(width: bubbleWidth)
+                        .frame(maxHeight: min(proxy.size.height * 0.64, 560))
                         .padding(.bottom, max(proxy.safeAreaInsets.bottom + 18, 30))
                         .transition(
                             .scale(scale: 0.92, anchor: .bottom)
@@ -935,7 +934,7 @@ private struct CockpitExerciseDetailSheet: View {
                     }
                 }
 
-                HStack(spacing: 8) {
+                LazyVGrid(columns: compactActionColumns, spacing: 8) {
                     splitActionButton(title: "Log", systemName: "checkmark.circle.fill", accent: AuroraTheme.mint) {
                         if completedCount >= plannedExercise.targetSets {
                             onAddSet()
@@ -965,6 +964,8 @@ private struct CockpitExerciseDetailSheet: View {
                         Label("Move", systemImage: "arrow.up.arrow.down")
                             .font(.caption.weight(.black))
                             .foregroundStyle(AuroraTheme.primaryText)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.74)
                             .frame(maxWidth: .infinity)
                             .frame(height: 34)
                             .background(AuroraTheme.violet.opacity(0.18), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -996,14 +997,15 @@ private struct CockpitExerciseDetailSheet: View {
 
                 VStack(alignment: .leading, spacing: 12) {
                     VStack(alignment: .leading, spacing: 10) {
-                        HStack(spacing: 10) {
+                        LazyVGrid(columns: compactInputColumns, spacing: 10) {
                             CompactStepperControl(title: "Reps", value: $actualReps, range: 0...50)
+                            CompactStepperControl(title: "RPE", value: $actualRPE, range: 1...10)
                             WeightField(
                                 weightInPounds: $actualWeight,
                                 unit: weightUnit,
                                 onUnitChanged: onWeightUnitChanged
                             )
-                            CompactStepperControl(title: "RPE", value: $actualRPE, range: 1...10)
+                            .gridCellColumns(2)
                         }
                         .onChange(of: loggedSets.count) { _, _ in
                             resetActualInputs()
@@ -1102,15 +1104,13 @@ private struct CockpitExerciseDetailSheet: View {
 
     private var editPanel: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 10) {
+            LazyVGrid(columns: compactInputColumns, spacing: 10) {
                 CompactStepperControl(title: "Sets", value: $editSets, range: 0...12)
                 CompactStepperControl(title: "Reps", value: $editReps, range: 0...50)
                 CompactStepperControl(title: "RPE", value: $editRPE, range: 1...10)
-            }
-
-            HStack(spacing: 10) {
-                WeightField(weightInPounds: $editWeight, unit: weightUnit, onUnitChanged: onWeightUnitChanged)
                 CompactStepperControl(title: "Rest", value: $editRestSeconds, range: 0...300, step: 15, suffix: "s")
+                WeightField(weightInPounds: $editWeight, unit: weightUnit, onUnitChanged: onWeightUnitChanged)
+                    .gridCellColumns(2)
             }
 
             TextField("Notes", text: $editNote, axis: .vertical)
@@ -1147,6 +1147,20 @@ private struct CockpitExerciseDetailSheet: View {
         }
         .padding(12)
         .background(.white.opacity(0.065), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    private var compactActionColumns: [GridItem] {
+        [
+            GridItem(.flexible(), spacing: 8),
+            GridItem(.flexible(), spacing: 8)
+        ]
+    }
+
+    private var compactInputColumns: [GridItem] {
+        [
+            GridItem(.flexible(), spacing: 10),
+            GridItem(.flexible(), spacing: 10)
+        ]
     }
 
     private var completedCount: Int {
@@ -1214,6 +1228,8 @@ private struct CockpitExerciseDetailSheet: View {
             Label(title, systemImage: systemName)
                 .font(.caption.weight(.black))
                 .foregroundStyle(AuroraTheme.primaryText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.74)
                 .frame(maxWidth: .infinity)
                 .frame(height: 34)
                 .background(accent.opacity(0.17), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
