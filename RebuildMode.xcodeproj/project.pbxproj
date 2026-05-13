@@ -84,6 +84,8 @@
 		01000000000000000000004C /* PACAudioRouteService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02000000000000000000004E /* PACAudioRouteService.swift */; };
 		01000000000000000000004D /* PACWorkoutCommandRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02000000000000000000004F /* PACWorkoutCommandRouter.swift */; };
 		01000000000000000000004E /* PACWorkoutCommandRouterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000050 /* PACWorkoutCommandRouterTests.swift */; };
+		01000000000000000000004F /* PACWorkoutIntentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000051 /* PACWorkoutIntentTests.swift */; };
+		010000000000000000000050 /* PACWorkoutIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000052 /* PACWorkoutIntents.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -176,6 +178,8 @@
 		02000000000000000000004E /* PACAudioRouteService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PACAudioRouteService.swift; sourceTree = "<group>"; };
 		02000000000000000000004F /* PACWorkoutCommandRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PACWorkoutCommandRouter.swift; sourceTree = "<group>"; };
 		020000000000000000000050 /* PACWorkoutCommandRouterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PACWorkoutCommandRouterTests.swift; sourceTree = "<group>"; };
+		020000000000000000000051 /* PACWorkoutIntentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PACWorkoutIntentTests.swift; sourceTree = "<group>"; };
+		020000000000000000000052 /* PACWorkoutIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PACWorkoutIntents.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -214,6 +218,7 @@
 				06000000000000000000000D /* Design */,
 				060000000000000000000003 /* Models */,
 				060000000000000000000004 /* Services */,
+				060000000000000000000010 /* AppIntents */,
 				060000000000000000000005 /* Features */,
 			);
 			path = RebuildMode;
@@ -341,6 +346,7 @@
 				02000000000000000000004B /* PACVoiceSessionTests.swift */,
 				02000000000000000000004D /* PACAudioRouteServiceTests.swift */,
 				020000000000000000000050 /* PACWorkoutCommandRouterTests.swift */,
+				020000000000000000000051 /* PACWorkoutIntentTests.swift */,
 			);
 			path = RebuildModeTests;
 			sourceTree = "<group>";
@@ -391,6 +397,14 @@
 				02000000000000000000004A /* PACOrbView.swift */,
 			);
 			path = PAC;
+			sourceTree = "<group>";
+		};
+		060000000000000000000010 /* AppIntents */ = {
+			isa = PBXGroup;
+			children = (
+				020000000000000000000052 /* PACWorkoutIntents.swift */,
+			);
+			path = AppIntents;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -553,6 +567,7 @@
 				01000000000000000000004A /* PACVoiceSessionController.swift in Sources */,
 				01000000000000000000004C /* PACAudioRouteService.swift in Sources */,
 				01000000000000000000004D /* PACWorkoutCommandRouter.swift in Sources */,
+				010000000000000000000050 /* PACWorkoutIntents.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -574,6 +589,7 @@
 				010000000000000000000049 /* PACVoiceSessionTests.swift in Sources */,
 				01000000000000000000004B /* PACAudioRouteServiceTests.swift in Sources */,
 				01000000000000000000004E /* PACWorkoutCommandRouterTests.swift in Sources */,
+				01000000000000000000004F /* PACWorkoutIntentTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
