@@ -265,6 +265,30 @@ final class PACVoiceSessionTests: XCTestCase {
         XCTAssertEqual(controller.presenceState, .online)
         XCTAssertEqual(controller.statusText, "Phone audio active")
     }
+
+    func testAirPodsRouteUpdateKeepsTapToTalkListening() {
+        let speaker = SpyPACSpeaker()
+        let recognizer = SpyPACSpeechRecognizer(transcript: "")
+        let routeService = PACAudioRouteServiceStub(status: PACAudioRouteStatus(snapshot: .phone))
+        let controller = PACVoiceSessionController(
+            speaker: speaker,
+            speechRecognizer: recognizer,
+            routeService: routeService
+        )
+        let airPodsStatus = PACAudioRouteStatus(snapshot: PACAudioRouteSnapshot(
+            inputPortType: .bluetoothHFP,
+            inputName: "Paolo's AirPods Pro",
+            outputPortType: .bluetoothA2DP,
+            outputName: "Paolo's AirPods Pro"
+        ))
+
+        controller.startTapToTalk(policy: .tapToTalk)
+        controller.handleAudioRouteChanged(airPodsStatus)
+
+        XCTAssertFalse(recognizer.didStopListening)
+        XCTAssertEqual(controller.presenceState, .listening)
+        XCTAssertEqual(controller.statusText, "Listening through AirPods")
+    }
 }
 
 @MainActor

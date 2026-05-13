@@ -109,6 +109,11 @@ final class PACVoiceSessionController: ObservableObject {
 
     func handleAudioRouteChanged(_ status: PACAudioRouteStatus) {
         if presenceState == .listening {
+            if status.isBluetoothAudio {
+                statusText = status.isLikelyAirPods ? "Listening through AirPods" : "Listening through Bluetooth"
+                return
+            }
+
             speechRecognizer.stopListening()
             routeService.deactivatePACAudio()
             presenceState = .online
