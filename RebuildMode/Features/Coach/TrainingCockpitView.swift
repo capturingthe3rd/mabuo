@@ -185,7 +185,7 @@ struct TrainingCockpitView: View {
     private var exerciseControlBubbleOverlay: some View {
         if let selectedExerciseSheet {
             GeometryReader { proxy in
-                let bubbleWidth = max(280, min(proxy.size.width - 56, 500))
+                let bubbleWidth = max(300, min(proxy.size.width - 40, 500))
                 ZStack(alignment: .bottom) {
                     Color.black.opacity(0.72)
                         .ignoresSafeArea()
@@ -877,8 +877,8 @@ private struct CockpitExerciseDetailSheet: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .top, spacing: 10) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(plannedExercise.exercise.name)
                             .font(.title3.weight(.black))
@@ -934,7 +934,7 @@ private struct CockpitExerciseDetailSheet: View {
                     }
                 }
 
-                LazyVGrid(columns: compactActionColumns, spacing: 8) {
+                LazyVGrid(columns: compactActionColumns, spacing: 7) {
                     splitActionButton(title: "Log", systemName: "checkmark.circle.fill", accent: AuroraTheme.mint) {
                         if completedCount >= plannedExercise.targetSets {
                             onAddSet()
@@ -962,12 +962,12 @@ private struct CockpitExerciseDetailSheet: View {
                         .disabled(!canMoveDown)
                     } label: {
                         Label("Move", systemImage: "arrow.up.arrow.down")
-                            .font(.caption.weight(.black))
+                            .font(.caption2.weight(.black))
                             .foregroundStyle(AuroraTheme.primaryText)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.74)
+                            .minimumScaleFactor(0.68)
                             .frame(maxWidth: .infinity)
-                            .frame(height: 34)
+                            .frame(height: 32)
                             .background(AuroraTheme.violet.opacity(0.18), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
 
@@ -995,17 +995,20 @@ private struct CockpitExerciseDetailSheet: View {
                         .transition(.move(edge: .top).combined(with: .opacity))
                 }
 
-                VStack(alignment: .leading, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        LazyVGrid(columns: compactInputColumns, spacing: 10) {
+                VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 8) {
                             CompactStepperControl(title: "Reps", value: $actualReps, range: 0...50)
-                            CompactStepperControl(title: "RPE", value: $actualRPE, range: 1...10)
+                                .frame(minWidth: 72)
                             WeightField(
                                 weightInPounds: $actualWeight,
                                 unit: weightUnit,
                                 onUnitChanged: onWeightUnitChanged
                             )
-                            .gridCellColumns(2)
+                            .frame(minWidth: 126)
+                            .layoutPriority(1)
+                            CompactStepperControl(title: "RPE", value: $actualRPE, range: 1...10)
+                                .frame(minWidth: 72)
                         }
                         .onChange(of: loggedSets.count) { _, _ in
                             resetActualInputs()
@@ -1059,13 +1062,13 @@ private struct CockpitExerciseDetailSheet: View {
                             .font(.caption.weight(.black))
                             .foregroundStyle(AuroraTheme.primaryText)
                             .frame(maxWidth: .infinity)
-                            .frame(height: 42)
+                            .frame(height: 38)
                             .background(AuroraTheme.mint.opacity(0.25), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                     .buttonStyle(.plain)
                 }
             }
-            .padding(18)
+            .padding(14)
         }
         .scrollIndicators(.hidden)
         .background {
@@ -1151,8 +1154,10 @@ private struct CockpitExerciseDetailSheet: View {
 
     private var compactActionColumns: [GridItem] {
         [
-            GridItem(.flexible(), spacing: 8),
-            GridItem(.flexible(), spacing: 8)
+            GridItem(.flexible(minimum: 0), spacing: 7),
+            GridItem(.flexible(minimum: 0), spacing: 7),
+            GridItem(.flexible(minimum: 0), spacing: 7),
+            GridItem(.flexible(minimum: 0), spacing: 7)
         ]
     }
 
@@ -1226,12 +1231,12 @@ private struct CockpitExerciseDetailSheet: View {
     private func splitActionButton(title: String, systemName: String, accent: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: systemName)
-                .font(.caption.weight(.black))
+                .font(.caption2.weight(.black))
                 .foregroundStyle(AuroraTheme.primaryText)
                 .lineLimit(1)
-                .minimumScaleFactor(0.74)
+                .minimumScaleFactor(0.68)
                 .frame(maxWidth: .infinity)
-                .frame(height: 34)
+                .frame(height: 32)
                 .background(accent.opacity(0.17), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -1341,17 +1346,17 @@ private struct CompactStepperControl: View {
     var suffix: String = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 5) {
             Text(title)
                 .font(.caption2.weight(.bold))
                 .foregroundStyle(AuroraTheme.tertiaryText)
 
-            HStack(spacing: 6) {
+            HStack(spacing: 4) {
                 Button {
                     value = max(range.lowerBound, value - step)
                 } label: {
                     Image(systemName: "minus")
-                        .frame(width: 24, height: 24)
+                        .frame(width: 20, height: 22)
                 }
                 .buttonStyle(.plain)
 
@@ -1359,19 +1364,19 @@ private struct CompactStepperControl: View {
                     .font(.caption.weight(.black))
                     .monospacedDigit()
                     .foregroundStyle(AuroraTheme.primaryText)
-                    .frame(minWidth: 28)
+                    .frame(minWidth: 22)
 
                 Button {
                     value = min(range.upperBound, value + step)
                 } label: {
                     Image(systemName: "plus")
-                        .frame(width: 24, height: 24)
+                        .frame(width: 20, height: 22)
                 }
                 .buttonStyle(.plain)
             }
             .foregroundStyle(AuroraTheme.primaryText)
         }
-        .padding(9)
+        .padding(7)
         .frame(maxWidth: .infinity)
         .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
@@ -1384,17 +1389,17 @@ private struct WeightField: View {
     @State private var displayWeight: Double?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 5) {
             Text("Load")
                 .font(.caption2.weight(.bold))
                 .foregroundStyle(AuroraTheme.tertiaryText)
 
-            HStack(spacing: 6) {
+            HStack(spacing: 4) {
                 Button {
                     adjustDisplayWeight(by: -increment)
                 } label: {
                     Image(systemName: "minus")
-                        .frame(width: 24, height: 24)
+                        .frame(width: 20, height: 22)
                 }
                 .buttonStyle(.plain)
 
@@ -1404,7 +1409,7 @@ private struct WeightField: View {
                     .monospacedDigit()
                     .multilineTextAlignment(.center)
                     .foregroundStyle(AuroraTheme.primaryText)
-                    .frame(minWidth: 34, maxWidth: 54)
+                    .frame(minWidth: 34, maxWidth: 48)
                     .onChange(of: displayWeight) { _, newValue in
                         weightInPounds = unit.pounds(fromDisplayValue: newValue)
                     }
@@ -1415,7 +1420,7 @@ private struct WeightField: View {
                     Text(unit.title)
                         .font(.caption2.weight(.black))
                         .foregroundStyle(AuroraTheme.obsidian)
-                        .frame(width: 28, height: 24)
+                        .frame(width: 26, height: 22)
                         .background(AuroraTheme.primaryText, in: Capsule())
                 }
                 .buttonStyle(.plain)
@@ -1425,13 +1430,13 @@ private struct WeightField: View {
                     adjustDisplayWeight(by: increment)
                 } label: {
                     Image(systemName: "plus")
-                        .frame(width: 24, height: 24)
+                        .frame(width: 20, height: 22)
                 }
                 .buttonStyle(.plain)
             }
             .foregroundStyle(AuroraTheme.primaryText)
         }
-        .padding(9)
+        .padding(7)
         .frame(maxWidth: .infinity)
         .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .onAppear {
