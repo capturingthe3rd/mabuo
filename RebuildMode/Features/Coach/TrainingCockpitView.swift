@@ -508,30 +508,41 @@ struct TrainingCockpitView: View {
     }
 
     private func executeWorkoutVoiceCommand(_ command: PACWorkoutVoiceCommand) {
-        switch command {
-        case .startRestTimer:
+        let response = PACWorkoutCommandRouter.response(
+            for: command,
+            context: PACWorkoutCommandRouter.Context(
+                completedSets: workout.completedSetTotal,
+                targetSets: workout.targetSetTotal,
+                suggestedRestSeconds: suggestedRestSeconds
+            )
+        )
+        executeWorkoutRouterResponse(response)
+    }
+
+    private func executeWorkoutRouterResponse(_ response: PACWorkoutCommandRouter.Response) {
+        switch response {
+        case let .startRest(seconds, spokenText):
             startSessionIfNeeded()
-            timer.startRest(seconds: suggestedRestSeconds)
+            timer.startRest(seconds: seconds)
             isPaused = false
-            scheduleTimerFinishedNotification(seconds: suggestedRestSeconds, phase: "Rest")
-            pacVoice.speakResponse("Rest timer started for \(suggestedRestSeconds) seconds.", policy: pacListeningPolicy)
+            scheduleTimerFinishedNotification(seconds: seconds, phase: "Rest")
+            pacVoice.speakResponse(spokenText, policy: pacListeningPolicy)
         case .logSet:
             quickLogNextAvailableSetFromPAC()
-        case .setsLeft:
-            let setWord = remainingSetTotal == 1 ? "set" : "sets"
-            pacVoice.speakResponse("\(remainingSetTotal) \(setWord) left.", policy: pacListeningPolicy)
-        case .endSession:
-            showsEndSessionConfirmation = true
-            pacVoice.speakResponse("Confirm on screen to end and bank this session.", policy: pacListeningPolicy)
-        case .whatsNext:
+        case let .speak(text):
+            pacVoice.speakResponse(text, policy: pacListeningPolicy)
+        case .openAdjustment:
+            expandNextEditableExerciseFromPAC()
+        case .resolveWhatsNext:
             pacVoice.resolveTapToTalk(
                 transcript: pacVoice.lastTranscript,
                 baseCue: workoutPACCommandCue,
                 voiceMode: pacVoiceMode,
                 policy: pacListeningPolicy
             )
-        case .adjustWorkout:
-            expandNextEditableExerciseFromPAC()
+        case let .requestEndSessionConfirmation(text):
+            showsEndSessionConfirmation = true
+            pacVoice.speakResponse(text, policy: pacListeningPolicy)
         case .unknown:
             pacVoice.speakResponse("I heard you, but I do not have that workout command yet.", policy: pacListeningPolicy)
         }
