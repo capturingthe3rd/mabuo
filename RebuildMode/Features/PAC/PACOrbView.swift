@@ -97,6 +97,26 @@ struct PACStatusRow: View {
     }
 }
 
+struct PACAudioStatusPill: View {
+    let status: PACAudioRouteStatus
+
+    var body: some View {
+        Label(status.headline, systemImage: status.isLikelyAirPods ? "airpodspro" : "waveform")
+            .font(.caption2.weight(.black))
+            .foregroundStyle(status.isLikelyAirPods ? AuroraTheme.cyan : AuroraTheme.secondaryText)
+            .lineLimit(1)
+            .minimumScaleFactor(0.72)
+            .padding(.horizontal, 10)
+            .frame(height: 28)
+            .background(AuroraTheme.alabaster.opacity(0.055), in: Capsule())
+            .overlay {
+                Capsule()
+                    .stroke(AuroraTheme.alabaster.opacity(0.10), lineWidth: 1)
+            }
+            .accessibilityLabel(status.headline)
+    }
+}
+
 #Preview {
     VStack(spacing: 12) {
         PACStatusRow(cue: .today(readinessScore: 82, nextWorkoutTitle: "Upper Rebuild", mealCount: 1, rank: "D"))

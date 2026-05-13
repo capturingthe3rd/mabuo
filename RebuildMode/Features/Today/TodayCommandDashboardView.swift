@@ -19,6 +19,7 @@ struct TodayCommandDashboardView: View {
     let onToggleQuest: (DailyQuest) -> Void
     @State private var isAopCommandExpanded = false
     @StateObject private var pacVoice = PACVoiceSessionController()
+    @StateObject private var pacAudioRoute = PACAudioRouteService()
     @AppStorage("mabuo.pacVoiceMode") private var pacVoiceModeRaw = PACVoiceMode.defaultMode.rawValue
     @AppStorage("mabuo.pacListeningPolicy") private var pacListeningPolicyRaw = PACListeningPolicy.defaultPolicy.rawValue
 
@@ -45,6 +46,7 @@ struct TodayCommandDashboardView: View {
                                 state: pacVoice.presenceState,
                                 statusText: pacVoice.statusText,
                                 policy: pacListeningPolicy,
+                                audioStatus: pacAudioRoute.status,
                                 onTap: handlePACTalk
                             )
 
@@ -112,6 +114,9 @@ struct TodayCommandDashboardView: View {
                 }
                 .onDisappear {
                     pacVoice.stopTapToTalk()
+                }
+                .onChange(of: pacAudioRoute.status) { _, status in
+                    pacVoice.handleAudioRouteChanged(status)
                 }
                 .animation(reduceMotion ? nil : AuroraTheme.motionStandard, value: isAopCommandExpanded)
             }
@@ -455,15 +460,22 @@ private struct TodayPACVoiceControlRow: View {
     let state: PACPresenceState
     let statusText: String
     let policy: PACListeningPolicy
+    let audioStatus: PACAudioRouteStatus
     let onTap: () -> Void
 
     var body: some View {
         HStack(spacing: 10) {
-            Label(statusLabel, systemImage: state.symbolName)
-                .font(.caption.weight(.black))
-                .foregroundStyle(AuroraTheme.secondaryText)
-                .lineLimit(1)
-                .minimumScaleFactor(0.72)
+            VStack(alignment: .leading, spacing: 6) {
+                Label(statusLabel, systemImage: state.symbolName)
+                    .font(.caption.weight(.black))
+                    .foregroundStyle(AuroraTheme.secondaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.72)
+
+                if policy != .muted {
+                    PACAudioStatusPill(status: audioStatus)
+                }
+            }
 
             Spacer(minLength: 0)
 

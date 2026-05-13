@@ -24,6 +24,7 @@ struct TrainingCockpitView: View {
     @State private var didSpeakSessionStart = false
     @State private var logCueResetTask: Task<Void, Never>?
     @StateObject private var pacVoice = PACVoiceSessionController()
+    @StateObject private var pacAudioRoute = PACAudioRouteService()
     @AppStorage("mabuo.workoutWeightUnit") private var workoutWeightUnitRaw = WorkoutWeightUnit.pounds.rawValue
     @AppStorage("mabuo.pacVoiceMode") private var pacVoiceModeRaw = PACVoiceMode.defaultMode.rawValue
     @AppStorage("mabuo.pacListeningPolicy") private var pacListeningPolicyRaw = PACListeningPolicy.defaultPolicy.rawValue
@@ -37,6 +38,8 @@ struct TrainingCockpitView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     cockpitHeader
                     PACStatusRow(cue: displayedWorkoutPACCommandCue, compact: true)
+                    PACAudioStatusPill(status: pacAudioRoute.status)
+                        .padding(.horizontal, 2)
                     timerPanel
 
                     VStack(alignment: .leading, spacing: 10) {
@@ -148,6 +151,9 @@ struct TrainingCockpitView: View {
             pacVoice.stopTapToTalk()
             logCueResetTask?.cancel()
             persistChange()
+        }
+        .onChange(of: pacAudioRoute.status) { _, status in
+            pacVoice.handleAudioRouteChanged(status)
         }
         .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in
             let shouldSpeakRestComplete = timer.phase == .rest && timer.remainingSeconds == 1
