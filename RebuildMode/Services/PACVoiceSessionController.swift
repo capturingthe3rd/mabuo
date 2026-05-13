@@ -23,6 +23,15 @@ enum PACWorkoutVoiceCommand: Equatable {
     case adjustWorkout
     case unknown(String)
 
+    var shouldAutoResolve: Bool {
+        switch self {
+        case .setsLeft, .whatsNext:
+            return true
+        case .startRestTimer, .logSet, .endSession, .adjustWorkout, .unknown:
+            return false
+        }
+    }
+
     static func parse(_ transcript: String) -> PACWorkoutVoiceCommand {
         let normalized = transcript
             .lowercased()
@@ -36,7 +45,12 @@ enum PACWorkoutVoiceCommand: Equatable {
         if normalized.contains("log") && normalized.contains("set") {
             return .logSet
         }
-        if normalized.contains("sets left") || normalized.contains("how many sets") || normalized.contains("many sets remain") {
+        let asksAboutSetCount = normalized.contains("set") || normalized.contains("sets")
+        let asksAboutRemaining = normalized.contains("left") || normalized.contains("remain")
+        if (asksAboutSetCount && asksAboutRemaining)
+            || normalized.contains("how many sets")
+            || normalized.contains("how many set")
+            || normalized.contains("how much sets") {
             return .setsLeft
         }
         if normalized.contains("end") && (normalized.contains("session") || normalized.contains("workout")) {

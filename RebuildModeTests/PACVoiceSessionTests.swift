@@ -192,10 +192,22 @@ final class PACVoiceSessionTests: XCTestCase {
         XCTAssertEqual(PACWorkoutVoiceCommand.parse("start rest timer"), .startRestTimer)
         XCTAssertEqual(PACWorkoutVoiceCommand.parse("log this set"), .logSet)
         XCTAssertEqual(PACWorkoutVoiceCommand.parse("how many sets left"), .setsLeft)
+        XCTAssertEqual(PACWorkoutVoiceCommand.parse("how many set left"), .setsLeft)
+        XCTAssertEqual(PACWorkoutVoiceCommand.parse("how much sets left"), .setsLeft)
+        XCTAssertEqual(PACWorkoutVoiceCommand.parse("sets are left"), .setsLeft)
         XCTAssertEqual(PACWorkoutVoiceCommand.parse("end session"), .endSession)
         XCTAssertEqual(PACWorkoutVoiceCommand.parse("what's next"), .whatsNext)
         XCTAssertEqual(PACWorkoutVoiceCommand.parse("adjust today's workout"), .adjustWorkout)
         XCTAssertEqual(PACWorkoutVoiceCommand.parse("how many reps"), .unknown("how many reps"))
+    }
+
+    func testWorkoutVoiceCommandAutoResolvesSafeQuestionCommands() {
+        XCTAssertTrue(PACWorkoutVoiceCommand.setsLeft.shouldAutoResolve)
+        XCTAssertTrue(PACWorkoutVoiceCommand.whatsNext.shouldAutoResolve)
+        XCTAssertFalse(PACWorkoutVoiceCommand.logSet.shouldAutoResolve)
+        XCTAssertFalse(PACWorkoutVoiceCommand.startRestTimer.shouldAutoResolve)
+        XCTAssertFalse(PACWorkoutVoiceCommand.endSession.shouldAutoResolve)
+        XCTAssertFalse(PACWorkoutVoiceCommand.unknown("how many reps").shouldAutoResolve)
     }
 
     func testTapToTalkStoresRecognizedTranscriptBeforeResolving() async {

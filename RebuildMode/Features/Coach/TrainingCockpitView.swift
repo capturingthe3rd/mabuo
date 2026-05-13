@@ -23,6 +23,7 @@ struct TrainingCockpitView: View {
     @State private var didJustLogSet = false
     @State private var didSpeakSessionStart = false
     @State private var logCueResetTask: Task<Void, Never>?
+    @State private var pacAutoResolveTask: Task<Void, Never>?
     @StateObject private var pacVoice = PACVoiceSessionController()
     @StateObject private var pacAudioRoute = PACAudioRouteService()
     @AppStorage("mabuo.workoutWeightUnit") private var workoutWeightUnitRaw = WorkoutWeightUnit.pounds.rawValue
@@ -152,10 +153,14 @@ struct TrainingCockpitView: View {
         .onDisappear {
             pacVoice.stopTapToTalk()
             logCueResetTask?.cancel()
+            pacAutoResolveTask?.cancel()
             persistChange()
         }
         .onChange(of: pacAudioRoute.status) { _, status in
             pacVoice.handleAudioRouteChanged(status)
+        }
+        .onChange(of: pacVoice.lastTranscript) { _, transcript in
+            schedulePACAutoResolve(for: transcript)
         }
         .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in
             let shouldSpeakRestComplete = timer.phase == .rest && timer.remainingSeconds == 1
@@ -502,10 +507,26 @@ struct TrainingCockpitView: View {
     }
 
     private func handlePACTalk() {
+        pacAutoResolveTask?.cancel()
         if pacVoice.presenceState == .listening {
             executeWorkoutVoiceCommand(PACWorkoutVoiceCommand.parse(pacVoice.lastTranscript))
         } else {
             pacVoice.startTapToTalk(policy: pacListeningPolicy)
+        }
+    }
+
+    private func schedulePACAutoResolve(for transcript: String) {
+        pacAutoResolveTask?.cancel()
+        let command = PACWorkoutVoiceCommand.parse(transcript)
+        guard pacVoice.presenceState == .listening, command.shouldAutoResolve else { return }
+
+        pacAutoResolveTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(650))
+            guard Task.isCancelled == false else { return }
+            guard pacVoice.presenceState == .listening else { return }
+            guard pacVoice.lastTranscript == transcript else { return }
+            executeWorkoutVoiceCommand(command)
+            pacAutoResolveTask = nil
         }
     }
 
