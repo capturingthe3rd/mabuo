@@ -149,9 +149,6 @@ struct CoachView: View {
         workout = activeWorkout
         try? modelContext.save()
         onAopEvent(.coachCommandOpened)
-        withAnimation(coachModeAnimation) {
-            isShowingCockpit = true
-        }
     }
 }
 

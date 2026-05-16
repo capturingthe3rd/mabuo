@@ -88,6 +88,9 @@
 		010000000000000000000050 /* PACWorkoutIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000052 /* PACWorkoutIntents.swift */; };
 		010000000000000000000051 /* AppleMusicPlaybackService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000053 /* AppleMusicPlaybackService.swift */; };
 		010000000000000000000052 /* AppleMusicPlaybackServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000054 /* AppleMusicPlaybackServiceTests.swift */; };
+		010000000000000000000053 /* PACWorkoutConversationModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000055 /* PACWorkoutConversationModels.swift */; };
+		010000000000000000000054 /* PACWorkoutConversationBubble.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000056 /* PACWorkoutConversationBubble.swift */; };
+		010000000000000000000055 /* PACWorkoutConversationModelsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020000000000000000000057 /* PACWorkoutConversationModelsTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -184,6 +187,9 @@
 		020000000000000000000052 /* PACWorkoutIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PACWorkoutIntents.swift; sourceTree = "<group>"; };
 		020000000000000000000053 /* AppleMusicPlaybackService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleMusicPlaybackService.swift; sourceTree = "<group>"; };
 		020000000000000000000054 /* AppleMusicPlaybackServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleMusicPlaybackServiceTests.swift; sourceTree = "<group>"; };
+		020000000000000000000055 /* PACWorkoutConversationModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PACWorkoutConversationModels.swift; sourceTree = "<group>"; };
+		020000000000000000000056 /* PACWorkoutConversationBubble.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PACWorkoutConversationBubble.swift; sourceTree = "<group>"; };
+		020000000000000000000057 /* PACWorkoutConversationModelsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PACWorkoutConversationModelsTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -302,6 +308,8 @@
 				020000000000000000000005 /* CoachView.swift */,
 				02000000000000000000001D /* ExerciseSetRow.swift */,
 				02000000000000000000001E /* WorkoutCardView.swift */,
+				020000000000000000000055 /* PACWorkoutConversationModels.swift */,
+				020000000000000000000056 /* PACWorkoutConversationBubble.swift */,
 				020000000000000000000042 /* TrainingProgramPlannerView.swift */,
 				020000000000000000000043 /* TrainingCockpitView.swift */,
 				020000000000000000000044 /* RebuildWeekMapView.swift */,
@@ -352,6 +360,7 @@
 				02000000000000000000004D /* PACAudioRouteServiceTests.swift */,
 				020000000000000000000054 /* AppleMusicPlaybackServiceTests.swift */,
 				020000000000000000000050 /* PACWorkoutCommandRouterTests.swift */,
+				020000000000000000000057 /* PACWorkoutConversationModelsTests.swift */,
 				020000000000000000000051 /* PACWorkoutIntentTests.swift */,
 			);
 			path = RebuildModeTests;
@@ -575,6 +584,8 @@
 				01000000000000000000004D /* PACWorkoutCommandRouter.swift in Sources */,
 				010000000000000000000050 /* PACWorkoutIntents.swift in Sources */,
 				010000000000000000000051 /* AppleMusicPlaybackService.swift in Sources */,
+				010000000000000000000053 /* PACWorkoutConversationModels.swift in Sources */,
+				010000000000000000000054 /* PACWorkoutConversationBubble.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -597,6 +608,7 @@
 				01000000000000000000004B /* PACAudioRouteServiceTests.swift in Sources */,
 				010000000000000000000052 /* AppleMusicPlaybackServiceTests.swift in Sources */,
 				01000000000000000000004E /* PACWorkoutCommandRouterTests.swift in Sources */,
+				010000000000000000000055 /* PACWorkoutConversationModelsTests.swift in Sources */,
 				01000000000000000000004F /* PACWorkoutIntentTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

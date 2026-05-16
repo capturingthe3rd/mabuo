@@ -198,6 +198,12 @@ final class PACVoiceSessionTests: XCTestCase {
         XCTAssertEqual(PACWorkoutVoiceCommand.parse("end session"), .endSession)
         XCTAssertEqual(PACWorkoutVoiceCommand.parse("what's next"), .whatsNext)
         XCTAssertEqual(PACWorkoutVoiceCommand.parse("adjust today's workout"), .adjustWorkout)
+        XCTAssertEqual(PACWorkoutVoiceCommand.parse("that felt heavy"), .feelingHeavy)
+        XCTAssertEqual(PACWorkoutVoiceCommand.parse("this is too heavy"), .feelingHeavy)
+        XCTAssertEqual(PACWorkoutVoiceCommand.parse("my knee hurts"), .painSignal)
+        XCTAssertEqual(PACWorkoutVoiceCommand.parse("sharp pain in my shoulder"), .painSignal)
+        XCTAssertEqual(PACWorkoutVoiceCommand.parse("lower the next set"), .lowerLoad)
+        XCTAssertEqual(PACWorkoutVoiceCommand.parse("keep the same weight"), .keepWeight)
         XCTAssertEqual(PACWorkoutVoiceCommand.parse("how many reps"), .unknown("how many reps"))
     }
 
@@ -207,6 +213,10 @@ final class PACVoiceSessionTests: XCTestCase {
         XCTAssertFalse(PACWorkoutVoiceCommand.logSet.shouldAutoResolve)
         XCTAssertFalse(PACWorkoutVoiceCommand.startRestTimer.shouldAutoResolve)
         XCTAssertFalse(PACWorkoutVoiceCommand.endSession.shouldAutoResolve)
+        XCTAssertFalse(PACWorkoutVoiceCommand.feelingHeavy.shouldAutoResolve)
+        XCTAssertFalse(PACWorkoutVoiceCommand.painSignal.shouldAutoResolve)
+        XCTAssertFalse(PACWorkoutVoiceCommand.lowerLoad.shouldAutoResolve)
+        XCTAssertFalse(PACWorkoutVoiceCommand.keepWeight.shouldAutoResolve)
         XCTAssertFalse(PACWorkoutVoiceCommand.unknown("how many reps").shouldAutoResolve)
     }
 

@@ -23,6 +23,11 @@ struct TrainingCockpitView: View {
     @State private var localSessionElapsedSeconds = 0
     @State private var didJustLogSet = false
     @State private var didSpeakSessionStart = false
+    @State private var isShowingPACConversation = false
+    @State private var pacConversationDraft = ""
+    @State private var pacConversationMessages: [PACWorkoutConversationMessage] = [
+        .pac("I'm with you. Ask me what's next, how many sets are left, or tell me how the set felt.")
+    ]
     @State private var logCueResetTask: Task<Void, Never>?
     @State private var pacAutoResolveTask: Task<Void, Never>?
     @StateObject private var pacVoice = PACVoiceSessionController()
@@ -40,7 +45,6 @@ struct TrainingCockpitView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     cockpitHeader
-                    PACStatusRow(cue: displayedWorkoutPACCommandCue, compact: true)
                     if pacListeningPolicy != .muted {
                         PACAudioStatusPill(status: pacAudioRoute.status)
                             .padding(.horizontal, 2)
@@ -85,6 +89,7 @@ struct TrainingCockpitView: View {
             }
 
             exerciseControlBubbleOverlay
+            pacConversationOverlay
         }
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
@@ -127,6 +132,16 @@ struct TrainingCockpitView: View {
     private var cockpitHeader: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top, spacing: 14) {
+                Button {
+                    withAnimation(AuroraTheme.motionQuick) {
+                        isShowingPACConversation = true
+                    }
+                } label: {
+                    PACOrbView(state: displayedWorkoutPACCommandCue.state, size: 42)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Open PAC training chat")
+
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Training Lock-In")
                         .font(.caption.weight(.black))
@@ -141,6 +156,12 @@ struct TrainingCockpitView: View {
                     Text(lockInStatusText)
                         .font(.subheadline)
                         .foregroundStyle(AuroraTheme.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Text(displayedWorkoutPACCommandCue.detail)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AuroraTheme.secondaryText)
+                        .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
@@ -209,6 +230,46 @@ struct TrainingCockpitView: View {
         }
     }
 
+    @ViewBuilder
+    private var pacConversationOverlay: some View {
+        if isShowingPACConversation {
+            GeometryReader { proxy in
+                ZStack(alignment: .bottom) {
+                    Color.black.opacity(0.52)
+                        .ignoresSafeArea()
+                        .transition(.opacity)
+                        .onTapGesture {
+                            withAnimation(AuroraTheme.motionQuick) {
+                                isShowingPACConversation = false
+                            }
+                        }
+
+                    PACWorkoutConversationBubble(
+                        messages: pacConversationMessages,
+                        presenceState: pacVoice.presenceState,
+                        draftText: $pacConversationDraft,
+                        onSend: handlePACConversationText,
+                        onAction: handlePACActionChip,
+                        onClose: {
+                            withAnimation(AuroraTheme.motionQuick) {
+                                isShowingPACConversation = false
+                            }
+                        }
+                    )
+                    .frame(maxWidth: min(proxy.size.width - 28, 520))
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, max(proxy.safeAreaInsets.bottom + 16, 26))
+                    .transition(
+                        .scale(scale: 0.94, anchor: .bottom)
+                            .combined(with: .opacity)
+                            .combined(with: .move(edge: .bottom))
+                    )
+                }
+            }
+            .zIndex(30)
+        }
+    }
+
     private var timerPanel: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
@@ -222,7 +283,7 @@ struct TrainingCockpitView: View {
 
             Spacer()
 
-            timerButton(systemName: timer.isRunning ? "pause.fill" : "play.fill", label: "Pause") {
+            timerButton(systemName: timer.isRunning ? "pause.fill" : "play.fill", label: timer.isRunning ? "Pause timer" : "Start timer") {
                 if timer.isRunning {
                     timer.pause()
                     timerNotificationScheduler.cancelTimerNotifications()
@@ -242,7 +303,7 @@ struct TrainingCockpitView: View {
                 }
             }
 
-            timerButton(systemName: "timer", label: "Rest") {
+            timerButton(systemName: "timer", label: "Start rest") {
                 startSessionIfNeeded()
                 timer.startRest(seconds: suggestedRestSeconds)
                 isPaused = false
@@ -253,7 +314,7 @@ struct TrainingCockpitView: View {
                 handlePACTalk()
             }
 
-            timerButton(systemName: "arrow.counterclockwise", label: "Reset") {
+            timerButton(systemName: "arrow.counterclockwise", label: "Reset timer") {
                 timer.reset()
                 timerNotificationScheduler.cancelTimerNotifications()
                 isPaused = false
@@ -412,6 +473,18 @@ struct TrainingCockpitView: View {
 
     private var remainingSetTotal: Int {
         max(0, workout.targetSetTotal - workout.completedSetTotal)
+    }
+
+    private var nextAvailableExercise: PlannedExercise? {
+        workout.plannedExercises.first(where: { workout.completedSetCount(for: $0) < $0.targetSets })
+    }
+
+    private var nextUpcomingExerciseAfterCurrent: PlannedExercise? {
+        guard let current = nextAvailableExercise,
+              let index = workout.plannedExercises.firstIndex(where: { $0.id == current.id }) else {
+            return nil
+        }
+        return workout.plannedExercises.dropFirst(index + 1).first(where: { workout.completedSetCount(for: $0) < $0.targetSets })
     }
 
     private var workoutPACCommandCue: PACCommandCue {
@@ -608,8 +681,13 @@ struct TrainingCockpitView: View {
 
     private func handlePACTalk() {
         pacAutoResolveTask?.cancel()
+        withAnimation(AuroraTheme.motionQuick) {
+            isShowingPACConversation = true
+        }
         if pacVoice.presenceState == .listening {
-            executeWorkoutVoiceCommand(PACWorkoutVoiceCommand.parse(pacVoice.lastTranscript))
+            let transcript = pacVoice.lastTranscript
+            appendUserMessageIfNeeded(transcript)
+            executeWorkoutVoiceCommand(PACWorkoutVoiceCommand.parse(transcript))
         } else {
             pacVoice.startTapToTalk(policy: pacListeningPolicy)
         }
@@ -636,10 +714,53 @@ struct TrainingCockpitView: View {
             context: PACWorkoutCommandRouter.Context(
                 completedSets: workout.completedSetTotal,
                 targetSets: workout.targetSetTotal,
-                suggestedRestSeconds: suggestedRestSeconds
+                suggestedRestSeconds: suggestedRestSeconds,
+                currentExerciseName: nextAvailableExercise?.exercise.name ?? "the current move",
+                nextExerciseName: nextUpcomingExerciseAfterCurrent?.exercise.name
             )
         )
         executeWorkoutRouterResponse(response)
+    }
+
+    private func handlePACConversationText(_ text: String) {
+        pacConversationMessages.append(.user(text))
+        executeWorkoutVoiceCommand(PACWorkoutVoiceCommand.parse(text))
+    }
+
+    private func appendUserMessageIfNeeded(_ text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.isEmpty == false else { return }
+        guard pacConversationMessages.last?.text != trimmed else { return }
+        pacConversationMessages.append(.user(trimmed))
+    }
+
+    private func appendPACMessage(_ text: String, actions: [PACWorkoutCommandRouter.Action] = []) {
+        pacConversationMessages.append(
+            .pac(text, actions: actions.map(PACWorkoutActionChip.init(action:)))
+        )
+    }
+
+    private func handlePACActionChip(_ chip: PACWorkoutActionChip) {
+        switch chip.action {
+        case .logSet:
+            quickLogNextAvailableSetFromPAC()
+        case let .logRPE(rpe):
+            quickLogNextAvailableSetFromPAC(actualRPE: rpe)
+        case .dropLoad:
+            lowerNextAvailableExerciseLoadFromPAC()
+        case .keepWeight:
+            appendPACMessage("Keeping the next set at the planned load.")
+            pacVoice.speakResponse("Keeping the next set at the planned load.", policy: pacListeningPolicy)
+        case .startRest:
+            executeWorkoutRouterResponse(.startRest(seconds: suggestedRestSeconds, spokenText: "Rest timer started for \(suggestedRestSeconds) seconds."))
+        case .openCurrentExercise:
+            expandNextEditableExerciseFromPAC()
+        case .skipExercise:
+            skipNextAvailableExerciseFromPAC()
+        case .addNote:
+            appendPACMessage("Note captured for review: watch this movement and prioritize clean reps.")
+            pacVoice.speakResponse("Note captured for review.", policy: pacListeningPolicy)
+        }
     }
 
     private func executeWorkoutRouterResponse(_ response: PACWorkoutCommandRouter.Response) {
@@ -653,26 +774,29 @@ struct TrainingCockpitView: View {
         case .logSet:
             quickLogNextAvailableSetFromPAC()
         case let .speak(text):
+            appendPACMessage(text)
+            pacVoice.speakResponse(text, policy: pacListeningPolicy)
+        case let .speakWithActions(text, actions):
+            appendPACMessage(text, actions: actions)
             pacVoice.speakResponse(text, policy: pacListeningPolicy)
         case .openAdjustment:
             expandNextEditableExerciseFromPAC()
-        case .resolveWhatsNext:
-            pacVoice.resolveTapToTalk(
-                transcript: pacVoice.lastTranscript,
-                baseCue: workoutPACCommandCue,
-                voiceMode: pacVoiceMode,
-                policy: pacListeningPolicy
-            )
         case let .requestEndSessionConfirmation(text):
             showsEndSessionConfirmation = true
+            appendPACMessage(text)
             pacVoice.speakResponse(text, policy: pacListeningPolicy)
-        case .unknown:
-            pacVoice.speakResponse("I heard you, but I do not have that workout command yet.", policy: pacListeningPolicy)
+        case let .unknown(transcript):
+            let text = transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                ? "I heard you, but I do not have that workout command yet."
+                : "I heard \"\(transcript)\", but I do not have that workout command yet."
+            appendPACMessage(text)
+            pacVoice.speakResponse(text, policy: pacListeningPolicy)
         }
     }
 
-    private func quickLogNextAvailableSetFromPAC() {
-        guard let plannedExercise = workout.plannedExercises.first(where: { workout.completedSetCount(for: $0) < $0.targetSets }) else {
+    private func quickLogNextAvailableSetFromPAC(actualRPE: Int? = nil) {
+        guard let plannedExercise = nextAvailableExercise else {
+            appendPACMessage("All planned sets are already banked.")
             pacVoice.speakResponse("All planned sets are already banked.", policy: pacListeningPolicy)
             return
         }
@@ -682,10 +806,54 @@ struct TrainingCockpitView: View {
             in: workout,
             actualReps: plannedExercise.targetReps,
             actualWeight: plannedExercise.suggestedWeight,
-            actualRPE: plannedExercise.targetRPE
+            actualRPE: actualRPE ?? plannedExercise.targetRPE
         )
         selectedExerciseSheet = SelectedCockpitExercise(id: plannedExercise.id)
+        appendPACMessage("Banked \(plannedExercise.exercise.name). \(remainingSetTotal) sets left.")
         persistLoggedSet()
+    }
+
+    private func lowerNextAvailableExerciseLoadFromPAC() {
+        guard let plannedExercise = nextAvailableExercise else {
+            appendPACMessage("No remaining planned load to adjust.")
+            return
+        }
+        guard let currentWeight = plannedExercise.suggestedWeight else {
+            appendPACMessage("\(plannedExercise.exercise.name) has no planned load to lower.")
+            return
+        }
+        let adjustedWeight = max(0, currentWeight * 0.95)
+        coachService.editPlannedExercise(
+            plannedExercise.id,
+            in: workout,
+            targetSets: plannedExercise.targetSets,
+            targetReps: plannedExercise.targetReps,
+            suggestedWeight: adjustedWeight,
+            targetRPE: plannedExercise.targetRPE,
+            restSeconds: plannedExercise.restSeconds,
+            coachNote: "PAC lowered the next attempt after a heavy set."
+        )
+        appendPACMessage("Lowered the next \(plannedExercise.exercise.name) attempt by 5%.")
+        persistChange()
+    }
+
+    private func skipNextAvailableExerciseFromPAC() {
+        guard let plannedExercise = nextAvailableExercise else {
+            appendPACMessage("There is no remaining movement to skip.")
+            return
+        }
+        coachService.editPlannedExercise(
+            plannedExercise.id,
+            in: workout,
+            targetSets: 0,
+            targetReps: plannedExercise.targetReps,
+            suggestedWeight: plannedExercise.suggestedWeight,
+            targetRPE: plannedExercise.targetRPE,
+            restSeconds: plannedExercise.restSeconds,
+            coachNote: "PAC skipped this movement after an in-session safety signal."
+        )
+        appendPACMessage("Skipped \(plannedExercise.exercise.name). Choose the next movement when ready.")
+        persistChange()
     }
 
     private func expandNextEditableExerciseFromPAC() {

@@ -21,13 +21,17 @@ enum PACWorkoutVoiceCommand: Equatable {
     case endSession
     case whatsNext
     case adjustWorkout
+    case feelingHeavy
+    case painSignal
+    case lowerLoad
+    case keepWeight
     case unknown(String)
 
     var shouldAutoResolve: Bool {
         switch self {
         case .setsLeft, .whatsNext:
             return true
-        case .startRestTimer, .logSet, .endSession, .adjustWorkout, .unknown:
+        case .startRestTimer, .logSet, .endSession, .adjustWorkout, .feelingHeavy, .painSignal, .lowerLoad, .keepWeight, .unknown:
             return false
         }
     }
@@ -61,6 +65,18 @@ enum PACWorkoutVoiceCommand: Equatable {
         }
         if normalized.contains("adjust") || normalized.contains("change workout") || normalized.contains("modify workout") {
             return .adjustWorkout
+        }
+        if normalized.contains("pain") || normalized.contains("hurt") || normalized.contains("hurts") || normalized.contains("sharp") {
+            return .painSignal
+        }
+        if normalized.contains("heavy") || normalized.contains("harder than expected") || normalized.contains("too much") {
+            return .feelingHeavy
+        }
+        if normalized.contains("lower") || normalized.contains("drop") || normalized.contains("decrease") {
+            return .lowerLoad
+        }
+        if normalized.contains("keep") && (normalized.contains("weight") || normalized.contains("load")) {
+            return .keepWeight
         }
         return .unknown(transcript)
     }

@@ -30,6 +30,7 @@ struct TrainingProgramPlannerView: View {
     @State private var selectedLaunchMode: TrainingLaunchMode?
     @State private var pendingCustomWorkoutTitle: String?
     @State private var pendingCustomWorkoutDrafts: [CustomWorkoutExerciseDraft] = []
+    @State private var hasPreparedWorkout = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -58,13 +59,20 @@ struct TrainingProgramPlannerView: View {
                 plannerActionBar
                     .id("planner-action-bar")
 
-                WorkoutCardView(
-                    workout: workout,
-                    coachService: coachService,
-                    profile: profile,
-                    onAopEvent: onAopEvent,
-                    onStartWorkout: onStartWorkout
-                )
+                if hasPreparedWorkout {
+                    WorkoutCardView(
+                        workout: workout,
+                        coachService: coachService,
+                        profile: profile,
+                        onAopEvent: onAopEvent,
+                        onStartWorkout: onStartWorkout
+                    )
+                    .id(workout.id)
+                    .transition(.asymmetric(
+                        insertion: .opacity.combined(with: .scale(scale: 0.985, anchor: .top)),
+                        removal: .opacity
+                    ))
+                }
             }
 
             if isShowingTrainingModeSelector {
@@ -98,6 +106,7 @@ struct TrainingProgramPlannerView: View {
         .animation(reduceMotion ? nil : AuroraTheme.motionStandard, value: isShowingTrainingModeSelector)
         .animation(reduceMotion ? nil : AuroraTheme.motionStandard, value: isShowingPreTrainingBubble)
         .animation(reduceMotion ? nil : AuroraTheme.motionStandard, value: isShowingCustomWorkoutBuilder)
+        .animation(reduceMotion ? nil : AuroraTheme.motionStandard, value: hasPreparedWorkout)
     }
 
     private var plannerActionBar: some View {
@@ -209,6 +218,7 @@ struct TrainingProgramPlannerView: View {
 
     private func selectAIDesignedWorkout() {
         selectedLaunchMode = .aiDesigned
+        hasPreparedWorkout = false
         pendingCustomWorkoutTitle = nil
         pendingCustomWorkoutDrafts = []
         isShowingTrainingModeSelector = false
@@ -218,6 +228,7 @@ struct TrainingProgramPlannerView: View {
 
     private func selectPersonalWorkout() {
         selectedLaunchMode = .personalWorkout
+        hasPreparedWorkout = false
         isShowingTrainingModeSelector = false
         isShowingPreTrainingBubble = false
         isShowingCustomWorkoutBuilder = true
@@ -231,15 +242,18 @@ struct TrainingProgramPlannerView: View {
     }
 
     private func handlePreTrainingSave() {
-        onApplyAdjustment()
         if selectedLaunchMode == .personalWorkout,
            let pendingCustomWorkoutTitle,
            pendingCustomWorkoutDrafts.isEmpty == false {
             onSaveCustomWorkout(pendingCustomWorkoutTitle, pendingCustomWorkoutDrafts)
             self.pendingCustomWorkoutTitle = nil
             pendingCustomWorkoutDrafts = []
+        } else {
+            onApplyAdjustment()
         }
         selectedLaunchMode = nil
+        isShowingPreTrainingBubble = false
+        hasPreparedWorkout = true
     }
 }
 
