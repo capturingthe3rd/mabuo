@@ -1,5 +1,10 @@
 import SwiftUI
 
+private enum TrainingLaunchMode {
+    case aiDesigned
+    case personalWorkout
+}
+
 struct TrainingProgramPlannerView: View {
     enum PlannerSection: String, CaseIterable {
         case preTraining = "Pre-Training Input"
@@ -19,8 +24,12 @@ struct TrainingProgramPlannerView: View {
     var onAopAnchorVisibilityChanged: (Bool) -> Void
     var onExpandedSectionChanged: (String?) -> Void = { _ in }
 
+    @State private var isShowingTrainingModeSelector = false
     @State private var isShowingPreTrainingBubble = false
     @State private var isShowingCustomWorkoutBuilder = false
+    @State private var selectedLaunchMode: TrainingLaunchMode?
+    @State private var pendingCustomWorkoutTitle: String?
+    @State private var pendingCustomWorkoutDrafts: [CustomWorkoutExerciseDraft] = []
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -58,51 +67,48 @@ struct TrainingProgramPlannerView: View {
                 )
             }
 
+            if isShowingTrainingModeSelector {
+                TrainingModePopupBubble(
+                    onSelectAIDesigned: selectAIDesignedWorkout,
+                    onSelectPersonalWorkout: selectPersonalWorkout,
+                    onClose: closeTrainingModeSelector
+                )
+                .zIndex(5)
+            }
+
             if isShowingPreTrainingBubble {
                 PreTrainingPopupBubble(
                     note: $adjustmentNote,
-                    onSave: onApplyAdjustment,
+                    onSave: handlePreTrainingSave,
                     onClose: closePreTrainingBubble
                 )
-                .zIndex(5)
+                .zIndex(6)
             }
 
             if isShowingCustomWorkoutBuilder {
                 CustomWorkoutPopupBubble(
                     onSave: { title, drafts in
-                        onSaveCustomWorkout(title, drafts)
-                        closeCustomWorkoutBuilder()
+                        continueFromCustomWorkoutBuilder(title: title, drafts: drafts)
                     },
                     onClose: closeCustomWorkoutBuilder
                 )
-                .zIndex(6)
+                .zIndex(7)
             }
         }
+        .animation(reduceMotion ? nil : AuroraTheme.motionStandard, value: isShowingTrainingModeSelector)
         .animation(reduceMotion ? nil : AuroraTheme.motionStandard, value: isShowingPreTrainingBubble)
         .animation(reduceMotion ? nil : AuroraTheme.motionStandard, value: isShowingCustomWorkoutBuilder)
     }
 
     private var plannerActionBar: some View {
-        VStack(spacing: 8) {
-            plannerButton(
-                title: "Pre-Training",
-                value: "Input",
-                symbolName: "wand.and.stars",
-                isActive: isShowingPreTrainingBubble,
-                accent: AuroraTheme.violet
-            ) {
-                isShowingPreTrainingBubble = true
-            }
-
-            plannerButton(
-                title: "Custom",
-                value: "Workout",
-                symbolName: "square.and.pencil",
-                isActive: isShowingCustomWorkoutBuilder,
-                accent: AuroraTheme.cyan
-            ) {
-                isShowingCustomWorkoutBuilder = true
-            }
+        plannerButton(
+            title: "Start",
+            value: "Session",
+            symbolName: "sparkles",
+            isActive: isShowingTrainingModeSelector || isShowingPreTrainingBubble || isShowingCustomWorkoutBuilder,
+            accent: AuroraTheme.cyan
+        ) {
+            isShowingTrainingModeSelector = true
         }
     }
 
@@ -148,7 +154,7 @@ struct TrainingProgramPlannerView: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.78)
 
-                    Text("Quick quiz before training")
+                    Text("Choose today’s build path")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(AuroraTheme.secondaryText)
                         .lineLimit(1)
@@ -195,6 +201,45 @@ struct TrainingProgramPlannerView: View {
 
     private func closeCustomWorkoutBuilder() {
         isShowingCustomWorkoutBuilder = false
+    }
+
+    private func closeTrainingModeSelector() {
+        isShowingTrainingModeSelector = false
+    }
+
+    private func selectAIDesignedWorkout() {
+        selectedLaunchMode = .aiDesigned
+        pendingCustomWorkoutTitle = nil
+        pendingCustomWorkoutDrafts = []
+        isShowingTrainingModeSelector = false
+        isShowingCustomWorkoutBuilder = false
+        isShowingPreTrainingBubble = true
+    }
+
+    private func selectPersonalWorkout() {
+        selectedLaunchMode = .personalWorkout
+        isShowingTrainingModeSelector = false
+        isShowingPreTrainingBubble = false
+        isShowingCustomWorkoutBuilder = true
+    }
+
+    private func continueFromCustomWorkoutBuilder(title: String, drafts: [CustomWorkoutExerciseDraft]) {
+        pendingCustomWorkoutTitle = title
+        pendingCustomWorkoutDrafts = drafts
+        isShowingCustomWorkoutBuilder = false
+        isShowingPreTrainingBubble = true
+    }
+
+    private func handlePreTrainingSave() {
+        onApplyAdjustment()
+        if selectedLaunchMode == .personalWorkout,
+           let pendingCustomWorkoutTitle,
+           pendingCustomWorkoutDrafts.isEmpty == false {
+            onSaveCustomWorkout(pendingCustomWorkoutTitle, pendingCustomWorkoutDrafts)
+            self.pendingCustomWorkoutTitle = nil
+            pendingCustomWorkoutDrafts = []
+        }
+        selectedLaunchMode = nil
     }
 }
 
@@ -408,6 +453,113 @@ private struct PreTrainingPopupBubble: View {
             insertion: .opacity.combined(with: .scale(scale: 0.975, anchor: .top)),
             removal: .opacity.combined(with: .scale(scale: 0.985, anchor: .top))
         ))
+    }
+}
+
+private struct TrainingModePopupBubble: View {
+    let onSelectAIDesigned: () -> Void
+    let onSelectPersonalWorkout: () -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 12) {
+                PACOrbView(state: .online, size: 38)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Choose Today’s Session")
+                        .font(.headline.weight(.black))
+                        .foregroundStyle(AuroraTheme.primaryText)
+                    Text("PAC will calibrate the session after you choose the path.")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AuroraTheme.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: 0)
+
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.caption.weight(.black))
+                        .foregroundStyle(AuroraTheme.primaryText)
+                        .frame(width: 32, height: 32)
+                        .background(AuroraTheme.alabaster.opacity(0.10), in: Circle())
+                }
+                .buttonStyle(.plain)
+            }
+
+            VStack(spacing: 10) {
+                trainingModeButton(
+                    title: "AI Designed Workout",
+                    detail: "Use Mabuo’s planned session for today.",
+                    symbolName: "sparkles",
+                    accent: AuroraTheme.violet,
+                    action: onSelectAIDesigned
+                )
+
+                trainingModeButton(
+                    title: "Design Personal Workout",
+                    detail: "Build your own session, then PAC runs it.",
+                    symbolName: "square.and.pencil",
+                    accent: AuroraTheme.cyan,
+                    action: onSelectPersonalWorkout
+                )
+            }
+        }
+        .padding(16)
+        .background(AuroraTheme.obsidian.opacity(0.97), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .stroke(AuroraTheme.cyan.opacity(0.34), lineWidth: 1)
+        }
+        .shadow(color: AuroraTheme.cyan.opacity(0.18), radius: 20, y: 12)
+        .padding(.horizontal, 4)
+        .padding(.top, 74)
+        .transition(.asymmetric(
+            insertion: .opacity.combined(with: .scale(scale: 0.975, anchor: .top)),
+            removal: .opacity.combined(with: .scale(scale: 0.985, anchor: .top))
+        ))
+    }
+
+    private func trainingModeButton(
+        title: String,
+        detail: String,
+        symbolName: String,
+        accent: Color,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: symbolName)
+                    .font(.subheadline.weight(.black))
+                    .foregroundStyle(accent)
+                    .frame(width: 36, height: 36)
+                    .background(accent.opacity(0.14), in: Circle())
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .font(.subheadline.weight(.black))
+                        .foregroundStyle(AuroraTheme.primaryText)
+                    Text(detail)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AuroraTheme.secondaryText)
+                        .lineLimit(2)
+                }
+
+                Spacer(minLength: 0)
+
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.black))
+                    .foregroundStyle(accent)
+            }
+            .padding(12)
+            .background(accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(accent.opacity(0.25), lineWidth: 1)
+            }
+        }
+        .buttonStyle(.plain)
     }
 }
 
